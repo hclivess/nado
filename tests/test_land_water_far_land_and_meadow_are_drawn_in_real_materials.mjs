@@ -116,8 +116,8 @@ ok(/const starPx = \(base\) => Math\.max\(base, \(base \+ 0\.6\) \/ \(basePR\(\)
 
 // THE FAR TREES' REACH FOLLOWS THE PRESET (#150): halved on Low (view ≤ 3), the one place the tile loop reads it, and a
 // view change re-runs the loop so the tiles outside it drop
-ok(/const forestRange = \(\) => \(SET\.view <= 3 \? FOREST_RANGE \/ 2 : FOREST_RANGE\);/.test(land) && /const R = forestRange\(\);/.test(land) && !/P\.v - FOREST_RANGE/.test(land) && /du \* du \+ dv \* dv > R \* R\) continue;/.test(land)
-   && /if \(k === "view"\) \{[^\n]*updateForest\(\); \}/.test(land), "the far trees reach half as far on Low, and a view change re-runs the tile loop");
+ok(/const forestRange = \(\) => FOREST_RANGE \* \(SET\.view <= 3 \? 1 \/ 2 : SET\.view <= 4 \? 2 \/ 3 : 1\);/.test(land) && /const R = forestRange\(\), B = billFrom\(\);/.test(land) && !/P\.v - FOREST_RANGE/.test(land) && /du \* du \+ dv \* dv > R \* R\) continue;/.test(land)
+   && /if \(k === "view"\) \{[^\n]*updateForest\(\); \}/.test(land), "the far trees reach half as far on Low and two thirds on Medium, and a view change re-runs the tile loop");
 
 // (the verdict last: a pin added after it could never fail the test — the triplanar pin sat there for an hour, 2026-11-12)
 if (fails) { console.log(`${fails} FAILURES`); process.exit(1); }

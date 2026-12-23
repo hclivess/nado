@@ -40,7 +40,7 @@ import * as Clouds from "./land-clouds.js";
 import { treeModel } from "./land-trees.js";
 import { craftStep, flightOf, craftBody, bodyInside, navSays, craftArea, craftFeet, restAt, aeroOf, axesOf, tiltDir, stallSpeed, stepOffSpot, surfaceBelow} from "./land-flight.js";
 import { Sound, windLevel } from "./land-sound.js";
-import { GFX_PRESETS, BENCH_ORDER, benchTarget, frameStats, holds, pickPreset, LADDER, governor, govStep } from "./land-gfx.js";
+import { GFX_PRESETS, BENCH_ORDER, benchTarget, frameStats, holds, pickPreset, LADDER, GOV, governor, govStep, govRest, govKeep } from "./land-gfx.js";
 import { NadoDapp, wireWallet, renderWallet, alertBar, notify, okBar, uiConfirm, uiPrompt, isAddress, esc, base, disp, rawToNado, nadoToRaw, randId, $ } from "./nadodapp.js";
 
 const CID = "e7dfe9aa3cbb4b0c9293caeaf992a041";      // the land title contract (deployed 2026-11-07, scripts/land_first_wave.py); redeploy.py wire() repoints it
@@ -1209,7 +1209,9 @@ function load() {
  *  (view ≤ 3 chunks, #150: measured 2026-11-12 at the landing on Low, bark was the frame's top item at 79k triangles
  *  — every near tree the full model on the preset meant for weak devices). The chunk request and the re-check as the
  *  player moves both read this, so a chunk is never meshed at one level and kept at another. */
-const chunkLod = (dist) => (PHONE ? (dist <= 1 ? 1 : 2) : SET.view <= 3 ? (dist <= 2 ? 1 : 2) : dist <= 2 ? 0 : dist <= 3 ? 1 : 2);
+// (MEDIUM, view 4, full models only in the chunk underfoot and its neighbours, 2026-12-23, #150: counted in a meadow, bark was
+// 567k of its 959k near triangles — it carried High's trees)
+const chunkLod = (dist) => (PHONE ? (dist <= 1 ? 1 : 2) : SET.view <= 3 ? (dist <= 2 ? 1 : 2) : SET.view <= 4 ? (dist <= 1 ? 0 : dist <= 2 ? 1 : 2) : dist <= 2 ? 0 : dist <= 3 ? 1 : 2);
 // GRASS FURTHER OUT (2026-11-25, operator: the scene a "Nintendo ripoff", then "Grass"): the blades stopped at ~56 m (lod 1) and the
 // meadow past them was the ground texture alone — a flat colour across most of a view. Past lod 1, out to FAR_GRASS chunks
 // (~100 m), an eighth of the density, on a desktop at view 6 or more (~300k triangles more at the most); the clump per square
@@ -1428,13 +1430,23 @@ const FOREST_RANGE = PHONE ? 640 : 1152;       // m of far trees around the play
 /** The far trees' reach for the current preset: the full range, halved on Low (view ≤ 3 chunks) — a quarter of the tiles.
  *  Measured 2026-11-12 at the landing on Low: 26,452 far trees at 8 triangles each were 212k of a 474k frame, nearly
  *  half of it, on the preset meant for weak devices (#150). updateForest prunes the tiles outside the reach. */
-const forestRange = () => (SET.view <= 3 ? FOREST_RANGE / 2 : FOREST_RANGE);
+const forestRange = () => FOREST_RANGE * (SET.view <= 3 ? 1 / 2 : SET.view <= 4 ? 2 / 3 : 1);
+// (Medium's two thirds, 2026-12-23, #150: its far trees were 1.3-1.8 M triangles of a frame on the preset a slow page is sent to;
+// the canopy, one height field a tile from CANOPY_NEAR out, already stands under and past them)
+/** Where a far tile's trees become one card each, turned to the eye (land-forest.js forestTile `bill`), in metres to the tile's
+ *  nearest edge. INVARIANT: never nearer than the sun's shadows reach — a card that turns with the eye would swing its shadow as
+ *  the player walks, so the turning tiles cast none (updateForest). BILL_BACK: a tile goes back to the light form only this much
+ *  further out, or a player pacing on the line has it built again at every step. */
+const billFrom = () => Math.max(PHONE || SET.view <= 4 ? 160 : 256, (SHADOW_Q[SET.shadows] || { far: 0 }).far), BILL_BACK = 32;
+/** A crossed-card tile casts where the preset's shadows reach past the meshed chunks (Medium's and High's; the lowest end at
+ *  90 m, and its cascades drew every far tree again for a strip of a few metres). */
+const farCast = (f) => !f.bill && SET.shadows >= 2;
 const SEEN = 64;                               // the meshed-chunk map's edge, in chunks (the view disc is 17 across at most)
 // (0.5, 14 m and (0.03, 0.055, 0.016), was 0.35, 9 m and (0.012, 0.022, 0.007) — 2026-11-25: the conifers' bare trunks between
 // 9 m and their crowns read as a near-black band half the wood's height at the vale, where the shot's wood edge is leaves to the
 // ground; the foot is now a dark understorey green up to 14 m)
 const UNDER_SHADE = 0.5, UNDER_FROM = 3, UNDER_TO = 14, UNDER_COL = [0.03, 0.055, 0.016];   // a far tree's foot in the canopy's shade: half its own colour x UNDER_SHADE, half the understorey's green, up to 3 m; full light by 14 m
-let matForest = null, forestNear = null, forestSeen = null, forestSeenTex = null, forestTrees = 0;
+let matForest = null, matForestFar = null, forestNear = null, forestSeen = null, forestSeenTex = null, forestTrees = 0;
 /** The map of meshed chunk columns the far trees and the far boxes (#193) read: allocated once, by whichever asks first. */
 function ensureSeen() {
   if (forestSeen) return;
@@ -1500,6 +1512,11 @@ async function bakeForest() {
   const tex = new THREE.DataTexture(px, pw, ph, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.colorSpace = THREE.NoColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
   ensureSeen();
+  matForest = farTreeMaterial(tex, false); matForestFar = farTreeMaterial(tex, true);
+}
+/** The far trees' material over their atlas: the crossed cards', or (bill) the single card's that turns to the eye about its
+ *  tree's vertical. One function, so a tile's trees keep their colour when it changes form. */
+function farTreeMaterial(tex, bill) {
   // A FAR CROWN IS MATTE (2026-11-24, the live vale beside the Chlorophyll shot): with a standard material's specular the
   // whole wood wore a white veil — looking toward the sun the far forest was a pale grey wall, and even front-lit it
   // measured (65, 79, 56), saturation 16, the blue the veil's, against the reference's (46, 58, 36), 24. Diffuse only
@@ -1507,7 +1524,18 @@ async function bakeForest() {
   // edge-on cards: the eye meets the crown normals at a median |N·V| of 0.53 — a sheen of 6 % against 4 % face on.)
   const m = new THREE.MeshLambertNodeMaterial({ alphaTest: 0.4 }), s = TSL.texture(tex, TSL.uv());
   const show = seenShow();
-  m.positionNode = TSL.positionLocal.add(TSL.attribute("off", "vec3").mul(show));
+  const off = TSL.attribute("off", "vec3");
+  let overRoot;
+  if (bill) {
+    // (the drawing camera stands at the origin and a tile is only ever moved, never turned: the root in the world is the
+    // vector from the eye to it, and `normal`, the vertical at the root, is the same in both)
+    const upAt = TSL.attribute("normal", "vec3"), rootAt = TSL.modelWorldMatrix.mul(TSL.vec4(TSL.attribute("position", "vec3"), 1)).xyz;
+    const right = upAt.cross(rootAt.negate()).normalize(), L = Forest.CROWN_LIGHT;
+    m.positionNode = TSL.positionLocal.add(right.mul(off.x).add(upAt.mul(off.y)).mul(show));
+    const lean = right.mul(TSL.sign(off.x).mul(L.side)).add(upAt.mul(TSL.select(off.y.greaterThan(0), L.top, L.foot)));
+    m.normalNode = TSL.varying(TSL.cameraViewMatrix.mul(TSL.vec4(lean, 0)).xyz).normalize();
+    overRoot = TSL.varying(off.y);
+  } else m.positionNode = TSL.positionLocal.add(off.mul(show));
   // a far tree's picture, warmed toward the forest's olive: under the sky's blue fill the far cards read grey cut-outs
   // (measured with the forest band at 72, 86, 76 against the reference's 44, 56, 30, 2026-11-22)
   // (then 0.95, 1.0, 0.55: with the bloom's veil gone and the clouds off, two live photos agreeing to within 1 read the
@@ -1515,7 +1543,7 @@ async function bakeForest() {
   // UNDER THE CANOPY IS SHADE (2026-11-23, from a meadow beside the Chlorophyll shot: a wood's edge 300 m off read as a
   // lit brown stripe of trunks under its crowns, where under a real canopy the trunks and the shrubs stand in its shade):
   // a card's lower metres — its height over its root (its vertex's offset along the up there) — darken to UNDER_SHADE
-  const up = TSL.positionWorld.sub(hazeCam.c).normalize(), overRoot = TSL.varying(TSL.dot(TSL.attribute("off", "vec3"), up));
+  if (!bill) { const up = TSL.positionWorld.sub(hazeCam.c).normalize(); overRoot = TSL.varying(TSL.dot(off, up)); }
   // (darkened alone it still read as a stripe of separate brown trunks: the shade there is leaves and shrubs, so the foot
   // turns toward UNDER_COL, the dark green of a wood's understorey in its own shade)
   // (2.6, 1.75, 1.1, was 2.0, 1.25, 0.75 — 2026-11-25, the vale's wood like for like against the shot's near wood (50, 63, 37):
@@ -1536,7 +1564,7 @@ async function bakeForest() {
   // and its map, never from opacityNode, so a card with a three-channel colour cast its whole quad — every far tree a
   // dark slab across the meadow (the first cascade shot, 2026-11-13). maskShadowNode discards in the shadow pass alone.
   m.maskShadowNode = s.a.greaterThan(0.4);
-  matForest = m;
+  return m;
 }
 function forestDone(k, m) {
   const f = forest.get(k);
@@ -1549,21 +1577,30 @@ function forestDone(k, m) {
   g.setAttribute("root", new THREE.BufferAttribute(m.root, 2)); g.setAttribute("color", new THREE.BufferAttribute(m.col, 3));
   g.setIndex(new THREE.BufferAttribute(m.idx, 1));
   g.computeBoundingSphere(); g.boundingSphere.radius += 16;   // (position is each tree's ROOT: the cards reach up and out from it)
-  f.mesh = new THREE.Mesh(g, matForest); f.mesh.userData.anchor = m.anchor; f.n = m.n; forestTrees += m.n;
-  f.mesh.castShadow = true;                                  // the far trees cast too: the long shadows across the far ground (#183 step 4)
+  const old = f.mesh;                                         // (the tile's other form stood until this one came: no gap in the wood)
+  if (old) { scene.remove(old); old.geometry.dispose(); forestTrees -= f.n; }
+  f.mesh = new THREE.Mesh(g, m.bill ? matForestFar : matForest); f.mesh.userData.anchor = m.anchor; f.n = m.n; forestTrees += m.n;
+  if (old) f.mesh.position.copy(old.position);
+  f.mesh.castShadow = farCast(f);                                  // the far trees cast too: the long shadows across the far ground (#183 step 4)
   scene.add(f.mesh);
 }
 /** The forest tiles around the player, and which chunk columns the scene has meshed (their far trees hide). */
 function updateForest() {
   if (!forestSeen) return;
   const T = Forest.TILE, face = P.face, pcu = Math.floor(P.u / CHUNK), pcv = Math.floor(P.v / CHUNK), want = new Set();
-  const R = forestRange();
+  const R = forestRange(), B = billFrom();
   if (matForest) for (let tv = Math.floor((P.v - R) / T); tv <= Math.floor((P.v + R) / T); tv++)   // (no atlas yet: the seen map alone, for the far boxes)
     for (let tu = Math.floor((P.u - R) / T); tu <= Math.floor((P.u + R) / T); tu++) {
       const du = Math.max(tu * T - P.u, 0, P.u - (tu + 1) * T), dv = Math.max(tv * T - P.v, 0, P.v - (tv + 1) * T);
       if (du * du + dv * dv > R * R) continue;
       const k = face + ":" + tu + ":" + tv; want.add(k);
-      if (!forest.has(k)) { forest.set(k, { mesh: null, busy: true, n: 0 }); queue.push({ id: ++reqId, k: "F:" + k, forest: 1, face, tu, tv, cu: tu * 16 + 8, cv: tv * 16 + 8 }); }
+      let f = forest.get(k);
+      if (f && f.busy) continue;
+      const near = Math.hypot(du, dv), bill = near > B + (f && !f.bill ? BILL_BACK : 0);
+      if (f && f.bill === bill) { if (f.mesh) f.mesh.castShadow = farCast(f); continue; }
+      if (!f) forest.set(k, f = { mesh: null, n: 0 });
+      f.busy = true; f.bill = bill;
+      queue.push({ id: ++reqId, k: "F:" + k, forest: 1, bill, face, tu, tv, cu: tu * 16 + 8, cv: tv * 16 + 8 });
     }
   pump();
   for (const [k, f] of forest) if (!want.has(k) && !f.busy) {
@@ -4390,21 +4427,28 @@ function conShow(open, prefill) {
   if (open) $("help").classList.add("hidden");                          // shown once only (wireInput: THE WELCOME CARD, ONCE)
 }
 function applySetting(k) {
-  if (k === "fov" && camera) { camera.fov = SET.fov; camera.updateProjectionMatrix(); if (csm) csm.updateFrustums(); }
-  if (k === "grass") { grassShade.value = SET.grass ? 1 : 0; for (const key of chunks.keys()) request(key); }   // re-mesh with or without the blades
+  if (k === "fov" && camera) { camera.fov = SET.fov; camera.updateProjectionMatrix(); if (csm && csm.camera) csm.updateFrustums(); }   // (no camera until its first frame: it threw)
+  if (k === "grass") { grassShade.value = SET.grass ? 1 : 0; updateChunks(); }   // re-meshes the chunks whose blades change, and no other
   if (!renderer) return;                                                       // before start(): start() applies them all
   if (k === "res") { renderer.setPixelRatio(basePR() * SET.res / 100); if (stars) stars.material.size = starPx(1.6); if (satPts) satPts.material.size = starPx(3.2); }
-  if (k === "shadows") shadowQuality();
+  if (k === "shadows") { shadowQuality(); updateForest(); }                    // (which far trees cast, and where they turn to the eye)
   if (k === "view") { viewDist = SET.view; updateChunks(); buildFar(); updateForest(); }   // (the far trees' reach follows the preset, #150)
   if (k === "effects") pipeline = buildPipeline();                             // the post-processing is built again, or dropped
 }
 /** The sun's shadow for SET.shadows: the cascades' map size, count and reach. The cascades clone the sun's shadow when
  *  they are built, so a new preset builds them again and has every material take the new node (needsUpdate). Off casts
- *  nothing (frame: sun.castShadow). */
+ *  nothing (frame: sun.castShadow).
+ *  INVARIANT: with as many cascades as it has, the sun keeps its node and only the maps and the reach change. A new node
+ *  compiles every material in the scene again — part of the 0.3-0.95 s a preset switch froze players' pages (#150). */
 function shadowQuality() {
   const q = SHADOW_Q[SET.shadows];
   if (!q || !sun) return;
   sun.shadow.mapSize.set(q.map, q.map);
+  if (csm && csm.camera && csm.lights.length === q.cascades) {
+    for (const l of csm.lights) l.shadow.mapSize.set(q.map, q.map);
+    csm.maxFar = q.far; csm.updateFrustums();
+    return;
+  }
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   if (csm) csm.dispose();
   csm = new CSMShadowNode(sun, { cascades: q.cascades, maxFar: q.far, mode: "practical", lightMargin: 200 });
@@ -4429,6 +4473,14 @@ function settings(open) {
 function setSetting(k, v) {
   if (!(k in SET_DEF) || !(Number.isFinite(v) && v >= SET_RANGE[k][0] && v <= SET_RANGE[k][1]) || SET[k] === v) return;
   SET[k] = v; saveSet(); applySetting(k);
+}
+/** A preset, put on whole: every value first, then each change applied once. INVARIANT: never one setSetting after another —
+ *  each of them saw a half-changed preset, so a step from High to Low meshed the chunks at Low's view with High's grass and
+ *  then again without it, and every switch froze the page for longer (#150). View goes first: the others read viewDist. */
+function applyPreset(name) {
+  const p = GFX_PRESETS[name], changed = ["view", ...Object.keys(p).filter((k) => k !== "view")].filter((k) => SET[k] !== p[k]);
+  Object.assign(SET, p); saveSet();
+  for (const k of changed) applySetting(k);
 }
 // NO SHADER WARM-UP (2026-11-25, tried and dropped): the renderer's compileAsync builds a scene with cascaded shadows
 // outside a frame, where CSMShadowNode has no camera yet — it threw "Uncaught" in _getBreaks on every page with shadows on
@@ -4466,7 +4518,7 @@ function renderSettings() {
     + sel("volume", T("gVolume", "Volume"), [10, 25, 50, 75, 100].concat([SET.volume ?? 100]).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b).map((v) => [v, v + " %"]))
     + `<p class="dim">${esc(T("gNote", "Kept in this browser. Each change applies at once."))}</p>`;
   for (const b of box.querySelectorAll("[data-preset]")) b.onclick = () => {
-    for (const [k, v] of Object.entries(GFX_PRESETS[b.dataset.preset])) setSetting(k, v);
+    applyPreset(b.dataset.preset);
     renderSettings();
   };
   for (const e of box.querySelectorAll("select[data-set]")) e.onchange = () => { setSetting(e.dataset.set, Number(e.value)); renderSettings(); };
@@ -4490,23 +4542,30 @@ const framesFor = (ms) => new Promise((done) => {
   requestAnimationFrame(f); setTimeout(end, ms * 3);
 });
 // ---- THE GOVERNOR (#166, land-gfx.js govStep): while playing on a preset, frames slow for 3 s move it one preset down,
-// fast for 12 s one up, and a step that did not help is taken back. A player's own mix (Custom) is theirs: it is left
-// alone. On by default (SET.auto); not in a headless browser (page tests, plot photos) unless the page is opened with
+// fast for 12 s one up, and it does not hunt between two. What it learned here (the preset chosen, those left for being
+// slow) is kept in this browser, or every visit began by trying them again. A player's own mix (Custom) is left alone. On by default (SET.auto); not in a headless browser (page tests, plot photos) unless the page is opened with
 // ?gov (its own test).
-let GOV_ON = null, gov = null;           // GOV_ON is decided at the first frame: SHOT is declared further down this file
+const LS_GOV = "nado_land_gov";
+let GOV_ON = null, gov = null, govRev = 0;           // GOV_ON is decided at the first frame: SHOT is declared further down this file
 function govTick(now, gap) {
   if (GOV_ON === null) GOV_ON = SHOT === null && (!/HeadlessChrome/.test(navigator.userAgent) || new URLSearchParams(location.search).has("gov"));
-  if (!GOV_ON || !SET.auto || benching || document.hidden) { gov = null; return; }
+  if (!GOV_ON || !SET.auto) { gov = null; return; }
+  if (benching || document.hidden) { if (gov) govRest(gov); return; }        // (a tab switched away from is no reason to forget)
   const at = LADDER.indexOf(gfxPreset());
   if (at < 0) { gov = null; return; }
   // a frame-rate cap is the pace asked for: capped at 30, 33 ms frames are on time, not slow
   const target = SET.fps ? Math.min(SET.fps, benchTarget(PHONE)) : benchTarget(PHONE);
-  if (!gov || gov.target !== target) gov = Object.assign(governor(target), { target });
+  if (!gov || gov.target !== target) {
+    let kept = null; try { kept = JSON.parse(localStorage.getItem(LS_GOV) || "null"); } catch (e) {}
+    gov = Object.assign(governor(target, kept, now), { target });
+    gov.holdUntil = now + GOV.holdS * 1000;                 // the arrival's own loading is not the preset's pace
+    govRev = 0;
+  }
   const to = govStep(gov, gap, now, at);
+  if (gov.rev !== govRev) { govRev = gov.rev; try { localStorage.setItem(LS_GOV, JSON.stringify(govKeep(gov))); } catch (e) {} }
   if (to === at) return;
   trace("gov", { from: LADDER[at], to: LADDER[to], gap: Math.round(gap) });   // (each step, so a trace shows the governor's walk)
-  for (const [k, v] of Object.entries(GFX_PRESETS[LADDER[to]])) setSetting(k, v);
-  saveSet();
+  applyPreset(LADDER[to]);
   notify(to < at ? T("govDown", "Graphics lowered to {p} to keep it smooth", { p: presetName(LADDER[to]) })
     : T("govUp", "Graphics raised to {p}", { p: presetName(LADDER[to]) }), 3000);
   if (settingsOpen()) renderSettings();
@@ -4519,14 +4578,16 @@ async function bench() {
   if (settingsOpen()) renderSettings();
   notify(T("benchRun", "Measuring which graphics this device draws smoothly — a few seconds…"), 4000);
   try {
-    for (const name of BENCH_ORDER) {
-      for (const [k, v] of Object.entries(GFX_PRESETS[name])) setSetting(k, v);
+    // (a phone from Medium down: Ultra's 8 chunks and 4096 shadow maps freeze a weak one, or close its tab, before it is
+    // measured; one with frames to spare is raised by the governor as it plays)
+    for (const name of PHONE ? BENCH_ORDER.slice(BENCH_ORDER.indexOf("medium")) : BENCH_ORDER) {
+      applyPreset(name);
       await framesFor(PHONE ? 3000 : 2000);
       measured[name] = await framesFor(3000);
       if (holds(frameStats(measured[name]), target)) break;
     }
     const chosen = pickPreset(measured, target), st = frameStats(measured[chosen]), fps = st ? Math.round(st.fps) : 0;
-    for (const [k, v] of Object.entries(GFX_PRESETS[chosen])) setSetting(k, v);
+    applyPreset(chosen);
     try { localStorage.setItem(LS_BENCH, JSON.stringify({ at: Date.now(), preset: chosen, fps })); } catch (e) {}
     trace("bench", { preset: chosen, fps, tried: Object.keys(measured) });   // (so a trace says the benchmark ran, and what it chose)
     notify(T("benchDone", "Graphics: {p} — {f} fps. Change it in Settings.", { p: presetName(chosen), f: fps }), 6000);
@@ -4539,7 +4600,7 @@ async function bench() {
  *  marks), else "other: <material class>". */
 function drawKind() {
   const names = [[matGround, "ground, stones, far land"], [matTrees, "trees (cells)"], [matBark, "bark"], [matLeaves, "foliage"], [matSolid, "blocks"], [matClear, "glass blocks"],
-    [matPieces, "pieces"], [matGlassy, "glassy pieces"], [matWater, "water"], [matGrass, "grass"], [matFlower, "flowers"], [matForest, "far trees"], [matFlame, "flames"], [matSmoke, "smoke"]];
+    [matPieces, "pieces"], [matGlassy, "glassy pieces"], [matWater, "water"], [matGrass, "grass"], [matFlower, "flowers"], [matForest, "far trees"], [matForestFar, "far trees"], [matFlame, "flames"], [matSmoke, "smoke"]];
   // (mat: the material a draw uses — a mesh with a list of materials makes one draw a group, each named by its own)
   return (o, mat = o.material) => {
     let k = (names.find(([m]) => m && m === mat) || [])[1];
@@ -5456,12 +5517,15 @@ function buildPipeline() {
   if (!SET.effects || new URLSearchParams(location.search).has("plain")) return null;   // off: a phone's default
   try {
     const pl = new THREE.RenderPipeline(renderer);
-    const pre = TSL.pass(scene, camera);
+    // EDGES ARE SMOOTHED ONCE (2026-12-23, #150): a pass takes the renderer's 4 samples a pixel unless told otherwise, so High and
+    // Ultra drew the whole scene multisampled twice — once only for the normals the ambient shade reads — and then ran FXAA
+    // over the result. FXAA below is the smoothing. INVARIANT: `samples: 0` on every pass whose picture FXAA finishes.
+    const pre = TSL.pass(scene, camera, { samples: 0 });
     pre.setMRT(TSL.mrt({ output: TSL.normalView }));
     const aoPass = ao(pre.getTextureNode("depth"), pre.getTextureNode(), camera);
     aoPass.resolutionScale = 0.5;
     aoPass.radius.value = 0.6;
-    const main = TSL.pass(scene, camera);
+    const main = TSL.pass(scene, camera, { samples: 0 });
     main.contextNode = TSL.builtinAOContext(aoPass.getTextureNode().sample(TSL.screenUV).r);
     // THE BLOOM CATCHES THE SUN, NOT THE SKY (2026-11-22, beside the Chlorophyll shot): at a threshold of 0.92 the whole
     // bright sky and every cloud bloomed, and blurred over the frame that is a grey veil — the same view drawn with
@@ -6319,7 +6383,8 @@ async function start() {
   prefetchTown();
   RULES = await (await fetch("/static/land-recipes.json", { cache: "no-cache" })).json();
   const canvas = $("world");
-  renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
+  // (a page that comes back on Low, 60 % of the pixels, is one that is short of them: no multisampling. Fixed for the visit.)
+  renderer = new THREE.WebGPURenderer({ canvas, antialias: SET.res > GFX_PRESETS.low.res });
   renderer.setPixelRatio(basePR() * SET.res / 100);          // render resolution (#166): a share of the screen's pixels
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -6415,7 +6480,7 @@ async function start() {
   ghost2 = ghost.clone(); ghost2.material = ghost.material.clone(); scene.add(ghost2);   // a mirrored twin's outline (#187)
   highlight = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02, 1.02, 1.02)), new THREE.LineBasicMaterial({ color: 0x111111 }));
   scene.add(highlight);
-  addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (csm) csm.updateFrustums(); });
+  addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (csm && csm.camera) csm.updateFrustums(); });
   pipeline = buildPipeline();
   startWorkers();
   wireInput(canvas);

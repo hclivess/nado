@@ -43,66 +43,72 @@ export function pickPreset(measured, target) {
 // ---- THE GOVERNOR (#166: "then an automatic governor while playing", after True Wind's GfxAuto): between frames it
 // watches the frame intervals and moves one preset down when frames have been slow for downS seconds, one up when they
 // have been fast for upS — slow and fast far enough apart (slowK, fastK) that it does not hunt between two. After a step
-// it holds holdS seconds and judges it: a step down that did not make frames at least (1 - helpK) faster is taken back
-// (the device is not slow for graphics — a busy main thread, a page in the background) and no step down is tried again
-// for noDownS; a step up that came out slow is taken back and no step up is tried for noUpS.
-// SOURCED (#170): True Wind's js/gfx.js (github.com/hclivess/truewind) AUTO = { slow: 26, fast: 15.5, down: 3, up: 12,
-// hold: 4, gain: 0.9, futile: 60 } at its 60 fps target — 26 and 15.5 ms are 1.56 and 0.93 of a 16.7 ms frame, which slowK
-// and fastK carry as shares of this device's own budget; downS, upS, helpK and noDownS are its down, up, gain and futile.
-// win, noUpS and holdS are this game's rules (holdS 10 s, not its hold 4 s: a step here rebuilds every chunk, and judged at
-// 4 s the rebuild's stall read as a step that did not help — real players' traces, 2026-11-29, below).
-// A FUTILE STEP WAITS TWICE AS LONG EACH TIME (2026-11-24, a real player's perf trace): a page slow for something other
-// than graphics stepped High → Medium, was taken back, and tried again every minute for twenty minutes — and every step
-// rebuilds the shadows, the post pipeline and the chunks, so each futile try was itself a stall of the frames it was
-// meant to speed up. The wait after a step taken back doubles with each one in a row (noDownS, noUpS × 2, 4, … up to
-// 2^futileMax), and a step that stands starts the count again. futileMax is this game's rule.
-// A STEP IS JUDGED AFTER ITS REBUILD, AND A PRESET LEFT FOR BEING SLOW IS NOT RETURNED TO AT ONCE (2026-11-29, two real players'
-// traces on the 2026-11-26 builds): one walked High <-> Medium six times in five minutes, each switch followed by stalls up
-// to 970 ms — a step rebuilds the shadows, the post pipeline and every chunk at the new view, and judged after 4 s the
-// rebuild's own slow frames read as "the step did not help", so it was taken back (a second rebuild). And a step down from
-// Ultra after 25 minutes there was followed, 12 fast seconds later at High, by Ultra again (13-18 fps): the wait on a step up
-// only followed a step up judged slow. Now a step is judged holdS 10 s after it, and every step down from a preset blocks a
-// step back up to it for noUpS, doubling each time that preset is left again (upBlock, upLeft; capped at futileMax).
-export const GOV = { win: 30, slowK: 1.55, fastK: 0.93, downS: 3, upS: 12, holdS: 10, helpK: 0.9, noDownS: 60, noUpS: 120, futileMax: 4 };
+// it judges nothing for holdS seconds: a step rebuilds every chunk, and the rebuild's own slow frames are not the preset's.
+// SOURCED (#170): True Wind's js/gfx.js (github.com/hclivess/truewind) AUTO = { slow: 26, fast: 15.5, down: 3, up: 12 } at
+// its 60 fps target — 26 and 15.5 ms are 1.56 and 0.93 of a 16.7 ms frame, which slowK and fastK carry as shares of this
+// device's own budget; downS and upS are its down and up. Every other number here is this game's rule.
+// A STEP DOWN STANDS (2026-12-23, #150 "fps very bad", real players' traces). It used to be taken back when the frames had not
+// become 10 % faster, "the device is not slow for graphics": a player's page went Ultra → High → Ultra ten seconds apart again
+// and again, each switch a stall of 0.3-0.95 s, and a phone at 14 fps on Low was sent back up to Medium and drew 4. Never
+// return to a heavier preset because the lighter one is slow as well; a page still slow goes on down, three steps at most.
+// A PRESET LEFT FOR BEING SLOW IS NOT CLIMBED BACK TO AT ONCE (2026-11-29, two real players' traces: High <-> Medium six times
+// in five minutes; Ultra again 12 fast seconds after it was left at 13-18 fps): leaving one blocks a step up to it for noUpS,
+// doubling each time it is left again (upBlock, upLeft; capped at 2^futileMax). The page keeps upLeft between visits.
+// STUTTER IS SLOW TOO: the most active player's Ultra held a 45 fps median with 79-213 frames a minute over 50 ms, which a
+// median alone calls fine. longN frames longer than longK budgets within longS seconds is slow whatever the median says, and
+// a page is only fast, or steady, with at most calmN of them.
+// THE WAY BACK UP ON A 60 Hz SCREEN: its frames never come faster than 16.7 ms, so "fast" (15.5) cannot happen there and a
+// page lowered once stayed low for good. On time for steadyS (five minutes: a try costs a rebuild), it steps back up — but only as far as `home`, the preset the
+// player or the benchmark chose; above that only a page with frames to spare is raised.
+export const GOV = { win: 30, slowK: 1.55, fastK: 0.93, onTimeK: 1.15, downS: 3, upS: 12, steadyS: 300, holdS: 10, noUpS: 120, futileMax: 4,
+  longK: 3, longN: 20, longS: 10, calmN: 5 };
 /** The ladder the governor walks, lightest first. */
 export const LADDER = BENCH_ORDER.slice().reverse();
 const median = (a) => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
-export function governor(target) {
-  return { budget: 1000 / target, ms: [], slowSince: null, fastSince: null, holdUntil: 0, tried: null, noDownUntil: 0, noUpUntil: 0, futileDown: 0, futileUp: 0, upBlock: {}, upLeft: {} };
+/** `kept` is what an earlier visit remembered (govKeep); `now` then starts the waits it was in the middle of again. */
+export function governor(target, kept = null, now = 0) {
+  const g = { budget: 1000 / target, ms: [], long: [], slowSince: null, fastSince: null, steadySince: null, holdUntil: 0, upBlock: {}, upLeft: {}, home: null, expect: null, rev: 0 };
+  const idx = (x) => Number.isInteger(x) && x >= 0 && x < LADDER.length;
+  if (kept && idx(kept.at) && idx(kept.home)) {
+    g.expect = kept.at; g.home = kept.home;
+    for (const [p, k] of Object.entries(kept.upLeft || {})) if (idx(+p) && Number.isInteger(k) && k > 0) { g.upLeft[p] = k; g.upBlock[p] = now + upWait(k); }
+  }
+  return g;
 }
+/** How long a preset left `k` times is not climbed back to (ms). */
+const upWait = (k) => GOV.noUpS * 1000 * 2 ** Math.min(GOV.futileMax, k - 1);
+/** What to remember between visits; it has changed when g.rev has. */
+export const govKeep = (g) => ({ at: g.expect, home: g.home, upLeft: g.upLeft });
+/** Forget the frames in hand, not what was learned: a hidden tab, a benchmark, a preset just changed. */
+export function govRest(g) { g.ms = []; g.long = []; g.slowSince = g.fastSince = g.steadySince = null; }
 /** One frame: `dt` its interval (ms), `now` the time (ms), `at` the preset's index in LADDER. Returns the index to be at
  *  (the same one when nothing changes). */
 export function govStep(g, dt, now, at) {
+  if (at !== g.expect) {                                    // not where the governor left it: the player or the benchmark chose
+    if (g.expect !== null) { govRest(g); g.holdUntil = now + GOV.holdS * 1000; }
+    for (const p of Object.keys(g.upLeft)) if (+p <= at) { delete g.upLeft[p]; delete g.upBlock[p]; }
+    g.expect = g.home = at; g.rev++;
+  }
   // a stall says nothing of the graphics (a pause, a tab coming back): 5 s, not 1 — a 1 fps device is the one to help
   if (!(dt > 0) || dt > 5000) return at;
   g.ms.push(dt); if (g.ms.length > GOV.win) g.ms.shift();
-  if (now < g.holdUntil || g.ms.length < 10) return at;
-  // leaving preset `p` for being slow blocks stepping back up to it, longer each time it is left (GOV.futileMax)
-  const leave = (p) => { const k = g.upLeft[p] || 0; g.upBlock[p] = now + GOV.noUpS * 1000 * 2 ** Math.min(GOV.futileMax, k); g.upLeft[p] = k + 1; };
-  const med = median(g.ms), step = (to, dir) => {
-    g.tried = { dir, from: at, before: med }; g.holdUntil = now + GOV.holdS * 1000; g.ms = []; g.slowSince = g.fastSince = null;
-    if (dir < 0) leave(at);
+  if (now < g.holdUntil) return at;
+  if (dt > g.budget * GOV.longK) g.long.push(now);
+  while (g.long.length && now - g.long[0] > GOV.longS * 1000) g.long.shift();
+  if (g.ms.length < 10) return at;
+  const step = (to) => {
+    if (to < at) { const k = g.upLeft[at] = (g.upLeft[at] || 0) + 1; g.upBlock[at] = now + upWait(k); }
+    govRest(g); g.holdUntil = now + GOV.holdS * 1000; g.expect = to; g.rev++;
     return to;
   };
-  if (g.tried) {                                            // the hold is over: did the last step do what it was for?
-    const t = g.tried; g.tried = null;
-    // (a futile step's wait doubles each time in a row: each try is itself a stall — GOV.futileMax)
-    if (t.dir < 0 && med > t.before * GOV.helpK) {
-      // (taken back: the step down was not for that preset's graphics, so it does not block a return to it)
-      delete g.upBlock[t.from]; g.upLeft[t.from] = Math.max(0, (g.upLeft[t.from] || 1) - 1);
-      g.noDownUntil = now + GOV.noDownS * 1000 * 2 ** Math.min(GOV.futileMax, g.futileDown++); g.ms = []; return t.from;
-    }
-    if (t.dir > 0 && med > g.budget * GOV.slowK) {
-      g.noUpUntil = now + GOV.noUpS * 1000 * 2 ** Math.min(GOV.futileMax, g.futileUp++); leave(at); g.ms = []; return t.from;
-    }
-    if (t.dir < 0) g.futileDown = 0; else g.futileUp = 0;     // the step stood: the next futile one waits the base time
-  }
-  if (med > g.budget * GOV.slowK) {
-    g.fastSince = null; if (g.slowSince === null) g.slowSince = now;
-    if (now - g.slowSince >= GOV.downS * 1000 && at > 0 && now >= g.noDownUntil) return step(at - 1, -1);
-  } else if (med < g.budget * GOV.fastK) {
-    g.slowSince = null; if (g.fastSince === null) g.fastSince = now;
-    if (now - g.fastSince >= GOV.upS * 1000 && at < LADDER.length - 1 && now >= g.noUpUntil && now >= (g.upBlock[at + 1] || 0)) return step(at + 1, 1);
-  } else g.slowSince = g.fastSince = null;
+  const med = median(g.ms), calm = g.long.length <= GOV.calmN;
+  const since = (on, was) => (on ? was ?? now : null);
+  g.slowSince = since(med > g.budget * GOV.slowK || g.long.length >= GOV.longN, g.slowSince);
+  g.fastSince = since(calm && med < g.budget * GOV.fastK, g.fastSince);
+  g.steadySince = since(calm && med <= g.budget * GOV.onTimeK, g.steadySince);
+  const for_ = (t, s) => t !== null && now - t >= s * 1000;
+  if (at > 0 && for_(g.slowSince, GOV.downS)) return step(at - 1);
+  if (at < LADDER.length - 1 && now >= (g.upBlock[at + 1] || 0)
+      && (for_(g.fastSince, GOV.upS) || (at < g.home && for_(g.steadySince, GOV.steadyS)))) return step(at + 1);
   return at;
 }
