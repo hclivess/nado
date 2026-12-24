@@ -1866,6 +1866,42 @@ async function nadoHtlc(od) {
   try { return (await (await fetch(base() + "/get_htlc?id=" + encodeURIComponent(od.hid), { cache: "no-store" })).json()).htlc || null; }
   catch (e) { return null; }
 }
+/** This viewer's own NADO lock that the order does not name yet: null = none, "sent" = on its way into a block, else its
+ *  status on L1. The wallet hands back the lock's txid (onReturn) and the page keeps it with the order.
+ *  INVARIANT: while this is not null the page never offers the lock again. Nothing on the order showed a lock in flight, so
+ *  the button came back and a second press escrowed the same NADO twice (code review 2026-12-24). */
+const nadoTo = (od) => od.kind === OTC_ASK ? od.taker : od.maker;   // who claims the NADO
+/** The kept lock, if it is for the order as it stands: a released order can be filled again by somebody else. */
+const keptLock = (od) => { const r = otcRec(od.o); return !od.hid && r.hid && r.hidFor === nadoTo(od) ? r : null; };
+async function ownLock(od) {
+  const r = keptLock(od);
+  if (!r) return null;
+  let doc;
+  try { doc = (await (await fetch(base() + "/get_htlc?id=" + encodeURIComponent(r.hid), { cache: "no-store" })).json()).htlc; } catch (e) { return { status: "sent" }; }
+  if (doc) return doc;
+  if ((dapp.cursor || 0) <= Number(r.hidBy || 0)) return { status: "sent" };
+  otcSaveRec(od.o, { hid: "" });                        // past the last block that could take it: that lock never happened
+  return null;
+}
+const otcKeepLock = (o, txid, to) => otcSaveRec(o, { hid: txid, hidFor: to, hidBy: (dapp.cursor || 0) + 360 });   // 360 > TX_TARGET_MARGIN 300
+/** A lock this account already made for the order whose txid never came back (the wallet tab was closed): found by the
+ *  order's hashlock, in the mempool first (a lock lands exactly at its target block, up to half an hour away) and then on the
+ *  chain. true = found and kept, false = there is none, null = could not be asked. */
+async function findOwnLock(od) {
+  const to = nadoTo(od), from = Math.max(0, Number(od.fillh || 0) || (dapp.cursor || 0) - 20000);
+  const mine = (x) => x && x.recipient === "htlc_lock" && x.sender === dapp.me && x.data && x.data.claimant === to
+    && String(x.data.hashlock).toLowerCase() === String(od.hsha).toLowerCase();
+  try {
+    for (const [path, name] of [["/transaction_pool", "transaction_pool"], ["/get_transactions_of_account?address=" + encodeURIComponent(dapp.me) + "&min_block=" + from, "transactions"]]) {
+      const r = await fetch(base() + path, { cache: "no-store" });
+      if (r.status === 404) continue;                   // an account with no transactions in the range
+      if (!r.ok) return null;
+      const t = Object.values((await r.json())[name] || {}).find(mine);
+      if (t) { otcKeepLock(od.o, t.txid, to); return true; }
+    }
+    return false;
+  } catch (e) { return null; }
+}
 /** The swap secret from wherever it is known — checked against the order's hashlock before it is used. */
 async function otcKnownSecret(od) {
   const cands = [otcRec(od.o).s];
@@ -2001,7 +2037,7 @@ function swapDue(od) {
   const S = SWAP[od.o];
   return !S || (!S.busy && Date.now() - S.at > 8000 && !(od.st === 3 && swapPlan(od, S).done));
 }
-const swapSays = (S) => S ? [S.nado, S.foreign, S.foreignHtml || "", !!S.secret].join("|") : "";
+const swapSays = (S) => S ? [S.nado, S.foreign, S.foreignHtml || "", !!S.secret, S.own || ""].join("|") : "";
 let _swapDraw = null;
 /** Ask, and redraw ONCE for however many answers arrive together, and only when one of them changed. Every order of the
  *  viewer, closed ones too, was asked again after 8 s and redrew the whole page on each answer: a wallet with 201 orders
@@ -2018,6 +2054,7 @@ async function probeSwap(od) {
   SWAP[od.o] = Object.assign({}, st, cur || {}, { at: st.at, busy: true });   // the last answer stands while the next is on its way, never "none"
   try {
     if (od.hid) { const h = await nadoHtlc(od); st.nado = h ? h.status : "none"; st.nadoDoc = h; }
+    else { const h = await ownLock(od); st.own = h ? h.status : ""; if (h && h.status !== "sent") { st.nado = h.status; st.nadoDoc = h; } }
     st.secret = await otcKnownSecret(od);
     if (od.st >= 2) { const f = await foreignLockState(od); st.foreign = f.state; st.foreignHtml = f.html; st.fsecret = f.secret || null; if (!st.secret && f.secret) st.secret = f.secret; }
     if (!st.secret && (st.foreign === "claimed" || od.st === 3)) {   // the reveal happened on the foreign chain
@@ -2039,6 +2076,11 @@ function swapPlan(od, S) {
   const refundF = ch === "btc" ? "btcrefund" : ch === "eth" ? "ethrefund" : "solrefund";
   const owesNado = sells ? isMaker : isTaker, owesF = !owesNado;
   const P = (o) => Object.assign({ step: 0 }, o);
+  // the lock is sent, then recorded on the order by itself, and only an order with neither is offered it (see ownLock)
+  const lockNado = (step) => S.own === "sent" ? P({ wait: LT("pLockSent", "Your {a} lock is on its way into a block", { a: nado }), step })
+    : S.own ? (Date.now() - Number(otcRec(od.o).bindAt || 0) < 600000 ? P({ wait: LT("callBind", "Recording the NADO lock…"), step })
+      : P({ act: "nadobind", label: LT("pRecordLock", "Record your lock"), auto: true, step }))
+    : P({ act: "nadolock", label: LT("pLock", "Lock {a}", { a: nado }), step });
   if (od.st === 5) return P({ done: LT("pCancelled", "Cancelled"), step: 6 });
   if (od.st === 4) return P({ done: LT("pRefunded", "Refunded"), step: 6 });
   if (od.st === 1) {
@@ -2050,7 +2092,7 @@ function swapPlan(od, S) {
   // finished?
   if ((owesNado && fClaimed) || (owesF && nadoClaimed) || (od.st === 3 && (owesNado ? fClaimed || !!S.secret : nadoClaimed))) return P({ done: LT("pComplete", "Swap complete"), step: 6 });
   // deadlines: reclaim what is yours
-  if (owesNado && expired && od.hid && nadoOpen) return P({ act: "nadorefund", label: LT("pReclaimYour", "Reclaim your {a}", { a: nado }), step: 5 });
+  if (owesNado && expired && nadoOpen) return P({ act: "nadorefund", label: LT("pReclaimYour", "Reclaim your {a}", { a: nado }), step: 5 });
   if (owesF && fexp && fFunded) return P({ act: refundF, label: LT("pReclaimYour", "Reclaim your {a}", { a: fam }), step: 5 });
   if (expired || fexp) return P({ wait: LT("pExpiredEach", "Expired — each side reclaims its own lock"), step: 5 });
   // #236: a part has no hashlock until the maker's page arms it, so nobody locks anything against it before that
@@ -2073,7 +2115,7 @@ function swapPlan(od, S) {
   // the secret-holder (the maker) funds FIRST: ASK = maker's NADO, BID = maker's foreign coin
   if (sells) {
     if (isMaker) {
-      if (!od.hid) return P({ act: "nadolock", label: LT("pLock", "Lock {a}", { a: nado }), step: 2 });
+      if (!od.hid) return lockNado(2);
       if (!fFunded) return P({ wait: LT("pWaitTakerLock", "Waiting for the taker to lock {a}", { a: fam }), step: 3, hint: S.foreign === "short" ? LT("hShortNoClaim", "their lock is short — do not claim") : "" });
       if (S.secret) return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: true, step: 4 });
       return P({ wait: LT("pNoSecret", "Your swap secret is not in this browser — restore it from your backup"), step: 4 });
@@ -2093,7 +2135,7 @@ function swapPlan(od, S) {
     }
     if (isTaker) {
       if (!fFunded) return P({ wait: LT("pWaitMakerLock", "Waiting for the maker to lock {a}", { a: fam }), step: 2, hint: S.foreign === "short" ? LT("hShortNoLock", "their lock is short — do not lock yours") : "" });
-      if (!od.hid) return P({ act: "nadolock", label: LT("pLock", "Lock {a}", { a: nado }), step: 3 });
+      if (!od.hid) return lockNado(3);
       if (!S.secret) return P({ wait: LT("pWaitOther", "Waiting for the other side to collect their {c}. Then your {a} comes to you by itself — keep this page open.", { c: "NADO", a: fam }), step: 4 });
       return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: true, step: 5 });
     }
@@ -2183,7 +2225,7 @@ function otcRow(od, mine) {
   // is claimed on L1 (the row reads the preimage back), not only after the maker also calls settle
   const secretMayExist = od.st === 3 || (od.st === 2 && !!od.hid);
   if (owesNado && !expired && !od.hid) {
-    acts.unshift(`<button class="primary" data-otc="nadolock" data-o="${od.o}">${esc(LT("bLockThe", "Lock the {c}…", { c: "NADO" }))}</button>`);
+    if (!keptLock(od)) acts.unshift(`<button class="primary" data-otc="nadolock" data-o="${od.o}">${esc(LT("bLockThe", "Lock the {c}…", { c: "NADO" }))}</button>`);
     acts.push(`<button class="ghost" data-otc="nadobind" data-o="${od.o}">${esc(LT("bBound", "I already locked it"))}</button>`);
   }
   const isEth = chainOf(od) === "eth";
@@ -2623,6 +2665,10 @@ async function otcAction(what, o, btn) {
     const to = sells ? od.taker : od.maker;
     if (dapp.me !== owes) return alertBar(LT("lkNotYours", "The NADO side of this swap is not yours to lock."));
     if (!isAddress(String(to))) return alertBar(LT("lkNoAddr", "The counterparty's NADO address isn't visible yet — wait for their fill to land."));
+    // one lock per order: the page's own record first, then the chain (see ownLock, findOwnLock)
+    const known = (await ownLock(od)) || (await findOwnLock(od));
+    if (known === null) return alertBar(LT("lkCheck", "Couldn't check for an earlier lock just now. Try again in a moment."));
+    if (known) { SWAP[o] = null; swapRefresh(od); return alertBar(LT("lkFound", "You already locked the NADO for this swap. It is being recorded on the order.")); }
     const blocks = Math.max(1, od.expn - (dapp.cursor || 0));
     if (!sells && !(Number(od.expf) > Math.floor(Date.now() / 1000) + blocks * 8 + 7200)) {   // C3, at lock time
       return alertBar(LT("lkUnsafe",
@@ -2635,7 +2681,7 @@ async function otcAction(what, o, btn) {
              { k: LT("rowClaimable", "Claimable by"), v: String(to).slice(0, 16) + "…" },
              { k: LT("rowReclaimAfter", "You can reclaim after"), v: LT("nBlocks", "{n} {n|one:block|other:blocks}", { n: blocks }) }],
       confirmText: LT("lock", "Lock") })) return;
-    dapp.htlcLock({ claimant: to, hashlock: od.hsha, amount: od.namtRaw, blocks }, { otc: o, phase: "htlc_lock" });
+    dapp.htlcLock({ claimant: to, hashlock: od.hsha, amount: od.namtRaw, blocks }, { otc: o, phase: "htlc_lock", to });
     return;
   }
   if (what === "btcsend") {                             // Bitcoin has no wallet extension to call: show where to send
@@ -2644,9 +2690,10 @@ async function otcAction(what, o, btn) {
     return;
   }
   if (what === "nadorefund") {                          // the L1 HTLC refund: an L1 tx signed by the wallet
-    if (!od.hid) return alertBar(LT("rfNoLock", "No NADO lock is recorded on this order."));
-    if (dapp.htlcRefund) return dapp.htlcRefund({ htlcId: od.hid }, { otc: o, phase: "htlc_refund" });
-    return alertBar(LT("rfWallet", "Reclaim the NADO lock from your wallet's Swap tab (lock {h}…).", { h: od.hid.slice(0, 12) }));
+    const hid = od.hid || (keptLock(od) || {}).hid;
+    if (!hid) return alertBar(LT("rfNoLock", "No NADO lock is recorded on this order."));
+    if (dapp.htlcRefund) return dapp.htlcRefund({ htlcId: hid }, { otc: o, phase: "htlc_refund" });
+    return alertBar(LT("rfWallet", "Reclaim the NADO lock from your wallet's Swap tab (lock {h}…).", { h: hid.slice(0, 12) }));
   }
   if (what === "release") {
     if (!await uiConfirm({ title: LT("relTitle", "Release order #{o}?", { o }),
@@ -2679,11 +2726,12 @@ async function otcAction(what, o, btn) {
     return;
   }
   if (what === "nadobind") {
-    const id = ((await uiPrompt({ title: LT("bindTitle", "Record your NADO lock"),
+    const id = (keptLock(od) || {}).hid || ((await uiPrompt({ title: LT("bindTitle", "Record your NADO lock"),
       body: LT("bindBody", "Paste the transaction id of the NADO lock you created, so the counterparty can find and check it."),
       placeholder: LT("txidPh", "transaction id") })) || "").trim();
     if (!/^[0-9a-f]{16,}$/.test(id)) return alertBar(LT("bindBad", "That doesn't look like a transaction id."));
-    return dapp.call("bind", [o, id], null, LT("callBind", "Recording the NADO lock…"), { otc: o }, { cid: OTC_CID });
+    otcSaveRec(o, { bindAt: Date.now() });
+    return dapp.call("bind", [o, id], null, LT("callBind", "Recording the NADO lock…"), { otc: o, phase: "bind" }, { cid: OTC_CID });
   }
   if (what === "btccopy") { const b = btcInfo(od); if (b) navigator.clipboard.writeText(b.addr).then(() => alertBar(LT("copied", "Address copied."))); return; }
   if (what === "btcverify") { btcVerifyInto(od, "btcv" + o); return; }
@@ -3627,7 +3675,9 @@ function wireUI() {
   };
 }
 
-dapp.onReturn((pend, ok, err) => {
+dapp.onReturn((pend, ok, err, err2, txid) => {
+  if (pend && pend.phase === "htlc_lock" && pend.otc && ok && /^[0-9a-f]{16,}$/.test(txid || "")) { otcKeepLock(pend.otc, txid, pend.to); SWAP[pend.otc] = null; }
+  if (pend && pend.phase === "bind" && pend.otc && !ok) otcSaveRec(pend.otc, { bindAt: 0 });   // not signed: offer it again
   if (pend && pend.poolId != null) sel = String(pend.poolId);
   if (pend && !ok && pend.posId != null) lpWrite(LQ_WAIT, null);     // a declined step is offered again at once
   dapp.showReturn(pend, ok, err, {
@@ -3643,6 +3693,8 @@ dapp.onReturn((pend, ok, err) => {
     post_intra: LT("rtPostIntra", "Limit order posted — confirming…"),
     fill_intra: LT("rtFillIntra", "Limit order filled — confirming…"),
     fill: LT("rtFill", "Order taken — confirming…"),
+    htlc_lock: LT("rtLock", "NADO locked — confirming…"),
+    bind: LT("callBind", "Recording the NADO lock…"),
     settle: LT("rtSettle", "Settle sent — confirming…"),
     expire: LT("rtExpire", "Reclaim sent — confirming…"),
     boost: LT("rtBoost", "Tip attached — confirming…"),

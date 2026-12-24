@@ -740,7 +740,12 @@
   "dex.lqShort": "Not enough {s}",
   "dex.lqSmall": "Start with at least {a} NADO and {b} {s}",
   "dex.lqStepOf": "Step {n} of 3. Each step is one approval, and deposits stay yours until the last.",
-  "dex.lqWait": "Confirming on the chain…"
+  "dex.lqWait": "Confirming on the chain…",
+  "dex.pLockSent": "Your {a} lock is on its way into a block",
+  "dex.pRecordLock": "Record your lock",
+  "dex.lkFound": "You already locked the NADO for this swap. It is being recorded on the order.",
+  "dex.lkCheck": "Couldn't check for an earlier lock just now. Try again in a moment.",
+  "dex.rtLock": "NADO locked — confirming…"
  },
  "cs": {
   "dex.followX": "Sledovat @nadochain na X",
@@ -1483,7 +1488,12 @@
   "dex.lqShort": "Nedostatek {s}",
   "dex.lqSmall": "Začněte alespoň s {a} NADO a {b} {s}",
   "dex.lqStepOf": "Krok {n} ze 3. Každý krok je jedno schválení a vklady zůstávají vaše až do posledního.",
-  "dex.lqWait": "Potvrzuje se na řetězci…"
+  "dex.lqWait": "Potvrzuje se na řetězci…",
+  "dex.pLockSent": "Tvůj zámek {a} je na cestě do bloku",
+  "dex.pRecordLock": "Zapsat tvůj zámek",
+  "dex.lkFound": "NADO pro tuto výměnu už máš zamčené. Právě se zapisuje k objednávce.",
+  "dex.lkCheck": "Teď se nepodařilo ověřit dřívější zámek. Zkus to za chvíli znovu.",
+  "dex.rtLock": "NADO zamčeno — potvrzuje se…"
  },
  "es": {
   "dex.followX": "Sigue a @nadochain en X",
@@ -2226,7 +2236,12 @@
   "dex.lqShort": "No hay suficiente {s}",
   "dex.lqSmall": "Empieza con al menos {a} NADO y {b} {s}",
   "dex.lqStepOf": "Paso {n} de 3. Cada paso es una aprobación, y los depósitos siguen siendo tuyos hasta el último.",
-  "dex.lqWait": "Confirmando en la cadena…"
+  "dex.lqWait": "Confirmando en la cadena…",
+  "dex.pLockSent": "Tu bloqueo de {a} va camino de un bloque",
+  "dex.pRecordLock": "Registrar tu bloqueo",
+  "dex.lkFound": "Ya bloqueaste los NADO de este intercambio. Se están registrando en la orden.",
+  "dex.lkCheck": "Ahora no se pudo comprobar si hay un bloqueo anterior. Inténtalo en un momento.",
+  "dex.rtLock": "NADO bloqueado: confirmando…"
  },
  "pt": {
   "dex.followX": "Seguir @nadochain no X",
@@ -2969,7 +2984,12 @@
   "dex.lqShort": "{s} insuficiente",
   "dex.lqSmall": "Comece com pelo menos {a} NADO e {b} {s}",
   "dex.lqStepOf": "Passo {n} de 3. Cada passo é uma aprovação, e os depósitos continuam seus até ao último.",
-  "dex.lqWait": "A confirmar na cadeia…"
+  "dex.lqWait": "A confirmar na cadeia…",
+  "dex.pLockSent": "O seu bloqueio de {a} está a caminho de um bloco",
+  "dex.pRecordLock": "Registar o seu bloqueio",
+  "dex.lkFound": "Já bloqueou os NADO desta troca. Estão a ser registados na ordem.",
+  "dex.lkCheck": "Não foi possível verificar agora se há um bloqueio anterior. Tente dentro de momentos.",
+  "dex.rtLock": "NADO bloqueado — a confirmar…"
  },
  "fr": {
   "dex.followX": "Suivre @nadochain sur X",
@@ -3712,7 +3732,12 @@
   "dex.lqShort": "Pas assez de {s}",
   "dex.lqSmall": "Commencez avec au moins {a} NADO et {b} {s}",
   "dex.lqStepOf": "Étape {n} sur 3. Chaque étape est une approbation, et les dépôts restent à vous jusqu’à la dernière.",
-  "dex.lqWait": "Confirmation sur la chaîne…"
+  "dex.lqWait": "Confirmation sur la chaîne…",
+  "dex.pLockSent": "Votre verrou de {a} est en route vers un bloc",
+  "dex.pRecordLock": "Enregistrer votre verrou",
+  "dex.lkFound": "Vous avez déjà verrouillé les NADO de cet échange. L'enregistrement sur l'ordre est en cours.",
+  "dex.lkCheck": "Impossible de vérifier un verrou antérieur pour l'instant. Réessayez dans un moment.",
+  "dex.rtLock": "NADO verrouillés — confirmation…"
  },
  "de": {
   "dex.followX": "@nadochain auf X folgen",
@@ -4455,7 +4480,12 @@
   "dex.lqShort": "Nicht genug {s}",
   "dex.lqSmall": "Beginnen Sie mit mindestens {a} NADO und {b} {s}",
   "dex.lqStepOf": "Schritt {n} von 3. Jeder Schritt ist eine Freigabe, und die Einzahlungen gehören bis zum letzten Ihnen.",
-  "dex.lqWait": "Wird auf der Chain bestätigt…"
+  "dex.lqWait": "Wird auf der Chain bestätigt…",
+  "dex.pLockSent": "Deine Sperre über {a} ist auf dem Weg in einen Block",
+  "dex.pRecordLock": "Deine Sperre eintragen",
+  "dex.lkFound": "Du hast die NADO für diesen Tausch schon gesperrt. Sie werden gerade in der Order eingetragen.",
+  "dex.lkCheck": "Eine frühere Sperre ließ sich gerade nicht prüfen. Versuch es gleich noch einmal.",
+  "dex.rtLock": "NADO gesperrt — wird bestätigt…"
  },
  "it": {
   "dex.followX": "Segui @nadochain su X",
@@ -5198,7 +5228,12 @@
   "dex.lqShort": "{s} insufficiente",
   "dex.lqSmall": "Inizia con almeno {a} NADO e {b} {s}",
   "dex.lqStepOf": "Passo {n} di 3. Ogni passo è un’approvazione e i depositi restano tuoi fino all’ultimo.",
-  "dex.lqWait": "Conferma sulla catena…"
+  "dex.lqWait": "Conferma sulla catena…",
+  "dex.pLockSent": "Il tuo blocco di {a} sta entrando in un blocco",
+  "dex.pRecordLock": "Registra il tuo blocco",
+  "dex.lkFound": "Hai già bloccato i NADO per questo scambio. Li stiamo registrando sull'ordine.",
+  "dex.lkCheck": "Ora non è stato possibile verificare un blocco precedente. Riprova tra poco.",
+  "dex.rtLock": "NADO bloccati — conferma in corso…"
  },
  "ru": {
   "dex.followX": "Подписаться на @nadochain в X",
@@ -5941,7 +5976,12 @@
   "dex.lqShort": "Недостаточно {s}",
   "dex.lqSmall": "Начните минимум с {a} NADO и {b} {s}",
   "dex.lqStepOf": "Шаг {n} из 3. Каждый шаг — одно подтверждение, и до последнего внесённое остаётся вашим.",
-  "dex.lqWait": "Подтверждается в сети…"
+  "dex.lqWait": "Подтверждается в сети…",
+  "dex.pLockSent": "Ваша блокировка {a} уже на пути в блок",
+  "dex.pRecordLock": "Записать вашу блокировку",
+  "dex.lkFound": "Вы уже заблокировали NADO для этого обмена. Блокировка записывается в ордер.",
+  "dex.lkCheck": "Сейчас не удалось проверить более раннюю блокировку. Повторите через минуту.",
+  "dex.rtLock": "NADO заблокированы — подтверждается…"
  },
  "zh": {
   "dex.followX": "在 X 上关注 @nadochain",
@@ -6684,7 +6724,12 @@
   "dex.lqShort": "{s} 不足",
   "dex.lqSmall": "起始至少需要 {a} NADO 和 {b} {s}",
   "dex.lqStepOf": "第 {n} 步，共 3 步。每一步只需批准一次，在最后一步之前存入的资金仍归你所有。",
-  "dex.lqWait": "正在链上确认…"
+  "dex.lqWait": "正在链上确认…",
+  "dex.pLockSent": "你的 {a} 锁定正在进入区块",
+  "dex.pRecordLock": "登记你的锁定",
+  "dex.lkFound": "你已为这笔兑换锁定了 NADO，正在登记到订单上。",
+  "dex.lkCheck": "暂时无法检查是否已有锁定，请稍后再试。",
+  "dex.rtLock": "NADO 已锁定，正在确认…"
  },
  "ja": {
   "dex.followX": "X で @nadochain をフォロー",
@@ -7427,7 +7472,12 @@
   "dex.lqShort": "{s} が不足しています",
   "dex.lqSmall": "最初は {a} NADO と {b} {s} 以上が必要です",
   "dex.lqStepOf": "ステップ {n}/3。各ステップの承認は1回で、最後のステップまで入金はあなたのものです。",
-  "dex.lqWait": "チェーン上で確認中…"
+  "dex.lqWait": "チェーン上で確認中…",
+  "dex.pLockSent": "{a} のロックはブロックに取り込まれるところです",
+  "dex.pRecordLock": "ロックを記録する",
+  "dex.lkFound": "このスワップの NADO はすでにロック済みです。注文に記録しています。",
+  "dex.lkCheck": "以前のロックを確認できませんでした。少し待ってからお試しください。",
+  "dex.rtLock": "NADO をロックしました — 確認中…"
  },
  "ko": {
   "dex.followX": "X에서 @nadochain 팔로우",
@@ -8170,7 +8220,12 @@
   "dex.lqShort": "{s} 부족",
   "dex.lqSmall": "최소 {a} NADO와 {b} {s}(으)로 시작하세요",
   "dex.lqStepOf": "3단계 중 {n}단계. 단계마다 한 번만 승인하며, 마지막 단계 전까지 입금액은 내 것입니다.",
-  "dex.lqWait": "체인에서 확인 중…"
+  "dex.lqWait": "체인에서 확인 중…",
+  "dex.pLockSent": "{a} 잠금이 블록에 들어가는 중입니다",
+  "dex.pRecordLock": "잠금 기록하기",
+  "dex.lkFound": "이 스왑의 NADO는 이미 잠겨 있습니다. 주문에 기록하는 중입니다.",
+  "dex.lkCheck": "지금은 이전 잠금을 확인할 수 없습니다. 잠시 후 다시 시도하세요.",
+  "dex.rtLock": "NADO 잠금 완료 — 확인 중…"
  },
  "ar": {
   "dex.followX": "تابع @nadochain على X",
@@ -8913,7 +8968,12 @@
   "dex.lqShort": "لا يوجد ما يكفي من {s}",
   "dex.lqSmall": "ابدأ بما لا يقل عن ⁦{a} NADO⁩ و⁦{b} {s}⁩",
   "dex.lqStepOf": "الخطوة {n} من 3. كل خطوة موافقة واحدة، وتبقى الإيداعات ملكك حتى الخطوة الأخيرة.",
-  "dex.lqWait": "جارٍ التأكيد على السلسلة…"
+  "dex.lqWait": "جارٍ التأكيد على السلسلة…",
+  "dex.pLockSent": "قفل {a} الخاص بك في طريقه إلى كتلة",
+  "dex.pRecordLock": "تسجيل قفلك",
+  "dex.lkFound": "لقد قفلت NADO لهذه المبادلة بالفعل، ويجري تسجيلها على الطلب.",
+  "dex.lkCheck": "تعذّر الآن التحقق من وجود قفل سابق. حاول بعد لحظات.",
+  "dex.rtLock": "تم قفل NADO — جارٍ التأكيد…"
  },
  "hi": {
   "dex.followX": "X पर @nadochain को फ़ॉलो करें",
@@ -9656,7 +9716,12 @@
   "dex.lqShort": "पर्याप्त {s} नहीं है",
   "dex.lqSmall": "कम से कम {a} NADO और {b} {s} से शुरू करें",
   "dex.lqStepOf": "चरण {n}/3. हर चरण में एक मंज़ूरी लगती है, और आख़िरी चरण तक जमा राशि आपकी रहती है।",
-  "dex.lqWait": "चेन पर पुष्टि हो रही है…"
+  "dex.lqWait": "चेन पर पुष्टि हो रही है…",
+  "dex.pLockSent": "आपका {a} लॉक ब्लॉक में जा रहा है",
+  "dex.pRecordLock": "अपना लॉक दर्ज करें",
+  "dex.lkFound": "आप इस स्वैप के लिए NADO पहले ही लॉक कर चुके हैं। इसे ऑर्डर पर दर्ज किया जा रहा है।",
+  "dex.lkCheck": "अभी पहले के लॉक की जाँच नहीं हो सकी। थोड़ी देर में फिर कोशिश करें।",
+  "dex.rtLock": "NADO लॉक हुआ — पुष्टि हो रही है…"
  },
  "tr": {
   "dex.followX": "X'te @nadochain'i takip et",
@@ -10399,7 +10464,12 @@
   "dex.lqShort": "Yeterli {s} yok",
   "dex.lqSmall": "En az {a} NADO ve {b} {s} ile başlayın",
   "dex.lqStepOf": "Adım {n}/3. Her adım tek onaydır ve yatırdıklarınız son adıma kadar sizindir.",
-  "dex.lqWait": "Zincirde onaylanıyor…"
+  "dex.lqWait": "Zincirde onaylanıyor…",
+  "dex.pLockSent": "{a} kilidin bir bloğa girmek üzere",
+  "dex.pRecordLock": "Kilidini kaydet",
+  "dex.lkFound": "Bu takas için NADO'yu zaten kilitledin. Emre kaydediliyor.",
+  "dex.lkCheck": "Önceki bir kilit şu anda denetlenemedi. Birazdan yeniden dene.",
+  "dex.rtLock": "NADO kilitlendi — onaylanıyor…"
  },
  "id": {
   "dex.followX": "Ikuti @nadochain di X",
@@ -11142,7 +11212,12 @@
   "dex.lqShort": "{s} tidak cukup",
   "dex.lqSmall": "Mulai dengan minimal {a} NADO dan {b} {s}",
   "dex.lqStepOf": "Langkah {n} dari 3. Tiap langkah satu persetujuan, dan setoran tetap milik Anda sampai langkah terakhir.",
-  "dex.lqWait": "Mengonfirmasi di chain…"
+  "dex.lqWait": "Mengonfirmasi di chain…",
+  "dex.pLockSent": "Kunci {a} Anda sedang menuju ke blok",
+  "dex.pRecordLock": "Catat kunci Anda",
+  "dex.lkFound": "Anda sudah mengunci NADO untuk swap ini. Sedang dicatat pada order.",
+  "dex.lkCheck": "Belum bisa memeriksa kunci sebelumnya. Coba lagi sebentar lagi.",
+  "dex.rtLock": "NADO terkunci — mengonfirmasi…"
  },
  "vi": {
   "dex.followX": "Theo dõi @nadochain trên X",
@@ -11885,7 +11960,12 @@
   "dex.lqShort": "Không đủ {s}",
   "dex.lqSmall": "Bắt đầu với ít nhất {a} NADO và {b} {s}",
   "dex.lqStepOf": "Bước {n}/3. Mỗi bước là một lần phê duyệt, và tiền nạp vẫn là của bạn cho đến bước cuối.",
-  "dex.lqWait": "Đang xác nhận trên chuỗi…"
+  "dex.lqWait": "Đang xác nhận trên chuỗi…",
+  "dex.pLockSent": "Khóa {a} của bạn đang được đưa vào khối",
+  "dex.pRecordLock": "Ghi lại khóa của bạn",
+  "dex.lkFound": "Bạn đã khóa NADO cho giao dịch hoán đổi này. Khóa đang được ghi vào lệnh.",
+  "dex.lkCheck": "Hiện chưa kiểm tra được khóa trước đó. Hãy thử lại sau giây lát.",
+  "dex.rtLock": "Đã khóa NADO — đang xác nhận…"
  },
  "pl": {
   "dex.followX": "Obserwuj @nadochain na X",
@@ -12628,6 +12708,11 @@
   "dex.lqShort": "Za mało {s}",
   "dex.lqSmall": "Zacznij od co najmniej {a} NADO i {b} {s}",
   "dex.lqStepOf": "Krok {n} z 3. Każdy krok to jedno zatwierdzenie, a wpłaty pozostają Twoje aż do ostatniego.",
-  "dex.lqWait": "Potwierdzanie w łańcuchu…"
+  "dex.lqWait": "Potwierdzanie w łańcuchu…",
+  "dex.pLockSent": "Twoja blokada {a} jest w drodze do bloku",
+  "dex.pRecordLock": "Zapisz swoją blokadę",
+  "dex.lkFound": "NADO dla tej wymiany są już zablokowane. Trwa zapisywanie ich w zleceniu.",
+  "dex.lkCheck": "Nie udało się teraz sprawdzić wcześniejszej blokady. Spróbuj za chwilę.",
+  "dex.rtLock": "NADO zablokowane — potwierdzanie…"
  }
 }

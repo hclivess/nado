@@ -2362,29 +2362,44 @@ function buildBlobTx(wallet, payload, targetBlock, fee, timestamp, minBlock) {
   if (minBlock) draft.min_block = minBlock;   // earliest-inclusion (propagation delay) — see TX_INCLUSION_DELAY
   return finalizeTransaction(draft, wallet, fee);
 }
-// ML-DSA-44 signing is HEDGED (randomized): a rare signature verifies locally yet is rejected by the node /
-// peers as "Invalid signature" (the JS and native verifiers disagree on a boundary case). Each rebuild
-// re-signs with FRESH randomness and a fresh nonce, so simply resubmitting clears it. Retry ONLY on a
-// signature-related rejection — any other rejection (insufficient balance, bad amount, expired) won't be
-// fixed by re-signing, so return it immediately. `buildTxFn` MUST build+sign a brand-new tx on each call.
-async function submitResilient(buildTxFn, tries = 8) {
-  let last = null, tx = null;
+/** Hand the node ONE signed transaction until it answers. A lost answer (dropped connection, a proxy's error page) says
+ *  nothing about the transaction: the node may hold it already. So the SAME bytes go again, and the same txid can only be
+ *  paid once: "Already present" and "Already mined" are both a yes.
+ *  INVARIANT: never build a second transaction because the answer to the first was lost. A fresh nonce is a second payment. */
+async function submitSame(tx, tries = 8) {
+  let last = null, unsure = false;
   for (let i = 0; i < tries; i++) {
-    tx = await buildTxFn();
     let res;
     try { res = await submitTransaction(tx); }
-    catch (e) { res = { data: { message: String((e && e.message) || e) } }; }   // network/HTTP error -> retry
-    if (res && res.data && res.data.result) return { res, tx };
+    catch (e) { res = { unsure: true, data: { result: false, message: String((e && e.message) || e) } }; }
+    if (res && res.data && res.data.result) return res;
     last = res;
-    const msg = (res && res.data && res.data.message) || "";
-    // RETRY the transient rejections a thin/degraded node emits: bad signature draw, a momentary node
-    // stall / pool churn (a bare 403), rate-limit, relay unreachable. Only a DEFINITIVE reject (insufficient
-    // balance, revert, duplicate, expired target) breaks out — retrying those is pointless.
-    const transient = msg === "" || /signature|unreachable|timeout|temporar|degraded|pool|busy|try again|429|forbidden|network/i.test(msg);
-    if (!transient) break;
-    await new Promise((r) => setTimeout(r, 1500 + i * 900));   // back off to ride out a block-production stall
+    const msg = String((res && res.data && res.data.message) || "");
+    if (/already mined/i.test(msg)) return { ok: true, status: 200, data: { result: true, message: msg } };
+    if (res && res.unsure) unsure = true;
+    else if (/signature/i.test(msg)) { if (!unsure) return res; break; }   // refused as signed: submitResilient signs again, but never once an earlier answer was lost
+    else if (msg !== "" && !/unreachable|timeout|temporar|degraded|pool|busy|try again|429|forbidden|network/i.test(msg)) break;
+    if (i < tries - 1) await new Promise((r) => setTimeout(r, 1500 + i * 900));
   }
-  return { res: last, tx };
+  if (!unsure) return last;
+  // one of the answers was lost: ask the chain before calling it a failure, and never call it one while it can still land
+  try { if ((await fetch(relayBase() + "/get_transaction?txid=" + encodeURIComponent(tx.txid), { cache: "no-store" })).ok) return { ok: true, status: 200, data: { result: true, message: "Already mined" } }; } catch (e) {}
+  return { ok: false, status: 0, unsure: true, data: { result: false, message: i18("msg.sendUnsure", "No answer from the relay. It may still arrive: check before sending again.") } };
+}
+// ML-DSA-44 signing is HEDGED (randomized): a rare signature verifies locally yet is rejected by the node /
+// peers as "Invalid signature" (the JS and native verifiers disagree on a boundary case). Each rebuild
+// re-signs with FRESH randomness and a fresh nonce, so simply building again clears it. ONLY the node's own
+// signature refusal builds again: that transaction can never land, so the new one is the only one. Every other
+// outcome belongs to submitSame. `buildTxFn` MUST build+sign a brand-new tx on each call.
+async function submitResilient(buildTxFn, tries = 8) {
+  let res = null, tx = null;
+  for (let i = 0; i < tries; i++) {
+    tx = await buildTxFn();
+    res = await submitSame(tx, tries);
+    if (res && res.data && res.data.result) break;
+    if ((res && res.unsure) || !/signature/i.test(String((res && res.data && res.data.message) || ""))) break;
+  }
+  return { res, tx };
 }
 function buildDividendWithdrawTx(wallet, addr, amount, nonce, proof, targetBlock, timestamp, minBlock) {
   const draft = { sender: wallet.address, recipient: "dividend_withdraw", amount: 0, timestamp,
@@ -3097,13 +3112,13 @@ async function _submitTransactionRaw(tx) {
     body: payload,
   });
   const text = await res.text();
-  let data;
+  let data, unsure = false;   // unsure: this body is not the node's answer, so the node may hold the transaction (submitSame)
   // A non-JSON body means the relay/proxy returned an HTML error page (e.g. a Cloudflare 502). NEVER surface
   // that raw HTML — it would render a whole page inside an alert. Show a clean status-coded message instead.
   try { data = JSON.parse(text); }
-  catch { data = { result: false, message: res.ok ? (text || "").slice(0, 200)
+  catch { unsure = true; data = { result: false, message: res.ok ? (text || "").slice(0, 200)
     : i18("err.relayHttp", "The relay is unreachable right now (HTTP {s}). Please try again in a moment.", { s: res.status || "?" }) }; }
-  return { ok: res.ok, status: res.status, data };
+  return { ok: res.ok, status: res.status, data, unsure };
 }
 
 /* ----------------------------------------------------------------------------------------------
@@ -6955,7 +6970,7 @@ async function resumePendingExecSign() {
         return finalizeTransaction(draft, signer, MIN_TX_FEE);
       });
       back(res && res.data && res.data.result ? "ok=1&txid=" + tx.txid + "&addr=" + signer.address
-                                       : "ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 80)));
+                                       : "ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 160)));
     } catch (e) { back("ok=0&err=" + encodeURIComponent(String(e.message || e).slice(0, 80))); }
     return;
   }
@@ -6988,7 +7003,7 @@ async function resumePendingExecSign() {
                                { claimant, hashlock, expiry: target + blocks }, nowSeconds());
       });
       back(res && res.data && res.data.result ? "ok=1&txid=" + tx.txid + "&addr=" + signer.address
-                                       : "ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 80)));
+                                       : "ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 160)));
     } catch (e) { back("ok=0&err=" + encodeURIComponent(String(e.message || e).slice(0, 80))); }
     return;
   }
@@ -7012,7 +7027,7 @@ async function resumePendingExecSign() {
         return buildTransferTx(signer, "htlc_refund", 0n, 0, latest.block_number + TX_TARGET_MARGIN, { htlc_id: hid }, nowSeconds());
       });
       back(res && res.data && res.data.result ? "ok=1&txid=" + tx.txid + "&addr=" + signer.address
-                                       : "ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 80)));
+                                       : "ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 160)));
     } catch (e) { back("ok=0&err=" + encodeURIComponent(String(e.message || e).slice(0, 80))); }
     return;
   }
@@ -7042,7 +7057,7 @@ async function resumePendingExecSign() {
                                { htlc_id: hid, preimage }, nowSeconds());
       });
       back(res && res.data && res.data.result ? "ok=1&txid=" + tx.txid + "&addr=" + signer.address
-                                       : "ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 80)));
+                                       : "ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 160)));
     } catch (e) { back("ok=0&err=" + encodeURIComponent(String(e.message || e).slice(0, 80))); }
     return;
   }
@@ -7121,7 +7136,7 @@ async function resumePendingExecSign() {
       if (!latest) throw new Error("relay unavailable");
       return buildBlobTx(signer, blob, latest.block_number + 300, MIN_TX_FEE, nowSeconds(), guardFrom(latest.block_number));
     });
-    if (!(res && res.data && res.data.result)) { back("ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 80))); return; }
+    if (!(res && res.data && res.data.result)) { back("ok=0&err=" + encodeURIComponent(((res && res.data && res.data.message) || "rejected").slice(0, 160))); return; }
     if (!thenBlob) { back("ok=1&txid=" + tx.txid + "&addr=" + signer.address); return; }
     // the follow-up (`then`): the first is accepted whatever happens here, so a failed follow-up still answers ok=1,
     // naming its error in err2 for the dApp to offer the step again (nft.js: Register on the NFT's page)
@@ -7135,7 +7150,7 @@ async function resumePendingExecSign() {
                            Math.max(guardFrom(latest.block_number), (Number(tx.min_block) || 0) + thenAfter));
       });
       tail = r2.res && r2.res.data && r2.res.data.result ? "&txid2=" + r2.tx.txid
-        : "&err2=" + encodeURIComponent(((r2.res && r2.res.data && r2.res.data.message) || "rejected").slice(0, 80));
+        : "&err2=" + encodeURIComponent(((r2.res && r2.res.data && r2.res.data.message) || "rejected").slice(0, 160));
     } catch (e) { tail = "&err2=" + encodeURIComponent(String(e.message || e).slice(0, 80)); }
     back("ok=1&txid=" + tx.txid + tail + "&addr=" + signer.address);
   };
@@ -7771,7 +7786,7 @@ async function nextFlexTarget() {
 }
 
 async function submitAndReport(tx, label, msgId) {
-  const res = await submitTransaction(tx);
+  const res = await submitSame(tx, 4);   /* a lost answer is asked again with the same bytes, never left for the person to send twice */
   const m = res.data && (res.data.message || JSON.stringify(res.data));
   if (res.data && res.data.result) {
     setMsg(msgId, `${label} accepted into mempool — txid ${tx.txid.slice(0, 16)}…`, "ok");
@@ -7779,8 +7794,10 @@ async function submitAndReport(tx, label, msgId) {
     refreshDashboard().catch(() => {});
     return true;
   }
-  setMsg(msgId, `${label} rejected: ${m}`, "err");
-  log("err", `${label} rejected: ${m}`);
+  /* an unknown outcome is not a refusal: "rejected" would send the person to pay again */
+  const why = res.unsure ? m : `${label} rejected: ${m}`;
+  setMsg(msgId, why, "err");
+  log("err", why);
   return false;
 }
 
@@ -9129,7 +9146,7 @@ async function maybeAutoBond(acc, ms) {
     await refreshNetIdentity();   // bind this background bond to the relay's CURRENT chain, not boot-time
     const targetBlock = await nextTargetBlock();
     const tx = await buildTransferTx(state.wallet, "bond", toBond, fee, targetBlock, "", nowSeconds(), !pubkeyEstablished(acc));
-    const res = await submitTransaction(tx);
+    const res = await submitSame(tx, 4);
     if (res.data && res.data.result) {
       state.lastAutoBondEpoch = epoch;
       // Consume only the slice of the MINED gain this bond covers — the whole gain when nothing clamped,
@@ -12785,7 +12802,7 @@ async function swapLock() {
     else if (!/^[0-9a-f]{64}$/.test(hashlock)) { log("err", i18("swap.badHash", "Hashlock must be 64 hex chars (SHA-256).")); return; }
     const latest = await getLatestBlock(); const target = latest.block_number + 8; const expiry = target + blocks;
     const tx = await buildTransferTx(state.wallet, "htlc_lock", amtRaw, MIN_TX_FEE, target, { claimant, hashlock, expiry }, nowSeconds());
-    const res = await submitTransaction(tx);
+    const res = await submitSame(tx, 4);
     if (res.data && res.data.result) {
       log("ok", i18("swap.locked", "Lock submitted ✓ id {id}", { id: tx.txid.slice(0, 12) + "…" }));
       const box = $("swapSecretBox"); box.classList.remove("hidden");
@@ -13233,7 +13250,7 @@ async function cbRun(cid, f, m, inputs, raw, pay, out) {
   if (ns !== "default") payload.ns = ns;
   const tx = await buildBlobTx(state.wallet, payload, latest.block_number + 8, fee, nowSeconds(),
     guardFrom(latest.block_number));   // propagation delay (anti-reorg)
-  const res = await submitTransaction(tx);
+  const res = await submitSame(tx, 4);
   const ok = !!(res.data && res.data.result);
   const status = ok ? i18("rollup.histSent", "sent") : i18("rollup.rejected", "Rejected: ") + ((res.data && res.data.message) || "");
   say(ok ? i18("rollup.callSent", "Sent. It takes effect in a few minutes.") : status, ok ? "ok" : "err");
@@ -13623,7 +13640,7 @@ async function msigSubmit() {
       ],
     });
     if (!ok) { setMsg("msigMsg", i18("msg.cancelled", "Cancelled."), null); return; }
-    const res = await submitTransaction(tx);
+    const res = await submitSame(tx, 4);
     if (res.ok && res.data && res.data.result) {
       setMsg("msigMsg", i18("msig.submitted", "Submitted ✓ — the transfer settles on-chain in a few blocks."), "ok");
     } else {
@@ -15358,7 +15375,7 @@ async function shieldDeposit(rawAmount, signer) {
     // from the gate (tests/test_a_stwo_deposit_must_name_its_pool.py).
     data.pool = "stwo";
     const tx = await buildTransferTx(signer, "shield", rawAmount, MIN_TX_FEE, target, data, nowSeconds());
-    const res = await submitTransaction(tx);
+    const res = await submitSame(tx, 4);
     if (res.data && res.data.result) {
       const notes = loadNotes();
       notes.push({ value: rawAmount.toString(), rho, cm: cmStr(cm), spent: false, ts: Date.now(), dep: true });

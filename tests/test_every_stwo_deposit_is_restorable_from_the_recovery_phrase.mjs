@@ -74,7 +74,7 @@ function device(submit) {
     fnSrc("_notePool"), fnSrc("loadNotes"), fnSrc("saveNotes"),
     fnSrc("stwoDepositNsk"), fnSrc("noteNskWire"), fnSrc("stwoRestoreKey"), fnSrc("_stwoRestoreLoad"), fnSrc("_stwoRestoreSave"),
     fnSrc("stwoCarriedDeposits", true),
-    fnSrc("doShield", true), fnSrc("shieldDeposit", true), fnSrc("stwoRecoverDeposits", true),
+    fnSrc("doShield", true), fnSrc("submitSame", true), fnSrc("shieldDeposit", true), fnSrc("stwoRecoverDeposits", true),
     "return { doShield, stwoRecoverDeposits, loadNotes };"].join("\n");
   return new Function(...Object.keys(env), body)(...Object.values(env));
 }

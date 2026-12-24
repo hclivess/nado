@@ -92,7 +92,7 @@ const env = {
 const body = [constSrc("ZADDR_STWO"), constSrc("STWO_RESTORE_MARGIN"), fnSrc("shieldNskStwo"), fnSrc("shieldOwner"), fnSrc("ownerStr"),
   fnSrc("cmStr"), fnSrc("shieldAddr"), fnSrc("stwoDepositNsk"), fnSrc("stwoRestoreKey"), fnSrc("_stwoRestoreLoad"), fnSrc("_stwoRestoreSave"),
   fnSrc("stwoCarriedDeposits", true),
-  fnSrc("noteNskWire"), fnSrc("doShield", true), fnSrc("shieldDeposit", true), fnSrc("stwoOwnTransactions", true), fnSrc("stwoRecoverDeposits", true),
+  fnSrc("noteNskWire"), fnSrc("doShield", true), fnSrc("submitSame", true), fnSrc("shieldDeposit", true), fnSrc("stwoOwnTransactions", true), fnSrc("stwoRecoverDeposits", true),
   "shieldNskWire = () => shieldNskStwo();",
   "return { doShield, shieldOwner, noteNskWire, stwoRecoverDeposits, shieldNskStwo };"].join("\n");
 const W = new Function(...Object.keys(env), constSrc("DOMAIN_SHIELD_NSK_STWO") + "\n" + body)(...Object.values(env));

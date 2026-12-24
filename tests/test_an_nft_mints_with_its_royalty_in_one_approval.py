@@ -109,7 +109,7 @@ sb = re.search(r"^  signBlob\(blob, label, pend, opts\) \{\n.*?\n  \}\n", sdk, r
 sb = sb.group(0) if sb else ""
 check("signBlob carries opts.then as `then`, and leaves the confirm to the wallet", "then: encBig(opts.then) }" in sb and "confirm: 1 }, opts.thenAfter" not in sb, sb)
 check("the NFT mint asks for the visible confirm itself", "{ confirm: true, then: {" in rd("static/nft.js"))
-check("a failed follow-up reaches the page (err2)", "this._onReturn(pend, ok, err, err2)" in sdk and 'p.get("err2")' in sdk)
+check("a failed follow-up reaches the page (err2)", "this._onReturn(pend, ok, err, err2, txid)" in sdk and 'p.get("err2")' in sdk)
 
 # ---- 5. the wallet -----------------------------------------------------------------------------------------------
 w = rd("static/interface.js")

@@ -1406,7 +1406,7 @@ export class NadoDapp {
     if (!this._healedMe) this.me = this._healMe();   // crypto is bound now — finish any deferred session heal
     this._handleReturn(); if (this.me) await this.refresh();
   }
-  onReturn(fn) { this._onReturn = fn; }        // fn(pend, ok, err, err2) — game marks its own local state + status; err2 = a failed `then` step (signBlob opts.then)
+  onReturn(fn) { this._onReturn = fn; }        // fn(pend, ok, err, err2, txid) — txid = the accepted transaction; game marks its own local state + status; err2 = a failed `then` step (signBlob opts.then)
 
   // --- delegated signing (the wallet holds the key; the game NEVER sees it) -------------------------
   // Two transports. (1) REDIRECT: navigate the whole tab to the wallet, which signs + submits + bounces
@@ -1503,7 +1503,7 @@ export class NadoDapp {
         job.onResult(d.ok === 1 || d.ok === true || d.ok === "1", d);
       } else {
         const ok = d.ok === 1 || d.ok === true || d.ok === "1";   // the "ok=1" param rides as a STRING
-        this._applyReturn(job.pend, ok, d.addr || null, d.err ? String(d.err) : "", d.err2 ? String(d.err2) : "");
+        this._applyReturn(job.pend, ok, d.addr || null, d.err ? String(d.err) : "", d.err2 ? String(d.err2) : "", d.txid ? String(d.txid) : "");
         try { this.refresh(); } catch (e) {}                      // pull the freshly-landed state, no reload
       }
       this._bgPump();                                             // serve the next queued request
@@ -1599,7 +1599,7 @@ export class NadoDapp {
     this.signBlob(p, label, pend, Object.assign({}, opts, { bg, isValue, stakes }));
   }
   // apply a signing RESULT (from either transport) — set the address / inflight / balance-watch and fire onReturn
-  _applyReturn(pend, ok, addr, err, err2 = "") {
+  _applyReturn(pend, ok, addr, err, err2 = "", txid = "") {
     // heal here too: an older wallet build (or a stale wallet tab) can hand back a pre-debrand address,
     // which would re-poison the session we just cleaned up at load.
     if (ok && addr) { const a = healAddress(addr) || addr; this.me = a; localStorage.setItem(this.LS_ME, a); }
@@ -1619,7 +1619,7 @@ export class NadoDapp {
       // closed or declined in the wallet: say so — a return that shows nothing reads as "nothing happens"
       else if (!err) { try { notify(_t("bankCancelled", "Cancelled in the wallet — nothing was sent.")); } catch (e) {} }
     }
-    if (this._onReturn) this._onReturn(pend, ok, err, err2);
+    if (this._onReturn) this._onReturn(pend, ok, err, err2, txid);
   }
   // Read + STRIP the wallet return params right now (constructor time), so a later reflectUrl() can't clobber
   // them. Returns {ok, addr, err} or null. The hash is preserved (only the query is canonicalised away).
@@ -1628,10 +1628,10 @@ export class NadoDapp {
       const p = new URLSearchParams(location.search);
       if (!p.has("ok")) return null;   // not a return — leave ?game=/?table= invite links untouched
       const r = { ok: p.get("ok") === "1", addr: p.get("addr") || null, err: p.get("err") ? decodeURIComponent(p.get("err")) : "",
-                  err2: p.get("err2") ? decodeURIComponent(p.get("err2")) : "" };
+                  err2: p.get("err2") ? decodeURIComponent(p.get("err2")) : "", txid: p.get("txid") || "" };
       // strip ONLY the wallet-return params; KEEP any app params (?game=/?table=/?market=) so a signed-in-from-invite
       // visitor still lands on the shared game rather than a blank slate.
-      p.delete("ok"); p.delete("addr"); p.delete("err"); p.delete("err2"); p.delete("txid2");
+      p.delete("ok"); p.delete("addr"); p.delete("err"); p.delete("err2"); p.delete("txid"); p.delete("txid2");
       const qs = p.toString();
       try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch (e) {}
       return r;
@@ -1642,7 +1642,7 @@ export class NadoDapp {
     if (!r) return;
     let pend = null; try { pend = JSON.parse(localStorage.getItem(this.LS_P) || "null"); } catch {}
     localStorage.removeItem(this.LS_P);
-    this._applyReturn(pend, r.ok, r.addr, r.err, r.err2);
+    this._applyReturn(pend, r.ok, r.addr, r.err, r.err2, r.txid);
   }
   // ── CLICK-TIME PENDING (the instant-feedback registry) ──────────────────────────────────────────
   // The gap this closes: between CLICKING an action and its effect being visible on-chain there are three
