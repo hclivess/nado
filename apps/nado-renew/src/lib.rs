@@ -18,6 +18,8 @@ pub use nado_tpm_attest::tx;
 /// The TPM chip enrolment (the old standalone helper), for the one app that proves a PC's chip too (apps/nado-tray).
 pub use nado_tpm_attest as attest;
 use serde_json::{json, Map, Value};
+/// A failed sign-up or renewal is sent to the home site by itself, with an off switch.
+pub mod report;
 
 pub const WALLET: &str = "https://get.nadochain.com/";
 pub const MARGIN: i64 = 30;           // static/interface.js REG_TARGET_MARGIN (<= POSW_ANCHOR_OFFSET, 150)
@@ -673,11 +675,11 @@ pub fn pair_code(public_key_hex: &str) -> String {
 pub struct Renewer {
     pub keys: RenewKey, pub chain_id: Option<String>, pub rhythm: u8,
     pending: Option<(i64, i64)>, retry_at: Option<Instant>, fails: u32, last_err: Option<String>,
-    last: Option<Event>, store: Option<PathBuf>,
+    last: Option<Event>, store: Option<PathBuf>, addr: String,
 }
 pub const LAST_RENEWAL: &str = "last-renewal.json";
 impl Renewer {
-    pub fn new(keys: RenewKey) -> Self { Renewer { keys, chain_id: None, rhythm: load_rhythm(), pending: None, retry_at: None, fails: 0, last_err: None, last: None, store: None } }
+    pub fn new(keys: RenewKey) -> Self { Renewer { keys, chain_id: None, rhythm: load_rhythm(), pending: None, retry_at: None, fails: 0, last_err: None, last: None, store: None, addr: String::new() } }
     /// Keep the last event across restarts (in the app's own folder) and print every one to stderr — the tray's log on
     /// Windows, the journal or terminal for the headless renewer. Only the apps call it: a test's Renewer writes nothing.
     pub fn keep_history(&mut self) { self.keep_history_at(dir().join(LAST_RENEWAL)); }
@@ -693,12 +695,29 @@ impl Renewer {
             if let Some(d) = p.parent() { let _ = fs::create_dir_all(d); }
             let _ = fs::write(p, e.to_json().to_string());
         }
+        // REPORTED BY ITSELF (report.rs), from the apps only: a Renewer with no history kept writes and sends nothing
+        if let Some(d) = self.store.as_ref().and_then(|p| p.parent()) {
+            let (stage, why) = match e.what {
+                Happened::Refused => ("renew", e.reason.as_deref().unwrap_or("")),
+                Happened::Missed => ("expired", "the renewal did not land by its block"),
+                Happened::Landed => ("accepted", ""),
+                Happened::Sent => ("", ""),
+            };
+            if !stage.is_empty() { report::push(d, &self.addr, stage, why, "renew"); }
+        }
         self.last = Some(e);
     }
-    pub fn tick(&mut self, addr: &str) -> Option<View> { self.look(addr, false) }
+    pub fn tick(&mut self, addr: &str) -> Option<View> { self.looked(addr, false) }
     /// The owner's "Renew now": skips the rhythm and the backoff — never the node's one renewal per epoch, never a second
     /// renewal while one is on its way.
-    pub fn renew_now(&mut self, addr: &str) -> Option<View> { self.look(addr, true) }
+    pub fn renew_now(&mut self, addr: &str) -> Option<View> { self.looked(addr, true) }
+    /// A look, then whatever reports wait: also after a look that found no network, so an old report goes once it is back.
+    fn looked(&mut self, addr: &str, force: bool) -> Option<View> {
+        self.addr = addr.to_string();
+        let v = self.look(addr, force);
+        if let Some(d) = self.store.as_ref().and_then(|p| p.parent()) { report::flush(d); }
+        v
+    }
     fn look(&mut self, addr: &str, force: bool) -> Option<View> {
         let st = pick()?;
         let tip = st["latest_block_height"].as_i64()?;
@@ -798,7 +817,7 @@ fn describe(v: &Option<View>, rhythm: u8) -> String {
 }
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-const USAGE: &str = "usage: nado-tray --headless <address> | --once [address] | --renew-now [address] | --offer [address] | --rhythm early|standard|late | --version   (doc/renewal.md)";
+const USAGE: &str = "usage: nado-tray --headless <address> | --once [address] | --renew-now [address] | --offer [address] | --rhythm early|standard|late | --reports on|off | --version   (doc/renewal.md)";
 /// The headless renewer: `<address>` forever, `--once`, `--renew-now`, `--offer`, `--rhythm <r>`, `--version`. Returns the
 /// process exit code. The one app (the tray binary) serves this too, for a server with no desktop — so a server gets the
 /// same Renew now, rhythm and retries as the tray and the phone.
@@ -810,6 +829,15 @@ pub fn cli(args: &[String]) -> i32 {
         let Some(i) = RHYTHMS.iter().position(|r| *r == want) else { eprintln!("{USAGE}"); return 2; };
         save_rhythm(i as u8);
         println!("renews on the {} rhythm", RHYTHMS[i]);
+        return 0;
+    }
+    if flag.as_deref() == Some("--reports") {
+        match args.iter().skip_while(|a| *a != "--reports").nth(1).map(String::as_str) {
+            Some("on") => report::set(true),
+            Some("off") => report::set(false),
+            _ => { eprintln!("{USAGE}"); return 2; }
+        }
+        println!("reporting sign-up and renewal problems by itself: {}", if report::on() { "on" } else { "off" });
         return 0;
     }
     let addr = args.iter().find(|a| valid(a)).cloned().or_else(load_addr);

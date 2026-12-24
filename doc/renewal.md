@@ -85,6 +85,7 @@ The phone got these first, in 1.1.0; the operator: "ACROSSS THE BOARD", "INCLUDE
 | retries 2, 5, 15, 30 min then hourly, with the node's last answer shown | the status line says when, and why | printed | screen line and alert |
 | renewal history: sent, landed, missed, not taken — try number and the node's reason (2026-12-19) | the last one as a menu line; every one in the log (`%APPDATA%\nado-renew\nado-tray.log` on Windows), kept in `last-renewal.json` | each one printed; the last one ends the status line | "Renewal history" button: the last 50, newest first, local time, next try |
 | alert after three failed tries in a row, once per streak | notification | — | heads-up alert with badge |
+| reports a failed sign-up or renewal, and the success after it, to the home site by itself (`apps/nado-renew/src/report.rs`, read with `python3 -m ops.signup_reports`); on by default (2026-12-24) | a tick in the menu | `--reports on\|off` | not yet |
 | version | menu line, `--version` (`2.1.0 · <build>`) | `--version` | bottom of the screen (from the package) |
 
 ### Reaching the chain: more than one relay (NADO app 2.2, nado-renew 1.2, Android 1.2; 2026-12-16)

@@ -334,7 +334,7 @@ fn main() {
     let keys = match nr::renew_keys() { Ok(k) => k, Err(e) => { eprintln!("nado-tray: cannot keep its key: {e}"); return; } };
     // HEADLESS (a server): the renewer's own command line, in this same binary
     let args: Vec<String> = std::env::args().collect();
-    if args.iter().skip(1).any(|a| matches!(a.as_str(), "--headless" | "--once" | "--offer" | "--renew-now" | "--rhythm")) {
+    if args.iter().skip(1).any(|a| matches!(a.as_str(), "--headless" | "--once" | "--offer" | "--renew-now" | "--rhythm" | "--reports")) {
         std::process::exit(nr::cli(&args[1..]));
     }
     #[cfg(target_os = "linux")]
@@ -374,6 +374,8 @@ fn main() {
     }
     let autostart = CheckMenuItem::new(w.t("autostart", &[]), launcher.is_some(),
         launcher.as_ref().and_then(|l| l.is_enabled().ok()).unwrap_or(false), None);
+    // a failed sign-up or renewal is sent to the home site by itself (nado_renew::report); one tick stops it
+    let reports = CheckMenuItem::new(w.t("reports", &[]), true, nr::report::on(), None);
     let quit = MenuItem::new(w.t("quit", &[]), true, None);
     let ver = MenuItem::new(w.t("version", &[("v", version())]), false, None);
     // the owner's controls, shown while it renews by itself: Renew now, and the rhythm (labels carry each one's interval)
@@ -384,7 +386,7 @@ fn main() {
     let rhythm_menu = Submenu::new(w.t("freqT", &[]), true);
     for r in &rhythms { let _ = rhythm_menu.append(r); }
     let menu = Menu::new();
-    let _ = menu.append_items(&[&status, &PredefinedMenuItem::separator(), &autostart, &ver, &quit]);
+    let _ = menu.append_items(&[&status, &PredefinedMenuItem::separator(), &autostart, &reports, &ver, &quit]);
     let (mut has_next, mut has_allow, mut has_chip, mut has_confirm, mut has_ctl, mut has_last) = (false, false, false, false, false, false);
     let mut chip = Chip::Idle;
     // where the current run is (its last Step), whether it reached the chip, and how many quiet retries it has used
@@ -401,7 +403,11 @@ fn main() {
     }
     let start_chip = move |addr: String| {
         let p = proxy2.clone();
-        thread::spawn(move || { let r = nr::attest::enrol::run(&["--vouch".to_string(), addr]); let _ = p.send_event(Msg::Chip(r)); });
+        thread::spawn(move || { 
+            let r = nr::attest::enrol::run(&["--vouch".to_string(), addr.clone()]);
+            let _ = p.send_event(Msg::Chip(r.clone()));
+            nr::report::chip(&addr, &r);                      // after the menu has it: a slow network never delays the answer
+        });
     };
     let mut tray = None;
 
@@ -532,7 +538,7 @@ fn main() {
             // the last renewal sits just above the separator, below every line the menu inserts under the status
             if let Some(t) = last_line(v, nr::now_unix(), &w) {
                 last_item.set_text(t);
-                if !has_last { let _ = menu.insert(&last_item, menu.items().len().saturating_sub(4)); has_last = true; }
+                if !has_last { let _ = menu.insert(&last_item, menu.items().len().saturating_sub(5)); has_last = true; }
             }
             let k = v.as_ref().map(|v| v.kind.clone());
             let auto = k == Some(Kind::Auto);
@@ -624,6 +630,8 @@ fn main() {
                 let _ = tx_cmd.send(Cmd::Rhythm(i as u8));
             } else if ev.id == autostart.id() {
                 if let Some(l) = &launcher { let _ = if autostart.is_checked() { l.enable() } else { l.disable() }; }
+            } else if ev.id == reports.id() {
+                nr::report::set(reports.is_checked());
             } else if ev.id == quit.id() { *flow = ControlFlow::Exit; }
         }
     });
