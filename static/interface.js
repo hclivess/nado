@@ -2967,10 +2967,10 @@ function noteBuild(commit) {
 /* A PAGE CAN BE OLD FROM ITS FIRST SECOND (sign-up report 2026-12-24: a phone still ran the wallet of 12-23 hours after
  * the fix it needed was live). A browser that restores a closed tab takes the page from its own store without asking the
  * server, so noteBuild's baseline is the NEW commit under OLD code, and no later answer looks new.
- * INVARIANT: "is this page current" is asked of the page's own ?v= stamp against the one its origin serves now, once per
+ * INVARIANT: "is this page current" is asked of the page's own version stamp against the one its origin serves now, once per
  * load; the commit only says when something moved after that. The seen-set guards this reload against a loop too. */
 function noteServedPage(html) {
-  const m = /\/interface\.js\?v=([0-9a-f]+)/.exec(html || ""), own = walletBuild();
+  const m = /\/interface\.js[?]v=([0-9a-f]+)/.exec(html || ""), own = walletBuild();
   if (!m || !own || m[1] === own || _reloadArmed || _seenBuilds().includes("page:" + m[1])) return false;
   _rememberBuild("page:" + m[1]);
   _reloadArmed = true;
