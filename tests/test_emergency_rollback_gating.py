@@ -415,10 +415,7 @@ def t_behind_contradicted_by_distinct_donors_escapes_pairwise():
     src = _harness.core_source()
     b = src[src.index("elif vstate == fork_resolution.BEHIND:"):]
     b = b[:b.index("leaving the heavier tips unbenched")]
-    assert "_behind_refusals" in b and ".add(peer)" in b, "refusals are not tracked per-donor"
-    assert ">= 3" in b, "the distinct-donor threshold is gone"
-    assert "_behind_refusal_streak >= 5" in b, \
-        "the single-donor streak fallback is gone (2026-08-23: 651 refusals from ONE donor parked the node)"
+    assert "self._behind_contradicted_by(peer)" in b, "refusals are not counted (tests/test_a_donor_that_leads_nowhere_…)"
     assert "_adopt_heaviest_pairwise()" in b, "the contradiction no longer resolves pairwise"
     full = src[src.index("elif vstate == fork_resolution.BEHIND:"):]
     assert "leaving the heavier tips unbenched" in full, "single-donor mismatch must still only rotate"

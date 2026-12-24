@@ -1802,26 +1802,8 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
                             # never EXTENDS a tip it does not contain, so forward sync can never link).
                             # Measurement beats the verdict: resolve pairwise against the heaviest
                             # advertiser exactly like the no-majority escape.
-                            self._behind_refusals = getattr(self, "_behind_refusals", set())
-                            self._behind_refusals.add(peer)
-                            # ...and ONE donor refusing the SAME tip over and over is the same
-                            # contradiction when the pool never yields 3 distinct refusers (2026-08-23:
-                            # a lone heaviest advertiser on a divergent branch refused 651 times while
-                            # only one other donor ever refused — 2 < 3, parked 20+ min at 43510 with
-                            # the majority serving happily; "rotating donors" re-picks the heaviest
-                            # advertiser every pass, so the streak IS the rotation). Distinct-donor
-                            # evidence stays preferred; the streak is the fallback for thin pools.
-                            _bk = (peer, self.consensus.heaviest_block_hash)
-                            if getattr(self, "_behind_refusal_key", None) == _bk:
-                                self._behind_refusal_streak += 1
-                            else:
-                                self._behind_refusal_key, self._behind_refusal_streak = _bk, 1
-                            if len(self._behind_refusals) >= 3 or self._behind_refusal_streak >= 5:
-                                _why = (f"{len(self._behind_refusals)} distinct donors"
-                                        if len(self._behind_refusals) >= 3 else
-                                        f"donor {peer} refusing the same tip x{self._behind_refusal_streak}")
-                                self._behind_refusals = set()
-                                self._behind_refusal_key = None
+                            _why = self._behind_contradicted_by(peer)
+                            if _why:
                                 self.logger.warning(f"BEHIND verdict contradicted by {_why} "
                                                     "positively refusing our tip — resolving pairwise "
                                                     "against the heaviest advertiser")
@@ -1836,6 +1818,12 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
                                     break
                                 if adopted:
                                     continue
+                                # NOTHING USABLE BEHIND THAT TIP: bench it, or its advertiser stays the heaviest for ever and
+                                # nobody else is ever asked (review 2026-12-24). A bench is seconds, doubling, and reject_tip
+                                # never strikes a seed or the holders of a majority tip, so a real chain comes back by itself.
+                                if self.consensus.heaviest_block_hash not in self.consensus.rejected_tips:
+                                    self._last_sync_donor_ip = peer
+                                    self._reject_heaviest_tip()
                             self.logger.info(f"Tip mismatch from {peer} while BEHIND — rotating donors, "
                                              f"leaving the heavier tips unbenched")
                             time.sleep(1)
@@ -1849,6 +1837,25 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
             self.logger.info(f"Error: {e}")
             self._rec("emergency_exception", error=str(e)[:160])
             raise
+
+    def _behind_contradicted_by(self, peer):
+        """Note that `peer` refused our tip while the verdict is BEHIND; return the evidence once it contradicts the verdict.
+
+        Three DISTINCT donors, or ONE donor five times: a thin pool never yields three (2026-08-23: a lone heaviest
+        advertiser refused 651 times while the node sat parked). INVARIANT: the count belongs to OUR tip and starts over only
+        when that moves. It used to belong to the advertised tip, so a donor that named a new one every pass never reached
+        five, and the node waited on it for ever (review 2026-12-24)."""
+        ours = self.memserver.latest_block["block_hash"]
+        at, refusals = getattr(self, "_behind_refusals", (None, {}))
+        if at != ours:
+            refusals = {}
+        refusals[peer] = refusals.get(peer, 0) + 1
+        self._behind_refusals = (ours, refusals)
+        if len(refusals) < 3 and refusals[peer] < 5:
+            return None
+        self._behind_refusals = (None, {})
+        return (f"{len(refusals)} distinct donors" if len(refusals) >= 3
+                else f"donor {peer} refusing our tip x{refusals[peer]}")
 
     def _extend_our_tip(self) -> bool:
         """PLAIN FORWARD SYNC, tried before anything treats a better tip as a fork. True when our tip advanced.
