@@ -133,7 +133,7 @@ class BlockPipeline:
         # which re-derived the entire accepted prefix every time and made the loop O(P^3) — 20.6 s at
         # P=800, once a second, on this thread. ledger.add() only commits a tx that passes, so a
         # rejected one leaves the running totals exactly as re-deriving from `selected` did.
-        ledger = SpendingLedger()
+        ledger = SpendingLedger(next_height)
         for tx in sorted(pool, key=lambda t: str(t.get("txid"))):
             try:
                 if not builds_into(tx, next_height):
@@ -587,7 +587,7 @@ class BlockPipeline:
             raise
 
         try:
-            validate_all_spending(transaction_pool=transactions)
+            validate_all_spending(transactions, block["block_number"])
         except Exception as e:
             self.logger.error(f"Failed to validate spending during block preparation: {e}")
             raise

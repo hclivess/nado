@@ -1675,6 +1675,8 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
 #                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
+#                                    BLOCK_LEDGER_HEIGHT (827000; -> 1: stake, treasury, names and VM steps are
+#                                      counted over the whole block),
 #                                    UNBOND_STOPS_EARNING_HEIGHT (777000, L1 height = epoch 12950; -> 1: stake with a
 #                                    pending unbond earns no producer reward and leaves the next registry snapshot, and
 #                                    `unbond` {op: cancel} keeps it bonded — "AN UNBOND STOPS EARNING AT ONCE")
@@ -2653,6 +2655,17 @@ TPM_ENROL_BOND_KEY_HEIGHT = 755400 if CHAIN_GENERATION == 29 else 1   # the star
 # Below the height every reward, snapshot and verdict is as before (an unbond whose data happened to say "cancel" was an
 # ordinary unbond, and is still read as one there).
 UNBOND_STOPS_EARNING_HEIGHT = 777000 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12950
+
+# WHAT ONE BLOCK MAY DRAW IS COUNTED FOR THE WHOLE BLOCK (2026-12-24). Every transaction is validated against the PARENT
+# state, so a rule that looks at one transaction cannot see what the others in the block take. From BLOCK_LEDGER_HEIGHT:
+#   - stake leaving an account (its own `withdraw`, a `slash` against it) and coins leaving the treasury are summed over the
+#     block and must be covered by the parent state (transaction_ops.SpendingLedger), as balances and escrows already were;
+#   - a name is either paid or changes hands in one block, never both, so who a payment reaches never depends on txid order;
+#   - a treasury approval counts at most the stake its voter holds now (settlement_ops.treasury_justified);
+#   - every VM step a block executes counts against its execution budget, a refused call's and a constructor's too, and once
+#     the block's budget or a sender's share is used up nothing more of it runs (execnode/state.py; the prover runs the
+#     same code). Judged on the block being validated / applied.
+BLOCK_LEDGER_HEIGHT = 827000 if CHAIN_GENERATION == 29 else 1
 
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:

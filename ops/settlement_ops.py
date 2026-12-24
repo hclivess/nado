@@ -264,7 +264,27 @@ def _vote_activated(info: dict, current_epoch: int) -> bool:
     return bs == 0 or (current_epoch - bs) >= TREASURY_VOTE_ACTIVATION_EPOCHS
 
 
-def treasury_justified(pid: str, bonded_registry: dict, current_epoch: int) -> bool:
+def treasury_approving(pid: str, bonded_registry: dict, current_epoch: int, block_height) -> int:
+    """The activated shares approving proposal `pid`, as the quorum counts them (the ONE sum: the payout rule and the
+    page that shows the vote both read it). Each approval counts at the weight SNAPSHOTTED when the vote was cast, so
+    topping up bonded stake AFTER voting cannot inflate it, and a voter no longer in the registry contributes nothing.
+    INVARIANT (BLOCK_LEDGER_HEIGHT): never more than the voter's live activated stake. The denominator is live, so stake
+    that left its voter and is counted there again would weigh in twice."""
+    from protocol import BLOCK_LEDGER_HEIGHT
+    live = block_height is not None and int(block_height) >= BLOCK_LEDGER_HEIGHT
+    approving = 0
+    for voter in kv_ops.treasury_voters(pid):
+        info = bonded_registry.get(voter)
+        if info is None:
+            continue
+        weight = kv_ops.treasury_vote_weight(pid, voter)
+        if live:
+            weight = min(weight, selection_shares(info["bonded"]) if _vote_activated(info, current_epoch) else 0)
+        approving += weight
+    return approving
+
+
+def treasury_justified(pid: str, bonded_registry: dict, current_epoch: int, block_height) -> bool:
     """True when the ACTIVATED bonded shares that voted to approve treasury proposal `pid` STRICTLY EXCEED
     SETTLE_NUM/SETTLE_DEN of the total ACTIVATED bonded shares — the identical 2/3 stake quorum shape as
     settlement/finality (approving*SETTLE_DEN > total*SETTLE_NUM, integer-only). The electorate is bonded
@@ -275,8 +295,5 @@ def treasury_justified(pid: str, bonded_registry: dict, current_epoch: int) -> b
     total = sum(selection_shares(info["bonded"]) for info in bonded_registry.values() if _vote_activated(info, current_epoch))
     if total == 0:
         return False
-    # NUMERATOR: each approval counted at the weight SNAPSHOTTED when the vote was cast (not the live weight),
-    # so topping up bonded stake AFTER voting cannot inflate an approval, and a voter who has since unbonded
-    # below B_MIN (not in bonded_registry) contributes nothing.
-    approving = sum(kv_ops.treasury_vote_weight(pid, v) for v in kv_ops.treasury_voters(pid) if v in bonded_registry)
+    approving = treasury_approving(pid, bonded_registry, current_epoch, block_height)
     return approving * SETTLE_DEN > total * SETTLE_NUM

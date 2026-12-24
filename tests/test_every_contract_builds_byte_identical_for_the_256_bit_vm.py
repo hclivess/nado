@@ -51,7 +51,8 @@ PINS = {
     # the per-block batches (65aeeb81), both 2026-11-07, were in-place upgrades of the deployed contract and neither
     # moved the pin, so this test was red for four days (#189). MEASURED before re-pinning, not assumed: the code the
     # exec node holds for 08b256c6278ef1f6... (/exec/contract) hashes to this value.
-    "dex": "9169e5f83b91006c5ff3b2e74b2b5ba3",
+    # 2026-12-24: a clearing is capped instead of refused, so an open batch can always be cleared (_clear, sell); upgraded in place
+    "dex": "b0972623c8730abb441cf5042e8a21e3",
     # sixfold, 2026-12-22 (#249): replaced farkle IN PLACE on farkle's cid (farkle's storage was empty; its last pin was
     # 4562a23cf9e87e02a60c454082717f76). Rules: tests/test_a_sealed_duel_scores_both_runs_by_the_rules_and_pays_every_ending.py.
     "sixfold": "2e7233c4614cba395d7298b244df26f5",

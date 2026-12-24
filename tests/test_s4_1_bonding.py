@@ -65,23 +65,23 @@ check("unbond is a delayed request (coins stay bonded/slashable); revert clears 
 # alice now: balance 4000, bonded 5000
 def t4():
     """Prove an unbond request up to the full bonded amount passes the spending check."""
-    assert validate_all_spending([{"sender": "alice", "recipient": "unbond", "amount": 5000, "fee": 100}])
+    assert validate_all_spending([{"sender": "alice", "recipient": "unbond", "amount": 5000, "fee": 100}], 3)
 check("unbond up to full bonded passes spending check", t4)
 
 expect_assert("bond beyond balance rejected",
-              lambda: validate_all_spending([{"sender": "alice", "recipient": "bond", "amount": 3500, "fee": 1000}]))
+              lambda: validate_all_spending([{"sender": "alice", "recipient": "bond", "amount": 3500, "fee": 1000}], 3))
 expect_assert("unbond beyond bonded rejected",
-              lambda: validate_all_spending([{"sender": "alice", "recipient": "unbond", "amount": 6000, "fee": 100}]))
+              lambda: validate_all_spending([{"sender": "alice", "recipient": "unbond", "amount": 6000, "fee": 100}], 3))
 expect_assert("change_bonded underflow fails closed",
               lambda: change_bonded("alice", -9999, logger=logger))
 
 def t5():
     """Prove a normal transfer can spend exactly the liquid balance but never touches bonded stake."""
     # a normal spend still only sees spendable balance, never the bonded stake
-    assert validate_all_spending([{"sender": "alice", "recipient": "bob", "amount": 4000, "fee": 0}])  # exactly balance
+    assert validate_all_spending([{"sender": "alice", "recipient": "bob", "amount": 4000, "fee": 0}], 3)  # exactly balance
 check("normal transfer cannot reach bonded stake", t5)
 expect_assert("normal transfer beyond spendable balance rejected",
-              lambda: validate_all_spending([{"sender": "alice", "recipient": "bob", "amount": 4000, "fee": 1}]))
+              lambda: validate_all_spending([{"sender": "alice", "recipient": "bob", "amount": 4000, "fee": 1}], 3))
 
 print(f"\n{'ALL S4.1 CHECKS PASSED' if fails==0 else str(fails)+' S4.1 CHECK(S) FAILED'}")
 sys.exit(1 if fails else 0)

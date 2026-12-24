@@ -2208,7 +2208,7 @@ def validate_transaction(transaction, logger, block_height, deep=False):
     elif recipient == "treasury_vote":
         _validate_treasury_vote(transaction)
     elif recipient == "treasury_execute":
-        _validate_treasury_execute(transaction)
+        _validate_treasury_execute(transaction, block_height)
     elif recipient == "htlc_lock":
         _validate_htlc_lock(transaction)
     elif recipient == "htlc_claim":
@@ -3261,7 +3261,7 @@ def _validate_treasury_vote(transaction):
     assert choice in ("yes", "no"), "treasury_vote choice must be 'yes' or 'no'"
 
 
-def _validate_treasury_execute(transaction):
+def _validate_treasury_execute(transaction, block_height=None):
     # TREASURY PAYOUT (doc/treasury.md §3.3): pay out a proposal the bonded quorum APPROVED. Anyone may
     # trigger it. Carries a FEE (so an execute-flood — each forces an O(accounts) registry scan — isn't free).
     # Gated on: the 2/3 bonded quorum, a per-proposal cap vs the CURRENT treasury balance, funding, and a
@@ -3282,7 +3282,8 @@ def _validate_treasury_execute(transaction):
     bal = treasury.get("balance", 0) if treasury else 0
     assert bal >= sa, "treasury underfunded for this payout"
     assert sa * BPS_DENOM <= bal * TREASURY_MAX_SPEND_BPS, "treasury spend exceeds the per-proposal cap (% of balance)"
-    assert treasury_justified(pid, get_bonded_registry(), epoch_of(transaction["max_block"])), \
+    at = block_height if block_height is not None else transaction["max_block"]      # (the epoch stays max_block's)
+    assert treasury_justified(pid, get_bonded_registry(), epoch_of(transaction["max_block"]), at), \
         "treasury proposal has not reached the bonded quorum"
 
 
@@ -3610,7 +3611,28 @@ def validate_single_spending(transaction_pool: list, transaction):
     return True
 
 
-def _escrow_release(tx):
+def _stake_leaving(tx, block_height):
+    """(account, amount) of the BONDED stake `tx` takes out of an account when it applies, else None. An `unbond` is not
+    here: it only asks, and moves nothing until its withdraw."""
+    r, d = tx.get("recipient"), (tx.get("data") or {})
+    if r == "withdraw":
+        return tx["sender"], int(d.get("amount", 0) or 0)
+    if r == "slash":
+        res = resolve_slash(d, block_height)
+        return (res[0], SLASH_BOND_PENALTY) if res else None
+    return None
+
+
+def _name_touched(tx):
+    """(paid, changed): the registered name `tx` pays, and the name whose owner it changes (each None if it does not)."""
+    from ops import alias_ops
+    if tx.get("recipient") == "alias":
+        d = tx.get("data") or {}
+        return None, d.get("name") if d.get("op") in ("transfer", "unregister", "buy") else None
+    return (tx["recipient"] if alias_ops.resolve_alias(tx.get("recipient")) is not None else None), None
+
+
+def _escrow_release(tx, treasury=False):
     """(escrow_account, amount, bridge_ns_or_None) that `tx` releases from a SHARED escrow, else None. Reads
     only committed state (deterministic). Used to bound CUMULATIVE per-block releases — every escrow exit is
     validated individually against the SAME parent escrow balance, so N valid exits summing above it all pass
@@ -3634,6 +3656,9 @@ def _escrow_release(tx):
         if rec and len(rec) == 6:                      # a reusable invite: a claim takes one gift, a withdrawal what is left
             return (INVITE_ESCROW, int(rec[1]) * (1 if r == "invite_claim" else int(rec[4])), None)
         return (INVITE_ESCROW, int(rec[1]) if rec else 0, None)
+    if treasury and r == "treasury_execute":               # BLOCK_LEDGER_HEIGHT: several payouts share one treasury
+        from protocol import TREASURY_ADDRESS
+        return (TREASURY_ADDRESS, int((d.get("spend") or {}).get("amount", 0) or 0), None)
     return None
 
 
@@ -3665,9 +3690,16 @@ class SpendingLedger:
     write txn against committed state that no one mutates mid-loop, which is the same assumption the
     per-call get_account already relied on."""
 
-    __slots__ = ("_acct", "_spent", "_esc_drawn", "_esc_bal", "_ns_drawn")
+    __slots__ = ("_acct", "_spent", "_esc_drawn", "_esc_bal", "_ns_drawn", "_height", "_whole", "_stake_out", "_paid", "_changed")
 
-    def __init__(self):
+    def __init__(self, block_height):
+        """`block_height`: the block these transactions are judged for (BLOCK_LEDGER_HEIGHT)."""
+        from protocol import BLOCK_LEDGER_HEIGHT
+        self._height = int(block_height)
+        self._whole = self._height >= BLOCK_LEDGER_HEIGHT
+        self._stake_out = {}   # account -> bonded stake leaving it so far (its withdraw, a slash against it)
+        self._paid = set()     # names paid so far
+        self._changed = set()  # names changing hands so far
         self._acct = {}        # sender -> (balance, bonded)
         self._spent = {}       # sender -> [balance_spent, bonded_spent]
         self._esc_drawn = {}   # escrow account -> total drawn so far
@@ -3692,7 +3724,7 @@ class SpendingLedger:
         # CUMULATIVE ESCROW RELEASES: cap the total drawn from each shared escrow (bridge/shield/htlc/
         # dividend) this block at its parent balance, and per-namespace for the bridge — so multiple
         # distinct valid exits can't collectively over-draw one pool (mint or halt at apply).
-        rel = _escrow_release(transaction)
+        rel = _escrow_release(transaction, self._whole)
         new_esc = new_ns = None
         if rel is not None:
             acct, amt, bns = rel
@@ -3706,8 +3738,28 @@ class SpendingLedger:
                 new_ns = (bns, self._ns_drawn.get(bns, 0) + amt)
                 assert new_ns[1] <= kv_ops.bridge_escrow_ns(bns), "namespace bridge escrow over-drawn in one block"
 
+        # BLOCK_LEDGER_HEIGHT: stake and names over the whole block. INVARIANT: each transaction was validated alone
+        # against the parent; anything new that takes stake or changes a name's owner must be named in _stake_leaving /
+        # _name_touched, or two valid transactions can again make a block that cannot be applied as they were judged.
+        out = paid = changed = None
+        if self._whole:
+            out = _stake_leaving(transaction, self._height)
+            if out is not None:
+                held = (get_account(out[0], create_on_error=False) or {}).get("bonded", 0)
+                out = (out[0], self._stake_out.get(out[0], 0) + out[1])
+                assert out[1] <= held, "more stake leaves this account in one block than it holds"
+            paid, changed = _name_touched(transaction)
+            assert paid is None or paid not in self._changed, f"name {paid!r} changes hands in this block"
+            assert changed is None or changed not in self._paid, f"name {changed!r} is paid in this block"
+
         # every check passed — commit
         spent[0], spent[1] = new_balance_spent, new_bonded_spent
+        if out is not None:
+            self._stake_out[out[0]] = out[1]
+        if paid is not None:
+            self._paid.add(paid)
+        if changed is not None:
+            self._changed.add(changed)
         if new_esc is not None:
             self._esc_drawn[new_esc[0]] = new_esc[1]
         if new_ns is not None:
@@ -3715,11 +3767,11 @@ class SpendingLedger:
         return True
 
 
-def validate_all_spending(transaction_pool: list):
+def validate_all_spending(transaction_pool: list, block_height):
     """validate spending of all spenders in a transaction pool against their balance AND
     their bonded stake (unbond draws from bonded, not from spendable balance), plus the cumulative
     draw on each shared escrow. O(pool) — see SpendingLedger for why that matters."""
-    ledger = SpendingLedger()
+    ledger = SpendingLedger(block_height)
     for pool_tx in transaction_pool:
         ledger.add(pool_tx)
     return True

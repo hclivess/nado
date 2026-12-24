@@ -58,7 +58,7 @@ def _exec_tx(recipient=GRANTEE, amount=AMOUNT, memo=MEMO, nonce=NONCE):
 def t1_below_quorum_blocks_payout():
     """Prove 2/4 bonded stake (50%, below 2/3) is not justified and treasury_execute is rejected with a quorum error."""
     _vote(VS[0]); _vote(VS[1])                      # 2 of 4 = 50%
-    assert not treasury_justified(PID, get_bonded_registry(), CUR), "2/4 bonded stake is below 2/3"
+    assert not treasury_justified(PID, get_bonded_registry(), CUR, 1), "2/4 bonded stake is below 2/3"
     try:
         validate_transaction(_exec_tx(), logger, 1); assert False, "execute must fail below quorum"
     except AssertionError as e:
@@ -67,7 +67,7 @@ def t1_below_quorum_blocks_payout():
 def t2_reaching_two_thirds_pays_out():
     """Prove a 3/4 (75% > 2/3) vote justifies the proposal and execute moves exactly AMOUNT treasury -> grantee, marking it executed."""
     _vote(VS[2])                                    # 3 of 4 = 75% > 2/3
-    assert treasury_justified(PID, get_bonded_registry(), CUR), "3/4 bonded stake exceeds 2/3"
+    assert treasury_justified(PID, get_bonded_registry(), CUR, 1), "3/4 bonded stake exceeds 2/3"
     ex = _exec_tx(); validate_transaction(ex, logger, 1)
     t0, g0 = bal(TREASURY_ADDRESS), bal(GRANTEE)
     reflect_transaction(ex, logger, 1)
@@ -89,7 +89,7 @@ def t4_per_proposal_cap_enforced():
     pid = treasury_proposal_id(GRANTEE, big, memo, nonce, EXP)
     for v in VS:                                    # full quorum
         _vote(v, amount=big, memo=memo, nonce=nonce)
-    assert treasury_justified(pid, get_bonded_registry(), CUR), "fully voted -> justified"
+    assert treasury_justified(pid, get_bonded_registry(), CUR, 1), "fully voted -> justified"
     try:
         validate_transaction(_exec_tx(amount=big, memo=memo, nonce=nonce), logger, 1)
         assert False, "over-cap payout must fail even with full quorum"
@@ -112,13 +112,13 @@ def t6_revert_symmetry_votes_and_payout():
     pid = treasury_proposal_id(GRANTEE, AMOUNT, memo, nonce, EXP)
     for v in VS[:3]:
         _vote(v, memo=memo, nonce=nonce)
-    assert treasury_justified(pid, get_bonded_registry(), CUR)
+    assert treasury_justified(pid, get_bonded_registry(), CUR, 1)
     # revert one vote -> quorum drops
     rv = construct_treasury_vote_tx(VS[2], GRANTEE, AMOUNT, memo, nonce, max_block=1, expiry=EXP)
     reflect_transaction(rv, logger, 1, revert=True)
-    assert not treasury_justified(pid, get_bonded_registry(), CUR), "reverting a vote drops the quorum"
+    assert not treasury_justified(pid, get_bonded_registry(), CUR, 1), "reverting a vote drops the quorum"
     reflect_transaction(rv, logger, 1)              # re-apply -> justified again
-    assert treasury_justified(pid, get_bonded_registry(), CUR)
+    assert treasury_justified(pid, get_bonded_registry(), CUR, 1)
     # execute, then revert the payout
     ex = construct_treasury_execute_tx(VS[0], GRANTEE, AMOUNT, memo, nonce, max_block=1, expiry=EXP)
     validate_transaction(ex, logger, 1)
@@ -141,10 +141,10 @@ def t7_fresh_stake_is_outside_the_electorate():
     pid = treasury_proposal_id(GRANTEE, AMOUNT, memo, nonce, EXP)
     wv = construct_treasury_vote_tx(whale, GRANTEE, AMOUNT, memo, nonce, max_block=1, expiry=EXP)
     validate_transaction(wv, logger, 1); reflect_transaction(wv, logger, 1)   # the whale CAN cast a vote...
-    assert not treasury_justified(pid, get_bonded_registry(), CUR), "fresh whale stake cannot pass a proposal alone"
+    assert not treasury_justified(pid, get_bonded_registry(), CUR, 1), "fresh whale stake cannot pass a proposal alone"
     for v in VS:                                                 # ...but the aged validators decide it
         _vote(v, memo=memo, nonce=nonce)
-    assert treasury_justified(pid, get_bonded_registry(), CUR), "aged 2/3 approves; the fresh whale is ignored"
+    assert treasury_justified(pid, get_bonded_registry(), CUR, 1), "aged 2/3 approves; the fresh whale is ignored"
 
 def t8_topup_after_vote_does_not_inflate_weight():
     """Prove vote weight is snapshotted at vote time: a post-vote bond top-up does not inflate the stored weight."""
@@ -167,7 +167,7 @@ def t9_expired_proposal_cannot_execute():
     for v in VS:                                                # all 4 -> full quorum regardless of prior tests
         tx = construct_treasury_vote_tx(v, GRANTEE, AMOUNT, memo, nonce, max_block=1, expiry=exp)
         validate_transaction(tx, logger, 1); reflect_transaction(tx, logger, 1)
-    assert treasury_justified(pid, get_bonded_registry(), CUR), "fully voted -> justified"
+    assert treasury_justified(pid, get_bonded_registry(), CUR, 1), "fully voted -> justified"
     late = construct_treasury_execute_tx(VS[0], GRANTEE, AMOUNT, memo, nonce, max_block=5, expiry=exp)  # 5 > expiry 3
     try:
         validate_transaction(late, logger, 5); assert False, "a payout past the expiry block must fail"
@@ -192,18 +192,18 @@ def t11_vote_change_and_withdraw():
     memo, nonce = "changeable grant", "p10"
     pid = treasury_proposal_id(GRANTEE, AMOUNT, memo, nonce, EXP)
     _vote(VS[0], memo=memo, nonce=nonce); _vote(VS[1], memo=memo, nonce=nonce)      # 2/4 -> below 2/3
-    assert not treasury_justified(pid, get_bonded_registry(), CUR), "2/4 is below quorum"
+    assert not treasury_justified(pid, get_bonded_registry(), CUR, 1), "2/4 is below quorum"
     _vote(VS[2], memo=memo, nonce=nonce)                                            # 3/4 -> reaches 2/3
-    assert treasury_justified(pid, get_bonded_registry(), CUR), "3/4 reaches quorum"
+    assert treasury_justified(pid, get_bonded_registry(), CUR, 1), "3/4 reaches quorum"
     # VS[2] WITHDRAWS by re-voting 'no' -> its snapshot weight goes to 0 -> quorum drops back below 2/3
     wd = construct_treasury_vote_tx(VS[2], GRANTEE, AMOUNT, memo, nonce, max_block=1, expiry=EXP, choice="no")
     validate_transaction(wd, logger, 1); reflect_transaction(wd, logger, 1)
     assert kv_ops.treasury_vote_weight(pid, VS[2]["address"]) == 0, "a withdrawn/'no' vote stores 0 weight"
-    assert not treasury_justified(pid, get_bonded_registry(), CUR), "withdrawing a vote drops the quorum"
+    assert not treasury_justified(pid, get_bonded_registry(), CUR, 1), "withdrawing a vote drops the quorum"
     # revert the withdrawal -> the OVERWRITTEN prior 'yes' weight is restored exactly -> quorum again
     reflect_transaction(wd, logger, 1, revert=True)
     assert kv_ops.treasury_vote_weight(pid, VS[2]["address"]) > 0, "revert restores the prior yes weight"
-    assert treasury_justified(pid, get_bonded_registry(), CUR), "reverting the withdrawal restores the yes vote"
+    assert treasury_justified(pid, get_bonded_registry(), CUR, 1), "reverting the withdrawal restores the yes vote"
 
 for name, fn in sorted(globals().items()):
     if name.startswith("t") and callable(fn) and len(name) > 1 and name[1].isdigit():

@@ -2949,7 +2949,7 @@ async def get_treasury_status(request):
         """Tally every live proposal against the activated bonded registry (worker thread)."""
         from ops import kv_ops
         from ops.account_ops import get_account, get_bonded_registry
-        from ops.settlement_ops import treasury_justified, _vote_activated
+        from ops.settlement_ops import treasury_approving, treasury_justified, _vote_activated
         from ops.mining_ops import epoch_of, selection_shares
         from protocol import (TREASURY_ADDRESS, TREASURY_MAX_SPEND_BPS, BPS_DENOM, TREASURY_SPEND_PERIOD,
                               TREASURY_BURN_BPS, SETTLE_NUM, SETTLE_DEN)
@@ -2985,8 +2985,8 @@ async def get_treasury_status(request):
             # holding 100 shares, casting 'no' moved approving_shares 100 -> 0 while `voters` stayed at 2.
             # The old expression returns 100 for that same state, because the voter is still in the set and
             # still activated — it never looked at the choice at all.
-            approving = sum(kv_ops.treasury_vote_weight(pid, v) for v in voters if v in reg)
-            status = "executed" if executed else ("passed" if treasury_justified(pid, reg, epoch) else "open")
+            approving = treasury_approving(pid, reg, epoch, h + 1)      # the quorum's own sum, for the next block
+            status = "executed" if executed else ("passed" if treasury_justified(pid, reg, epoch, h + 1) else "open")
             amt = int(spend.get("amount", 0))
             props.append({"pid": pid, "recipient": spend.get("recipient"), "amount": amt,
                           "memo": spend.get("memo", ""), "nonce": spend.get("nonce"), "expiry": expiry,

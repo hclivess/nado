@@ -1109,6 +1109,24 @@ class ExecState:
         is kept because a fresh exec state applies at height 0, where the old gate answered False."""
         return self.applying_height() >= 1
 
+    def rules_block_ledger(self):
+        """BLOCK_LEDGER_HEIGHT: every step the block executes counts, and a spent budget runs nothing more."""
+        from protocol import BLOCK_LEDGER_HEIGHT
+        return self.applying_height() >= BLOCK_LEDGER_HEIGHT
+
+    def _budget_spent(self, sender):
+        """Why `sender` may run nothing more in this block (BLOCK_LEDGER_HEIGHT), or None. Asked BEFORE a run: the count
+        is checked again after it, so a block executes at most its budget plus the one call that crossed it, and a sender
+        its share plus one. The VM keeps its one GAS_LIMIT (the proof's circuit pins an out-of-gas run to it)."""
+        if not self.rules_block_ledger():
+            return None
+        from protocol import EXEC_BLOCK_STEP_BUDGET, EXEC_SENDER_STEP_SHARE
+        if int(getattr(self, "_block_steps", 0)) >= int(EXEC_BLOCK_STEP_BUDGET):
+            return "block execution budget exhausted"
+        if self.__dict__.setdefault("_block_steps_by", {}).get(sender, 0) >= int(EXEC_SENDER_STEP_SHARE):
+            return "sender's share of the block execution budget exhausted"
+        return None
+
     def _charge_reverted_steps(self, gas, sender=None):
         """Add a reverted call's steps (None = it raised: GAS_LIMIT, the most one call may execute) to the block's
         budget count, from block 1 (rules_budget_v2) and under the same rules_r2 the budget itself lives under.
@@ -1340,8 +1358,14 @@ class ExecState:
                     return f"skip: contract {cid} already exists"
                 storage = {}
                 if "constructor" in code:
+                    _spent = self._budget_spent(sender)
+                    if _spent:
+                        return f"skip: deploy {cid} ({_spent})"
+                    _meter = {}
                     kw = {"registry": self.zk_addrs} if getattr(rt, "wants_registry", False) else {}
-                    ok, _ret, storage, _pay, _fx = self._rt_run(rt, code, "constructor", sender, [], {}, cursor=self.cursor, timestamp=self.block_ts, beacons=self.beacons, block_hashes=self.block_hashes, selfd=runtimes.zkvm_addr_digest(cid), abal=self.holder_assets(cid), **kw)
+                    ok, _ret, storage, _pay, _fx = self._rt_run(rt, code, "constructor", sender, [], {}, cursor=self.cursor, timestamp=self.block_ts, beacons=self.beacons, block_hashes=self.block_hashes, selfd=runtimes.zkvm_addr_digest(cid), abal=self.holder_assets(cid), meter=_meter, **kw)
+                    if self.rules_block_ledger():     # a constructor's steps are the block's like a call's
+                        self._charge_reverted_steps(_meter.get("gas", 0), sender)
                     if not ok:
                         storage = {}                      # constructor reverted -> deploy with empty state
                     elif self.rules_r2() and _fx:
@@ -1411,6 +1435,9 @@ class ExecState:
                         and zkvm2.method_reads_actx(c["code"], method)):
                     return (f"skip: asset-denominated value into {cid[:12]}….{method}, which never reads "
                             f"ACTX and would pay it out as native NADO")
+                _spent = self._budget_spent(sender)
+                if _spent:
+                    return f"call {cid}.{method} -> revert ({_spent})"      # nothing escrowed yet, nothing to refund
                 # VALUE ESCROW: debit the caller's bridge INTO the contract (keyed by cid) BEFORE running, so the
                 # VALUE opcode reflects it and PAY can draw on it. A revert refunds exactly — no NADO created or lost.
                 if value > 0:
@@ -1469,14 +1496,19 @@ class ExecState:
                     from protocol import EXEC_BLOCK_STEP_BUDGET, EXEC_SENDER_STEP_SHARE
                     _gas = int(_meter.get("gas", 0))
                     _used = int(getattr(self, "_block_steps", 0)) + _gas
+                    # INVARIANT (BLOCK_LEDGER_HEIGHT): a call refused here has already RUN, so its steps count
                     if _used > int(EXEC_BLOCK_STEP_BUDGET):
                         _refund()
+                        if self.rules_block_ledger():
+                            self._charge_reverted_steps(_gas, sender)
                         return f"call {cid}.{method} -> revert (block execution budget exhausted)"
                     # EXEC_BUDGET_V2_HEIGHT: a sender's share of the block (applied + reverted calls), so a txid-ground
                     # sender at the front of the block cannot burn the budget everyone else's calls need
                     _by = self.__dict__.setdefault("_block_steps_by", {})
                     if self.rules_budget_v2() and _by.get(sender, 0) + _gas > int(EXEC_SENDER_STEP_SHARE):
                         _refund()
+                        if self.rules_block_ledger():
+                            self._charge_reverted_steps(_gas, sender)
                         return f"call {cid}.{method} -> revert (sender's share of the block execution budget exhausted)"
                     self._block_steps = _used
                     if self.rules_budget_v2():

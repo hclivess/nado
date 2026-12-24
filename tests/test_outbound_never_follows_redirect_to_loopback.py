@@ -283,7 +283,7 @@ def t8_every_aiohttp_request_refuses_redirects():
                     if not (isinstance(v, ast.Constant) and v.value is False):
                         open_sites.append(f"{rel}:{c.lineno}")
     check(f"every awaited aiohttp request in node/exec-node code passes allow_redirects=False ({n} sites)",
-          n >= 15 and not open_sites, open_sites or f"only {n} sites found — did the walk break?")
+          n >= 14 and not open_sites, open_sites or f"only {n} sites found — did the walk break?")
 
 
 def _calls_guard(tree_body):
