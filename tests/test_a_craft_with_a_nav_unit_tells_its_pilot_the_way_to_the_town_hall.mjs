@@ -193,12 +193,16 @@ try {
   const hud2 = await evl(B, "document.getElementById('hudPos').textContent");
   const after = inView();
   const says = (view) => view >= 4 ? new RegExp(`satellite fix \\(${view} in view\\)`).test(hud2) : new RegExp(`dead reckoning \\(${view} of 4`).test(hud2);
-  const view = says(before) ? before : after;
   ok(says(before) || says(after),
     `with 24 satellites up, the nav unit says what the orbits give here and now (${before}/${after} in view): ` + hud2.split("\n")[1]);
+  // the Map is judged by the orbits at ITS moment: with exactly four in view, one can set between the HUD read and the
+  // click (seen 2026-12-24), and then the page is right to ask for four
+  const atClick = inView();
   await evl(B, "document.getElementById('mapBtn').click(), true");
-  if (view >= 4) {
-    ok(await until(B, "/The whole planet/.test(document.getElementById('mapLegend').textContent)", 15000), "…with a fix the Map shows the whole planet");
+  await until(B, "/The whole planet|four satellites in view/.test(document.getElementById('mapLegend').textContent)", 15000);
+  const whole = await evl(B, "/The whole planet/.test(document.getElementById('mapLegend').textContent)"), atDraw = inView();
+  if (whole || Math.min(atClick, atDraw) >= 4) {
+    ok(whole && Math.max(atClick, atDraw) >= 4, `…with a fix the Map shows the whole planet (${atClick}/${atDraw} in view)`);
     const px = await evl(B, "(() => { const c = document.getElementById('mapCanvas'), g = c.getContext('2d'), h = c.width / 2; const cnt = (x0) => { const d = g.getImageData(x0, 0, h, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (!(d[i] === 0x1b && d[i + 1] === 0x24 && d[i + 2] === 0x30)) n++; return n; }; return [cnt(0), cnt(h)]; })()");
     ok(px[0] > 20000 && px[1] > 20000, `…both hemispheres painted from the planet's ground (${px[0]} and ${px[1]} pixels)`);
   } else {
