@@ -964,11 +964,25 @@ function onAndroidPhone() {
   let st = null; try { st = readDeviceStatus(); } catch (e) {}
   return !!(st && st.fmt === "android-key");
 }
+// A PASSKEY THE CHAIN NO LONGER KNOWS (sign-up reports 2026-12-23/24): a phone-bound identity whose passkey certificate has
+// changed is asked for its passkey, and every node answers "phones sign up with the NADO app". The binding's class cannot
+// tell the two apart, so that answer is remembered per account, and from then on the account goes to the app.
+// INVARIANT: every place that submits a register asks passkeyRefused() first — this answer is the next step (NeedsApp),
+// never a red rejection, and the phone is not asked for the same passkey again.
+function passkeyRefused(m) {
+  if (!/phones sign up with the NADO app/i.test(m || "")) return false;
+  try { localStorage.setItem("nado_passkey_retired_" + state.wallet.address, "1"); } catch (e) {}
+  return true;
+}
+function passkeyRetired() {
+  try { return !!state.wallet && localStorage.getItem("nado_passkey_retired_" + state.wallet.address) === "1"; } catch (e) { return false; }
+}
 function androidAppSignup() {
   if (!onAndroidPhone()) return false;
   const h = Number(P.ANDROID_APP_SIGNUP_HEIGHT);
   if (!Number.isFinite(h) || state.latest == null || state.latest < h) return false;
   if (state.hwDevice && (state.attestVia === "ledger" || state.attestVia === "trezor")) return false;   // a hardware wallet vouches itself
+  if (passkeyRetired()) return true;
   const db = state.devbind;
   return !(db && (db.cls === "android-key" || (db.mode === "perm" && db.live)));   // bound for life: renews with no prompt
 }
@@ -1141,6 +1155,7 @@ async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (t
   // new identity, so a Windows PC that is not already one is sent to the NADO app instead of a prompt the chain refuses
   const appSys = pcJoinsWithApp();
   if (appSys) throw new NeedsApp(appSys);
+  if (passkeyRetired() && androidAppSignup()) throw new NeedsApp("android");   // the chain already refused this passkey
   const device = await attestDevice(state.wallet.address, anchorHash, targetBlock);
   if (!device) {
     // SAY THE REAL REASON. attestDevice() has just stored the verdict (fmt none under Windows Hello VBS, no chain,
@@ -4875,6 +4890,7 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
       if (!healed && healSignatureRenewal(tx, lastMsg)) { healed = true; attempt--; continue; }
       if (!/too low/i.test(lastMsg)) break;   // a different rejection won't be fixed by retrying
     }
+    if (passkeyRefused(lastMsg)) throw new NeedsApp("android");
     reportSignup("renew", lastMsg);
     log("err", i18("log.leaseRejected", "Lease renewal rejected: {m}", { m: lastMsg }));
   } catch (e) {
@@ -5523,6 +5539,7 @@ async function submitRegisterTx(tx, targetBlock) {
       showRegProgress(i18("reg.submitted", "Registration submitted — waiting for it to be included in a block…"), `target block ${targetBlock}`);
       return true;
     }
+    if (passkeyRefused(m)) throw new NeedsApp("android");
     // surface the relay's exact reason (e.g. "Empty account") so the user isn't blind.
     reportSignup("submit", m);
     log("err", i18("log.regRejected", "Register rejected by relay: {m}", {m}));

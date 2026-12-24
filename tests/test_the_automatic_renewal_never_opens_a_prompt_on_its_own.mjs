@@ -61,7 +61,7 @@ async function run({ tapArmed = false, attestVia = "platform", drops = [], perm 
   };
   // the mocked helperDrops stands for the home relay's pickup, so its drops are marked as home's (markDropSource)
   const body = [cls[0], "let _renewingLease = false, _renewSubmitted = null;",
-                "const HOME_DROPS = new WeakSet(); for (const d of (Array.isArray(__drops) ? __drops : [])) if (d && typeof d === 'object') HOME_DROPS.add(d);", fnSrc("humanizeSeconds"), fnSrc("onAndroidPhone"), fnSrc("androidAppSignup"), fnSrc("helloClosed"), fnSrc("trayPlatform"), fnSrc("pcJoinsWithApp"),   // androidAppSignup asks onAndroidPhone (2026-12-18)
+                "const HOME_DROPS = new WeakSet(); for (const d of (Array.isArray(__drops) ? __drops : [])) if (d && typeof d === 'object') HOME_DROPS.add(d);", fnSrc("humanizeSeconds"), fnSrc("onAndroidPhone"), fnSrc("passkeyRefused"), fnSrc("passkeyRetired"), fnSrc("androidAppSignup"), fnSrc("helloClosed"), fnSrc("trayPlatform"), fnSrc("pcJoinsWithApp"),   // androidAppSignup asks onAndroidPhone (2026-12-18)
                
                 fnSrc("homeDevHandle", true), fnSrc("dropDeviceKey"), fnSrc("dropIsOwnDevice"), fnSrc("pickDrop"), fnSrc("askOwner"), fnSrc("computeRegisterTx", true),
                 fnSrc("broadcastLeaseRenewal", true), "return broadcastLeaseRenewal;"].join("\n");

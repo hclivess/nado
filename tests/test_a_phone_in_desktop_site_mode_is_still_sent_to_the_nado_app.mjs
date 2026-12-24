@@ -40,7 +40,7 @@ function run(ua, verdict, devbind) {
     state: { latest: 740000, devbind: devbind || null, hwDevice: null },
   };
   vm.createContext(ctx);
-  vm.runInContext([fn("readDeviceStatus"), fn("onAndroidPhone"), fn("androidAppSignup"), fn("trayPlatform")].join("\n")
+  vm.runInContext([fn("readDeviceStatus"), fn("onAndroidPhone"), fn("passkeyRetired"), fn("androidAppSignup"), fn("trayPlatform")].join("\n")
     + "\n;globalThis.out = { app: androidAppSignup(), dl: trayPlatform() };", ctx);
   return ctx.out;
 }
