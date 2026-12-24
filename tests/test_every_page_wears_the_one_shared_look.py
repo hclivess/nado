@@ -30,7 +30,8 @@ OWN = {   # page -> {shared part it adjusts: why}
     "static/autogame.html": {"header h1": "a fourth control (sound) shares the phone's one header row", "header": "same row, tighter gap"},
     "static/dex.html": {"header": "its views are a second row on a phone", ".wrap": "a trading screen is wider than a reading column",
                         ".sub": "no room for the lead line on a phone"},
-    "static/land.html": {"header": "floats over a full-screen world"},
+    # its body never scrolls: without that a sideways drag on a panel left the game (2026-12-23)
+    "static/land.html": {"header": "floats over a full-screen world", "body": "a full-screen world never scrolls or bounces"},
 }
 
 
