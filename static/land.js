@@ -37,6 +37,7 @@ import { levelOps, earthNeeded, trunkIn, siteLayer, topFirst } from "./land-leve
 import * as Far from "./land-far.js";
 import * as Forest from "./land-forest.js";
 import * as Clouds from "./land-clouds.js";
+import { keepFarMaps } from "./land-shadows.js";
 import { treeModel } from "./land-trees.js";
 import { craftStep, flightOf, craftBody, bodyInside, navSays, craftArea, craftFeet, restAt, aeroOf, axesOf, tiltDir, stallSpeed, stepOffSpot, surfaceBelow} from "./land-flight.js";
 import { Sound, windLevel } from "./land-sound.js";
@@ -4470,6 +4471,7 @@ function shadowQuality() {
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   if (csm) csm.dispose();
   csm = new CSMShadowNode(sun, { cascades: q.cascades, maxFar: q.far, mode: "practical", lightMargin: 200 });
+  keepFarMaps(csm, eyePos);                                  // the far cascades keep their map a few frames (land-shadows.js, #150)
   csm.fade = true;                                           // a cascade's edge blends into the next, not a seam across the ground
   sun.shadow.shadowNode = csm;
   if (scene) scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
