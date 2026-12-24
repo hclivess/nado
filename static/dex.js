@@ -2955,8 +2955,11 @@ function nadoPriceNow() {
   return { m: best.m, coin, perNado: 1 / npc, npc, usd: cUsd ? cUsd / npc : 0, cUsd, basis: mid ? "mid" : last ? "trade" : best.b.ba ? "ask" : "bid",
            trades: best.tr.length, depth: best.depth };
 }
-const sig3 = (x) => x >= 1000 ? group(x.toFixed(0)) : Number(x.toPrecision(3)).toLocaleString(undefined, { maximumSignificantDigits: 3, maximumFractionDigits: 12 });
-const usdFmt = (x) => x >= 1 ? "$" + x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "$" + Number(x.toPrecision(3)).toLocaleString(undefined, { maximumSignificantDigits: 3, maximumFractionDigits: 8 });
+// ONE NOTATION FOR EVERY AMOUNT: a point before the decimals, commas between thousands, whatever the browser's language —
+// the coin amounts beside these are written that way, and a Polish browser showed "0.0006476 ETH ≈ $0,992" (operator 2026-12-24).
+// INVARIANT: a price or an amount is never formatted with the browser's own locale.
+const sig3 = (x) => x >= 1000 ? group(x.toFixed(0)) : Number(x.toPrecision(3)).toLocaleString("en-US", { maximumSignificantDigits: 3, maximumFractionDigits: 12 });
+const usdFmt = (x) => x >= 1 ? "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "$" + Number(x.toPrecision(3)).toLocaleString("en-US", { maximumSignificantDigits: 3, maximumFractionDigits: 8 });
 function renderNadoPrice() {
   const el = $("nadoPrice"); if (!el) return;
   const p = nadoPriceNow();

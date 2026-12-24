@@ -30,7 +30,7 @@ let sto = null, assets = {}, mine = {}, cursor = 0;
 const big = (v) => { try { return BigInt(v || 0); } catch (e) { return 0n; } };
 const ids = (map) => Object.keys(_m(sto, map)).map(Number).sort((a, b) => b - a);
 const field = (map, id) => _m(sto, map)[String(id)];
-const pct = (bps) => (Number(bps || 0) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 }) + " %";
+const pct = (bps) => (Number(bps || 0) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " %";
 const blocksLeft = (h) => Math.max(0, Number(h || 0) - cursor);
 const fmtBlocks = (b) => {
   const s = b * BLOCK_TIME;

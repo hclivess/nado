@@ -3230,7 +3230,7 @@ async function estimateSavingsApy() {
       const producerFrac = (10000 - TREASURY_BPS - BONDED_DIVIDEND_BPS) / 10000;
       const perShareYearRaw = (avgReward * bondedBlocksYear * producerFrac) / effTotal;   // raw/yr per bonded share
       const apy = (perShareYearRaw / Number(B_MIN_RAW)) * 100;
-      const shown = apy >= 1000 ? Math.round(apy).toLocaleString() : apy.toFixed(1);
+      const shown = apy >= 1000 ? Math.round(apy).toLocaleString("en-US") : apy.toFixed(1);
       head = `<b class="ok"><span class="apy-num" data-to="${apy}">${shown}</span>% ${i18("apy.savings", "APY on bonded stake")}</b>`
         + (apy >= 500 ? ` <span class="faint">${i18("apy.earlyNote", "(very high while little is bonded — it falls as more coins stake)")}</span>` : "");
     } else {
@@ -3253,7 +3253,7 @@ async function estimateSavingsApy() {
 /** the APY figure rises from 0 to its value (~0.9 s, ease-out); still under prefers-reduced-motion */
 function _countUp(el) {
   if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const to = Number(el.dataset.to), fmt = (v) => (to >= 1000 ? Math.round(v).toLocaleString() : v.toFixed(1)), t0 = performance.now();
+  const to = Number(el.dataset.to), fmt = (v) => (to >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(1)), t0 = performance.now();
   const step = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
@@ -12514,7 +12514,7 @@ async function renderLongTerm(rows) {
   const close = {};
   for (const c of key ? pools[key] : []) close[new Date(c[0] * 1000).toISOString().slice(0, 10)] = c[4];
   const price = dates.map((d) => (close[d] ? 1 / close[d] : null));        // coin per NADO
-  const pfmt = (v) => Number(v.toPrecision(3)).toLocaleString(undefined, { maximumSignificantDigits: 3, maximumFractionDigits: 12 });
+  const pfmt = (v) => Number(v.toPrecision(3)).toLocaleString("en-US", { maximumSignificantDigits: 3, maximumFractionDigits: 12 });
   dailyTrendChart("chartPriceLT", dates, [{ values: price, color: _CPUR }], { fmt: pfmt, trend: false, floor: 0 });   // ~0.0007 coin a NADO: scaled to it, as the fee chart
   if (key) _ltSub("priceLTSub", price, (v) => pfmt(v) + " " + coin);
   else $("priceLTSub").textContent = i18("stats.ltNoPrice", "no DEX trade history on this relay yet");

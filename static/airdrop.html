@@ -131,10 +131,10 @@ pre{background:var(--elev2);border:1px solid var(--border);border-radius:var(--r
   };
   const reasonText = (r) => { const [k, en] = REASON[r.reason] || ["adc.rLater", "The claim service is busy right now — try again in a minute."]; return T(k, en, r); };
   async function amountText(k) {
-    if (!k.asset || k.asset === "0") return (Number(BigInt(k.per)) / 1e10).toLocaleString(undefined, { maximumFractionDigits: 4 }) + " NADO";
+    if (!k.asset || k.asset === "0") return (Number(BigInt(k.per)) / 1e10).toLocaleString("en-US", { maximumFractionDigits: 4 }) + " NADO";
     if (!assets[k.asset]) { try { assets[k.asset] = await (await fetch("/exec/asset?id=" + encodeURIComponent(k.asset))).json(); } catch (e) { assets[k.asset] = {}; } }
     const a = assets[k.asset] || {}, dec = Number(a.dec) || 0;
-    return (Number(BigInt(k.per)) / 10 ** dec).toLocaleString(undefined, { maximumFractionDigits: dec }) + " " + (a.sym || "");
+    return (Number(BigInt(k.per)) / 10 ** dec).toLocaleString("en-US", { maximumFractionDigits: dec }) + " " + (a.sym || "");
   }
   async function load() {
     try { camps = ((await (await fetch("/exec/airdrops?open=1", { cache: "no-store" })).json()).open) || []; } catch (e) { camps = []; }
