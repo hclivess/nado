@@ -6,6 +6,24 @@
     <item name="android:statusBarColor">@color/bg</item>
     <item name="android:navigationBarColor">@color/bg</item>
     <item name="android:colorAccent">@color/accent</item>
+    <!-- The top bar and every pop-up take their colours from here. Without these lines the phone paints both in its own
+         grey (seen 2026-12-24 on the first screenshot of this look), so a new surface needs its colour named too. -->
+    <item name="android:colorPrimary">@color/bg</item>
+    <item name="android:colorPrimaryDark">@color/bg</item>
+    <item name="android:textColorPrimary">@color/txt</item>
+    <item name="android:alertDialogTheme">@style/Nado.Dialog</item>
+  </style>
+  <style name="Nado.Dialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
+    <item name="android:fontFamily">@font/commissioner</item>
+    <item name="android:windowBackground">@drawable/dialog</item>
+    <item name="android:colorAccent">@color/accent</item>
+    <item name="android:textColorPrimary">@color/txt</item>
+    <item name="android:buttonBarButtonStyle">@style/Nado.Dialog.Button</item>
+  </style>
+  <style name="Nado.Dialog.Button" parent="@android:style/Widget.DeviceDefault.Button.Borderless.Colored">
+    <item name="android:textAllCaps">false</item>
+    <item name="android:fontFamily">@font/commissioner_bold</item>
+    <item name="android:textColor">@color/accent</item>
   </style>
   <style name="Nado.Button" parent="@android:style/Widget.DeviceDefault.Button">
     <item name="android:textAllCaps">false</item>

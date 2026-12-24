@@ -24,6 +24,14 @@ buttons = re.findall(r"<Button .*?/>", layout, re.S)
 T.check("every button is one of the two shared plates", len(buttons) == 7 and
         all(re.search(r'style="@style/Nado\.Button\.(Main|Quiet)"', b) for b in buttons), len(buttons))
 T.check("the app opens in the shared theme", 'android:theme="@style/Nado"' in read(A, "AndroidManifest.xml"))
+# The phone paints the top bar and every pop-up in its own grey unless the theme names their colours.
+styles = read(A, "res", "values", "styles.xml")
+item = lambda style, name: (re.search(r'<item name="android:%s">([^<]+)<' % name, re.search(
+    r'<style name="%s".*?</style>' % re.escape(style), styles, re.S).group(0)) or [None, None])[1]
+T.check("the top bar is the page's own colour", item("Nado", "colorPrimary") == "@color/bg")
+T.check("every pop-up wears the shared look", item("Nado", "alertDialogTheme") == "@style/Nado.Dialog" and
+        item("Nado.Dialog", "windowBackground") == "@drawable/dialog" and
+        "@color/raised" in read(A, "res", "drawable", "dialog.xml"))
 for n in ("commissioner", "commissioner_bold"):
     with open(os.path.join(A, "res", "font", n + ".ttf"), "rb") as f:
         T.check(f"{n} is a font Android can load", f.read(4) == b"\x00\x01\x00\x00")
@@ -35,7 +43,7 @@ def lum(h):
     return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
 
 
-for fg, bg, least in (("txt", "bg", 4.5), ("txt", "panel", 4.5), ("txt", "raised", 4.5), ("dim", "bg", 4.5), ("bg", "accent", 4.5), ("faint", "bg", 3)):
+for fg, bg, least in (("txt", "bg", 4.5), ("txt", "panel", 4.5), ("txt", "raised", 4.5), ("dim", "bg", 4.5), ("dim", "raised", 4.5), ("accent", "raised", 4.5), ("bg", "accent", 4.5), ("faint", "bg", 3)):
     a, b = sorted((lum(app[fg]), lum(app[bg])), reverse=True)
     T.check(f"{fg} on {bg} reads", (a + .05) / (b + .05) >= least, round((a + .05) / (b + .05), 2))
 T.done()
