@@ -1,7 +1,7 @@
 {
   "manifest": "nado-actor/1",
   "id": "otc-watchtower",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "title": "OTC watchtower",
   "summary": "Expires stale cross-chain orders and relays revealed swap secrets, so a swap finishes even when a party goes offline.",
   "category": "dex",
@@ -16,7 +16,7 @@
   "source": {
     "repo": "https://github.com/hclivess/nado",
     "path": "scripts/otc_watchtower.py",
-    "sha256": "a2a968707c669c5b8da8c23fb2f47a9dd0516cab5f54217d9edab08c242e42b5"
+    "sha256": "3bbddf239b70bda19b2351445aa93b934ff2f6ba75f987d8c88061d4796f5ad5"
   },
   "identity": {
     "kind": "own-key",
