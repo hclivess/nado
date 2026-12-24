@@ -1066,34 +1066,28 @@ function walletErr(e) {
 
 // ---- the AUTOMATIC Bitcoin leg (no builder, no pubkey pasting — see btcsign.js) -----------------------
 // NETWORKS: an order's `wch` names the exact NETWORK, not just the coin — so both sides build the same
-// address and nobody sends mainnet coins to a testnet script. Adding a network is one row here.
+// address and nobody sends coins to another network's script. Adding a network is one row here.
+// MAINNETS ONLY: every order here locks real NADO, so a test network has no place on this page
+// (tests/test_the_dex_trades_real_networks_only.mjs). An order naming a network this table lacks has netOf() null.
 const NETS = {
   btc:  { chain: "btc", coin: "BTC", label: "Bitcoin",          hrp: "bc",  explorer: "https://mempool.space" },
-  btct: { chain: "btc", coin: "tBTC", label: "Bitcoin testnet", test: true, hrp: "tb",  explorer: "https://mempool.space/testnet" },
-  eths: { chain: "eth", coin: "SepETH", label: "Ethereum Sepolia", test: true, evm: "0xaa36a7", rpc: "https://ethereum-sepolia-rpc.publicnode.com", htlc: "0xea946ca7df38607ba8af01e30486524c97363ec3", erc20: "0x16a2714026cf9ace31cf4fd9b20fcedc3721e71b" },
   // 2026-08-29: contracts record the revealed preimage (revealed(key)) — every address below verified against the build by eth_getCode
-  eth:  { chain: "eth", coin: "ETH", label: "Ethereum mainnet",  evm: "0x1", rpc: "https://ethereum-rpc.publicnode.com",     htlc: "0x16a2714026cf9ace31cf4fd9b20fcedc3721e71b", erc20: "0x3a6ed3d17cc00feeb5dd53b69341d42b09ed9e14" },
+  eth:  { chain: "eth", coin: "ETH", label: "Ethereum", evm: "0x1", rpc: "https://ethereum-rpc.publicnode.com",     htlc: "0x16a2714026cf9ace31cf4fd9b20fcedc3721e71b", erc20: "0x3a6ed3d17cc00feeb5dd53b69341d42b09ed9e14" },
   // Solana needs a deployed PROGRAM (unlike Bitcoin, whose HTLC is just a script). `program: ""` means
   // nothing is deployed on that cluster yet and the row says so rather than letting anyone fund a lock
   // into thin air. Filling one in is the only change a new cluster needs.
-  sold: { chain: "sol", coin: "devSOL", label: "Solana devnet", test: true, rpc: "https://api.devnet.solana.com", cluster: "devnet", program: "", explorer: "https://explorer.solana.com" },
-  sol:  { chain: "sol", coin: "SOL", label: "Solana mainnet", rpc: "https://api.mainnet-beta.solana.com", cluster: "", program: "", explorer: "https://explorer.solana.com" },
+  sol:  { chain: "sol", coin: "SOL", label: "Solana", rpc: "https://api.mainnet-beta.solana.com", cluster: "", program: "", explorer: "https://explorer.solana.com" },
 };
 // An ERC-20 swap names its token inside the network field: wch = "<network>|<token address>". Everything
 // below reads the network through netKeyOf, so a token order behaves exactly like a native one.
 const netKeyOf = (od) => String(od.wch || "").split("|")[0];
-// a token rides in the order's network field: "eths|0x…" (ERC-20) or "sold|<mint>" (SPL). EVM addresses
+// a token rides in the order's network field: "eth|0x…" (ERC-20) or "sol|<mint>" (SPL). EVM addresses
 // are case-insensitive and stored lowercase; Solana mints are base58 and case-SENSITIVE — never lowercase them.
 const isB58Addr = (a) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a || "");
 const tokNorm = (t) => (/^0x/i.test(t) ? t.toLowerCase() : t);
 const tokAddrOf = (od) => { const t = String(od.wch || "").split("|")[1] || ""; return /^0x[0-9a-fA-F]{40}$/.test(t) || isB58Addr(t) ? t : ""; };
 const mktKeyOf = (od) => netKeyOf(od) + (tokAddrOf(od) ? "|" + tokNorm(tokAddrOf(od)) : "");   // the MARKET an order trades in
 const netSupportsTokens = (k) => ["eth", "sol"].includes((NETS[k] || {}).chain);   // ERC-20 / SPL; a missing contract is said at lock time
-// Mainnet and testnets are different worlds and never share a list: one switch, remembered, in the URL.
-const LS_ENV = "nado_dex_env";
-let xEnv = (() => { try { return localStorage.getItem(LS_ENV) === "test" ? "test" : "main"; } catch (e) { return "main"; } })();
-const envOf = (k) => ((NETS[k] || {}).test ? "test" : "main");
-function setEnv(e) { xEnv = e === "test" ? "test" : "main"; try { localStorage.setItem(LS_ENV, xEnv); } catch (x) {} }
 const netOf = (od) => NETS[netKeyOf(od)] || null;
 const chainOf = (od) => (NETS[netKeyOf(od)] || {}).chain || netKeyOf(od);
 const erc20Names = {};                               // "0xtoken" -> {symbol, decimals}, read from the chain
@@ -1109,7 +1103,7 @@ const LS_FADDR = "nado_otc_faddr";
 const LS_TOKENS = "nado_otc_tokens";
 // A short seed list so the picker is not empty on a fresh browser. Every entry was verified against the
 // chain before being written here — the contract itself answered with this symbol and this many decimals
-// (Sepolia, 2026-08-27). Nothing is taken on trust: the address is always shown next to the symbol,
+// (2026-08-27). Nothing is taken on trust: the address is always shown next to the symbol,
 // because any contract can claim any name and only the address is identity.
 // KNOWN TOKENS, every address VERIFIED against its chain before it went in here (symbol() and decimals()
 // read over JSON-RPC on 2026-08-28). A wrong address would send someone's money to the wrong contract.
@@ -1130,14 +1124,6 @@ const SEED_TOKENS = {
     "0xb50721bcf8d664c30412cfbc6cf7a15145234ad1": { sym: "ARB", dec: 18 },
     "0xfaba6f8e4a5e8ab82f62fe7c39859fa577269be3": { sym: "ONDO", dec: 18 },
   },
-  eths: {
-    "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238": { sym: "USDC", dec: 6 },
-    "0xfff9976782d46cc05630d1f6ebab18b2324d6b14": { sym: "WETH", dec: 18 },
-    "0x779877a7b0d9e8603169ddbd7836e478b4624789": { sym: "LINK", dec: 18 },
-    "0xff34b3d4aee8ddcd6f9afffb6fe49bd371b8a357": { sym: "DAI", dec: 18 },
-    "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984": { sym: "UNI", dec: 18 },
-  },
-  sold: { "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU": { sym: "USDC", dec: 6 } },   // Circle devnet USDC — spl-token mint, 6 dp
 };
 const tokensAll = () => { try { return JSON.parse(localStorage.getItem(LS_TOKENS) || "{}"); } catch (e) { return {}; } };
 const tokensFor = (net) => Object.assign({}, SEED_TOKENS[net] || {}, tokensAll()[net] || {});
@@ -1542,7 +1528,7 @@ async function ethFoundSecret(od) {
   return null;
 }
 function ethCliHint(od) {
-  return `<div class="small dim mt"><details class="more"><summary>${esc(LT("cliAdv", "Advanced: finish it from a terminal"))}</summary><span class="mono" style="word-break:break-all">node scripts/otc_eth_leg.mjs claim --rpc ${od.wch === "eths" ? "https://ethereum-sepolia-rpc.publicnode.com" : "&lt;rpc&gt;"} --htlc ${esc((netOf(od) || {}).htlc || "&lt;deploy first&gt;")} --key &lt;your-eth-key&gt; --hash ${esc(od.hsha)} --claimant &lt;addr&gt; --refundee &lt;addr&gt; --deadline ${ethDeadline(od)} --secret &lt;s&gt;</span></details></div>`;
+  return `<div class="small dim mt"><details class="more"><summary>${esc(LT("cliAdv", "Advanced: finish it from a terminal"))}</summary><span class="mono" style="word-break:break-all">node scripts/otc_eth_leg.mjs claim --rpc &lt;rpc&gt; --htlc ${esc((netOf(od) || {}).htlc || "&lt;deploy first&gt;")} --key &lt;your-eth-key&gt; --hash ${esc(od.hsha)} --claimant &lt;addr&gt; --refundee &lt;addr&gt; --deadline ${ethDeadline(od)} --secret &lt;s&gt;</span></details></div>`;
 }
 
 // ---- the Solana leg (scripts/solana-htlc, via static/solsign.js) -------------------------------------
@@ -1649,11 +1635,10 @@ function xStats24(key, npcNow) {                        // stats24 of the NADO-p
   return { pct: now > 0 && s.first > 0 ? (s.first / now - 1) * 100 : 0, hi: xpx(s.lo), lo: xpx(s.hi) };
 }
 /** Every cross-chain market: each network's coin, plus every token known on it (seeded, verified, or seen on a live order). */
-function xMarkets(env = xEnv) {
+function xMarkets() {
   const out = [];
   for (const k of Object.keys(NETS)) {
     const n = NETS[k];
-    if (envOf(k) !== env) continue;
     out.push({ key: k, net: k, token: "", coin: n.coin, label: n.label, chain: n.chain });
     if (!netSupportsTokens(k)) continue;
     const toks = tokensFor(k);
@@ -1665,7 +1650,7 @@ function xMarkets(env = xEnv) {
   }
   return out;
 }
-const xMarket = (key) => xMarkets("main").concat(xMarkets("test")).find((m) => m.key === key) || null;
+const xMarket = (key) => xMarkets().find((m) => m.key === key) || null;
 /** Why a market cannot be traded yet, or "" — Bitcoin needs nothing deployed; EVM and Solana need their swap contract. */
 function xMarketBlocker(m) {
   if (!m) return "";
@@ -1712,11 +1697,9 @@ function renderXTrades(boxId, key, coin) {
         + `<td class="dim" title="${esc(od.taker || "")}">${esc(shortAddr(od.taker))}</td></tr>`; }).join("") + `</tbody></table></div>`;
 }
 function renderXMarket() {
-  if (wantMarket) { const hit = xMarkets("main").concat(xMarkets("test")).find((m) => m.coin.toUpperCase() === wantMarket);
-    if (hit) { setEnv(envOf(hit.net)); xsel = hit.key; xChosen = true; wantMarket = null; } }
+  if (wantMarket) { const hit = xMarkets().find((m) => m.coin.toUpperCase() === wantMarket);
+    if (hit) { xsel = hit.key; xChosen = true; wantMarket = null; } }
   boardFor(false);
-  const seg = $("envSeg");
-  if (seg) { seg.classList.remove("hidden"); seg.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.env === xEnv); b.setAttribute("aria-selected", String(b.dataset.env === xEnv)); }); }
   const mkts = xMarkets(), keys = mkts.map((m) => m.key);
   // OPEN ON A LIVE MARKET (#232): Launchy and Uniswap never land on an empty book — the deepest one (NADO on offer,
   // then trades) until the person or a link picks one
@@ -1728,7 +1711,7 @@ function renderXMarket() {
   }
   const pick = $("mktPick");
   if (pick) {
-    const opts = mkts.map((m) => `<option value="${esc(m.key)}">NADO / ${esc(m.coin)}${xMarketBlocker(m) ? " · " + esc(LT("vSoon", "soon")) : ""} — ${esc(m.label.replace(/ mainnet$/i, ""))}</option>`).join("");
+    const opts = mkts.map((m) => `<option value="${esc(m.key)}">NADO / ${esc(m.coin)}${xMarketBlocker(m) ? " · " + esc(LT("vSoon", "soon")) : ""} — ${esc(m.label)}</option>`).join("");
     if (pick.dataset.sig !== opts) { pick.dataset.sig = opts; pick.innerHTML = opts; }
     if (!keys.includes(xsel)) xsel = keys[0];
     pick.value = xsel;
@@ -1815,7 +1798,7 @@ function renderXMarket() {
   renderXTrades("mktTrades", xsel, net.coin);
   const xb = { bids: b.asks.map((x) => ({ px: xpx(x.px), size: x.size * x.px })).sort((p, q) => q.px - p.px),   // buying NADO
                 asks: b.bids.map((x) => ({ px: xpx(x.px), size: x.size * x.px })).sort((p, q) => p.px - q.px), mid: xpx(b.mid) };
-  renderBookDepth(xb, "NADO", blk ? (xEnv === "main" ? LT("depthSoonMain", "trading opens when the swap contract is live — try Testnet") : LT("depthSoonTest", "trading opens when the swap program is live")) : "");
+  renderBookDepth(xb, "NADO", blk ? LT("depthSoonMain", "trading opens when the swap contract is live") : "");
   syncUrl(false);
 }
 // VOLUME ON A CROSS-CHAIN CHART (operator 2026-12-20: "add display of volume to the chart"): the book's price series has
@@ -2831,7 +2814,7 @@ function marketUrl(includeOrigin = true) {
   let q = "";
   if (curMode === "markets") return (includeOrigin ? location.origin + location.pathname : location.pathname) + "?mode=markets";
   if (curMode === "cross") return (includeOrigin ? location.origin + location.pathname : location.pathname)
-    + "?market=" + encodeURIComponent((xMarket(xsel) || {}).coin || xsel) + "&mode=cross" + (xEnv === "test" ? "&net=test" : "");
+    + "?market=" + encodeURIComponent((xMarket(xsel) || {}).coin || xsel) + "&mode=cross";
   if (sel && lastSto) { const p = poolOf(lastSto, sel); const sym = symOfPool(p);
     q = "?market=" + encodeURIComponent(sym && sym !== "TOKEN" ? sym : String(p.id)); }
   if (curMode && curMode !== "swap") q += (q ? "&" : "?") + "mode=" + curMode;
@@ -2844,7 +2827,6 @@ function syncUrl(push) {
 }
 function readUrl() {                                 // "?market=DEMO" (symbol) or a raw pool id; legacy ?pool=
   const q = new URLSearchParams(location.search);
-  if (q.get("net") === "test") setEnv("test"); else if (q.get("net") === "main") setEnv("main");
   const side = q.get("side");                          // ?side=buy|sell — a "Buy NADO" link lands on that side
   if (side === "buy" || side === "sell") { setOtcSide(side === "buy" ? 2 : 1); const d = $("dir"); if (d) d.value = side === "buy" ? "n2t" : "t2n"; }
   const m = (q.get("market") || q.get("pool") || "").trim();
@@ -2936,7 +2918,7 @@ let npFlip = (() => { try { return localStorage.getItem("nado_dex_npflip") === "
 const coinUsd = (coin) => { const c = String(coin || "").toUpperCase(); return STABLE.has(c) ? 1 : refUsd && refUsd.usd ? Number(refUsd.usd[c]) || 0 : 0; };
 function nadoPriceNow() {
   let best = null;
-  for (const m of xMarkets("main")) {
+  for (const m of xMarkets()) {
     const b = bookOf(m.key), tr = xTrades(m.key);
     const depth = b.bids.concat(b.asks).reduce((a, x) => a + x.size * x.px, 0);   // NADO on offer (coin size × NADO a coin)
     if (!depth && !tr.length) continue;
@@ -2991,8 +2973,7 @@ function renderTicker() {
   let rows = [];
   try { rows = marketRows(); } catch (e) { return; }
   const live = rows.filter((r) => r.price > 0).length;
-  const real = rows.filter((r) => r.env !== "test");     // a testnet order is not liquidity, and testnet volume is not volume
-  const liq = real.reduce((a, r) => a + (Number(r.liq) || 0), 0), vol = real.reduce((a, r) => a + (Number(r.vol) || 0), 0);
+  const liq = rows.reduce((a, r) => a + (Number(r.liq) || 0), 0), vol = rows.reduce((a, r) => a + (Number(r.vol) || 0), 0);
   const f = (x) => x >= 1e6 ? (x / 1e6).toFixed(2) + "M" : x >= 1e3 ? (x / 1e3).toFixed(1) + "k" : x.toFixed(x >= 100 ? 0 : 2);
   const money = (x) => { const u = nadoUsdNow(); return u ? esc(usdFmt(x * u)) : `${f(x)}<small>NADO</small>`; };
   el.innerHTML = [[LT("st24Vol", "24h volume"), money(vol)], [LT("tkLiq", "Total liquidity"), money(liq)],
@@ -3087,11 +3068,11 @@ const moneyCell = (v) => (v > 0 ? `<td>${esc(usdOrNado(v))}</td>` : `<td class="
 // nobody traded in 24 hours is not trending; with none the row hides
 function renderTrending(rows) {
   const el = $("mtTrending"); if (!el) return;
-  const live = rows.filter((r) => r.price > 0 && r.env !== "test" && (Number(r.vol) > 0 || Number(r.txns) > 0));
+  const live = rows.filter((r) => r.price > 0 && (Number(r.vol) > 0 || Number(r.txns) > 0));
   const pick = live.slice().sort((a, b) => (Number(b.vol) || 0) - (Number(a.vol) || 0) || Math.abs(b.h24 || 0) - Math.abs(a.h24 || 0)).slice(0, 4);
   el.innerHTML = pick.map((r) => {
     const ch = r.h24 == null || Number.isNaN(r.h24) ? "" : `<span class="${r.h24 >= 0 ? "up" : "dn"}">${r.h24 >= 0 ? "▲" : "▼"} ${Math.abs(r.h24).toFixed(2)}%</span>`;
-    return `<button type="button" class="tcard" data-venue="${r.venue}" data-key="${esc(r.key)}" data-env="${r.env}">
+    return `<button type="button" class="tcard" data-venue="${r.venue}" data-key="${esc(r.key)}">
       <span class="tok" aria-hidden="true">${rowMark(r)}</span><span class="tid"><b>${esc(r.sub || r.name)}</b><small>${esc(r.name.split(" / ")[0])} ${ch}</small></span>
       ${sparkSvg(spark24(r), 80, 30)}</button>`; }).join("");
   el.querySelectorAll(".tcard").forEach((b) => { b.onclick = () => mtGo(b); });
@@ -3100,7 +3081,7 @@ function renderTrending(rows) {
 }
 function mtGo(tr) {
   const v = tr.dataset.venue, k = tr.dataset.key;
-  if (v === "swap") sel = k; else if (v === "launch") lpSel = k; else { setEnv(tr.dataset.env); xsel = k; xChosen = true; }
+  if (v === "swap") sel = k; else if (v === "launch") lpSel = k; else { xsel = k; xChosen = true; }
   modesRef && modesRef.set(v);                     // onChange → curMode, URL, render
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -3117,18 +3098,18 @@ function marketRows() {
       const st = stats24(c.id, midPrice(c)); h24 = st ? (1 / (1 + st.pct / 100) - 1) * 100 : null;
       vol = vol24(String(c.id)) || null; txns = trades24(String(c.id)) || null;
     }
-    rows.push({ venue: kind === 1 ? "launch" : "swap", key: String(id), kind, name: `${tokSym(c.asset)} / NADO`, sub: tokName(c.asset), env: "main",
+    rows.push({ venue: kind === 1 ? "launch" : "swap", key: String(id), kind, name: `${tokSym(c.asset)} / NADO`, sub: tokName(c.asset),
       price, age: s && s.created ? s.created : null, txns, buys: s ? s.h24.buys : null, sells: s ? s.h24.sells : null, vol,
       makers: s ? s.makers : null, m5: ixChange(id, "m5", price, c.asset), h1: ixChange(id, "h1", price, c.asset),
       h6: ixChange(id, "h6", price, c.asset), h24,
       liq: kind === 1 ? unitsNado(c.cn) : unitsNado(c.rn * 2n), fdv: price * tokSupply(c.asset) || null });
   }
-  for (const m of xMarkets("main").concat(xMarkets("test"))) {
+  for (const m of xMarkets()) {
     const b = bookOf(m.key), st = xStats24(XKEY(m.key), b.mid);
     const open = b.bids.concat(b.asks);
     const liq = open.reduce((a, x) => a + Number(x.od.namtRaw) / 1e10, 0);
     if (!open.length && !vol24(XKEY(m.key)) && m.token) continue;          // a token book nobody has used yet
-    rows.push({ venue: "cross", key: m.key, name: `NADO / ${m.coin}`, sub: m.label, unit: m.coin, env: envOf(m.net), blocked: !!xMarketBlocker(m),
+    rows.push({ venue: "cross", key: m.key, name: `NADO / ${m.coin}`, sub: m.label, unit: m.coin, blocked: !!xMarketBlocker(m),
       // txns are SETTLED swaps (the sampler counts each order once at SETTLED) — an open order is not a trade
       price: xpx(b.mid), age: null, txns: trades24(XKEY(m.key)) || null, vol: vol24(XKEY(m.key)) || null, makers: null,
       m5: null, h1: null, h6: null, h24: st && b.mid && trades24(XKEY(m.key)) ? st.pct : null, liq, fdv: null });
@@ -3152,14 +3133,14 @@ function renderMarkets() {
   const q = (($("mtSearch") || {}).value || "").trim().toLowerCase();
   let rows = marketRows().filter((r) => !q || r.name.toLowerCase().includes(q) || (r.sub || "").toLowerCase().includes(q));
   const nul = (v) => v == null || Number.isNaN(v);
-  const later = (r) => (r.env === "test" || r.blocked ? 1 : 0);     // testnets and markets not open yet stay below the ones you can use
+  const later = (r) => (r.blocked ? 1 : 0);     // markets not open yet stay below the ones you can use
   rows.sort((a, b) => { if (later(a) !== later(b)) return later(a) - later(b);
     const k = mtSort.k, av = k === "age" && a.age ? -a.age : a[k], bv = k === "age" && b.age ? -b.age : b[k];
     if (k === "name") return mtSort.d * String(av).localeCompare(String(bv));
     if (nul(av) && nul(bv)) return 0; if (nul(av)) return 1; if (nul(bv)) return -1;          // "—" always sinks
     return mtSort.d * (Number(av) - Number(bv)) || String(a.name).localeCompare(String(b.name)); });
   if (!lastSto && !otcSto) { body.innerHTML = `<tr><td colspan="${cols.length}" class="dim"><span class="spin"></span> ${esc(LT("mtLoading", "Loading markets…"))}</td></tr>`; return; }
-  const venue = (r) => r.venue === "swap" ? (r.kind === 2 ? LT("vGrad", "graduated") : "AMM") : r.venue === "launch" ? LT("vLaunch", "launch") : r.env === "test" ? LT("vCrossTest", "cross · testnet") : LT("vCross", "cross-chain");
+  const venue = (r) => r.venue === "swap" ? (r.kind === 2 ? LT("vGrad", "graduated") : "AMM") : r.venue === "launch" ? LT("vLaunch", "launch") : LT("vCross", "cross-chain");
   renderTrending(rows);
   // one cell per column, by key: the same row reads right in either column set, and the phone keys its list on c-<key>
   const cell = (k, r, i) => {
@@ -3175,7 +3156,7 @@ function renderMarkets() {
       default: return pctCell(r[k]);                                  // m5 · h1 · h6 · h24
     }
   };
-  body.innerHTML = rows.length ? rows.map((r, i) => `<tr class="mrow" data-venue="${r.venue}" data-key="${esc(r.key)}" data-env="${r.env}" tabindex="0" role="link" aria-label="${esc(LT("mtOpen", "Open {m}", { m: r.name }))}">
+  body.innerHTML = rows.length ? rows.map((r, i) => `<tr class="mrow" data-venue="${r.venue}" data-key="${esc(r.key)}" tabindex="0" role="link" aria-label="${esc(LT("mtOpen", "Open {m}", { m: r.name }))}">
       ${cols.map(([k]) => cell(k, r, i).replace(/^<td( class="([^"]*)")?/, (_, __, c) => `<td class="c-${k}${c ? " " + c : ""}"`)).join("")}</tr>`).join("")
     : `<tr><td colspan="${cols.length}" class="dim">${esc(q ? LT("mtNoMatch", "No market matches that.") : LT("mtNone", "No markets yet."))}</td></tr>`;
   const go = mtGo;
@@ -3333,8 +3314,7 @@ function renderMarket() {
   gate({ marketCard: !!sel });
   // empty state instead of a blank chart and a row of dashes: no pool at all, or one with nothing in it (AMM only)
   if (curMode !== "cross") noMarket(!sel || !lastSto || !livePool(poolOf(lastSto, sel)), sel && lastSto ? symOfPool(poolOf(lastSto, sel)) : "");
-  const seg = $("envSeg"); if (seg) seg.classList.add("hidden");   // the mainnet/testnet switch belongs to cross-chain markets only
-  const rq0 = $("xReq"); if (rq0) rq0.classList.add("hidden");     // so does the wallet-requirement line
+  const rq0 = $("xReq"); if (rq0) rq0.classList.add("hidden");     // the wallet-requirement line belongs to cross-chain markets only
   if (!sel || !lastSto) return;
   const p = poolOf(lastSto, sel);
   const live = livePool(p);
@@ -3483,7 +3463,7 @@ function landOnLive() {
   if (!landing || !modesRef || !lastSto || !otcSto) return;
   landing = false;
   if (curMode !== "swap" || poolIds(lastSto).some((id) => livePool(poolOf(lastSto, id)))) return;
-  if (!xMarkets("main").some((m) => { const b = bookOf(m.key); return b.bids.length || b.asks.length; })) return;
+  if (!xMarkets().some((m) => { const b = bookOf(m.key); return b.bids.length || b.asks.length; })) return;
   landingNow = true; try { modesRef.set("cross"); } finally { landingNow = false; }
 }
 
@@ -3542,11 +3522,11 @@ function wireUI() {
   if (netSel) {
     // ONE control, not two: a separate "chain" dropdown said nothing the network did not already say.
     const fillNets = () => {
-      const list = Object.keys(NETS).filter((k) => envOf(k) === xEnv);
+      const list = Object.keys(NETS);
       const sig = list.join(",");
       if (netSel.dataset.sig === sig) return;
       netSel.dataset.sig = sig; delete netSel.dataset.touched;
-      netSel.innerHTML = list.map((k) => `<option value="${k}">${NETS[k].coin}${NETS[k].test ? " · " + NETS[k].label : ""}</option>`).join("");
+      netSel.innerHTML = list.map((k) => `<option value="${k}">${NETS[k].coin}</option>`).join("");
       loadAddr();
     };
     const showTok = () => {
@@ -3581,11 +3561,6 @@ function wireUI() {
       setTimeout(checkAddr, 0);
     }
     fillNets();
-    window.addEventListener("nado-dex-env", fillNets);   // the switch above the market re-lists the networks
-    const seg = $("envSeg");
-    if (seg) seg.querySelectorAll("button").forEach((b) => { b.onclick = () => {
-      setEnv(b.dataset.env); xsel = (xMarkets()[0] || {}).key || xsel;
-      window.dispatchEvent(new Event("nado-dex-env")); syncUrl(true); render(); }; });
   }
   const amt = $("swapAmt");
   document.querySelectorAll(".pcts button[data-pct]").forEach((b) => {
@@ -3712,8 +3687,7 @@ function wireWalletDrop() {
 function mountMarketHeader() {
   const mc = $("marketCard"), row = $("tradeRow"); if (!mc || !row || $("mktHead")) return;
   const head = document.createElement("div"); head.id = "mktHead";
-  const env = $("envSeg"), mkt = mc.querySelector(".mkt");
-  if (env) head.appendChild(env);
+  const mkt = mc.querySelector(".mkt");
   if (mkt) head.appendChild(mkt);
   row.parentNode.insertBefore(head, row);
 }

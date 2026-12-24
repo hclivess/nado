@@ -220,7 +220,6 @@ details.more p{margin:6px 0 0}
 .mt-table th{font-size:10.5px;padding:8px 10px;position:sticky;top:0;background:var(--elev)}
 .mt-table td{padding:11px 10px;font-size:12.5px;border-bottom:1px solid var(--border)}
 .mt-table tr.mrow:hover td{background:var(--elev2)}
-.mt-table td:first-child{display:flex;align-items:center;gap:10px}
 .mt-table td:first-child .small{display:block;margin-top:1px}
 .venue{font-size:9.5px;padding:1px 6px;border-radius:5px;margin-left:6px}
 .tok{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;flex:0 0 auto;font-size:10px;font-weight:800;
@@ -715,7 +714,6 @@ b,strong,th,.mname,.np-main{font-weight:600!important}
 #mktHead .mkt-figs .fig:first-child{border:0}
 #mktHead .mkt-figs .l{font-size:12px;color:var(--dim);text-transform:none;letter-spacing:0}
 #mktHead .mkt-figs .v{font:600 19px/1.3 var(--sans)!important;letter-spacing:-.01em}
-#mktHead #envSeg{flex:none}
 @media (min-width:1000px){ .traderow{grid-template-columns:minmax(0,1fr) 400px} .traderow>#marketCard{grid-row:1 / span 3} }
 #marketCard .chartwrap{min-height:340px;border:0!important;background:none!important;padding:0!important;border-radius:0}
 /* no depth curve (Launchy's chart card has none — "this looks very stupid"); the market's full name, never cut */
@@ -735,8 +733,6 @@ b,strong,th,.mname,.np-main{font-weight:600!important}
      chart at y ~355. Keep the name, price and figures here no larger than these, and the logo on the name's row. */
 @media (max-width:620px){
     #mktHead{gap:8px 12px;margin:0 0 10px}
-    #mktHead #envSeg{margin:0 0 2px!important;max-width:200px!important}
-    #mktHead #envSeg button{font-size:12px!important;padding:6px 10px!important}
     #mktHead .mkt{gap:6px 10px;flex-wrap:wrap}
     #mktHead .mkt-av,#mktHead .mkt-av svg{width:30px;height:30px}
     #mktHead .pick{flex:1 1 calc(100% - 44px)!important;min-width:0}
@@ -786,7 +782,7 @@ b,strong,th,.mname,.np-main{font-weight:600!important}
 #otcPostCard .otc-px{display:flex;align-items:center;gap:8px;margin:8px 2px 0;font-size:13px;color:var(--dim)}
 #otcPostCard .otc-px .otc-px-eq{margin-inline-start:auto;white-space:nowrap}
 /* 360 px: the price itself keeps its first digit; the row's label gives way, "1 NADO =" already says it is the price */
-@media (max-width:380px){#otcPostCard .otc-px>.dim{display:none} .wrap #otcPostCard .otc-px input{flex:1 1 120px;padding:6px 8px!important} [data-env]{white-space:nowrap}}
+@media (max-width:380px){#otcPostCard .otc-px>.dim{display:none} .wrap #otcPostCard .otc-px input{flex:1 1 120px;padding:6px 8px!important}}
 .wrap #otcPostCard .otc-px input{width:120px;flex:0 1 120px;min-width:0;text-align:right;padding:6px 10px!important;font:500 14px/1.2 var(--sans)!important;border-radius:var(--radius)}
 #otcPostCard .otc-px .otc-px-mkt{background:none!important;border:1px solid var(--border)!important;border-radius:var(--radius-s)!important;padding:5px 10px!important;font:500 12px/1 var(--sans)!important;color:var(--dim)!important;box-shadow:none!important}
 #otcPostCard .otc-px .otc-px-mkt.on{color:var(--accent)!important;border-color:var(--accent)!important}
@@ -876,9 +872,6 @@ body.wallet-open #walletcard.signed{display:block!important;position:fixed;z-ind
   <div class="traderow" id="tradeRow">
   <!-- MARKET (price chart + stats for the selected pool) -->
   <div class="card hidden" id="marketCard">
-    <div class="seg hidden" id="envSeg" style="max-width:240px;margin-bottom:10px" role="tablist" aria-label="Network">
-      <button data-env="main" class="on" role="tab" aria-selected="true" data-i18n="dex.envMain">Mainnet</button><button data-env="test" role="tab" aria-selected="false" data-i18n="dex.envTest">Testnet</button>
-    </div>
     <div class="mkt">
       <span class="mkt-av" id="mktAv" aria-hidden="true"></span>
       <select class="searchable" id="mktPick" aria-label="Market" style="max-width:250px;flex:0 0 auto"></select>

@@ -199,7 +199,10 @@ cid = re.search(r'const OTC_CID = "([0-9a-f]+)"', dexjs).group(1)
 T.check("OTC_CID is one id in the page, the API and the SDK",
         re.search(r'OTC_CID = "([0-9a-f]+)"', api_src).group(1) == cid == re.search(r'OTC_CID = "([0-9a-f]+)"', sdk).group(1))
 nets = dict(re.findall(r'^\s+(\w+):\s+\{ chain: "\w+", coin: "(\w+)"', dexjs, re.M))
-T.check("NETS mirrors the page's networks and coins", nets == {k: v[0] for k, v in A.NETS.items()}, nets)
+T.check("NETS mirrors the page's networks and coins", nets == A.NETS, nets)
+_row = lambda i, net: {"id": i, "market": net, "network": net, "status": "open", "side": "ask", "nado_raw": "1", "price": "1"}
+T.check("an order naming a network the DEX does not trade (a testnet) opens no market",
+        [m["market"] for m in A.markets([_row(1, "eth"), _row(2, "eths"), _row(3, "btct")])] == ["eth"] and A.resolve_market("tBTC") is None)
 seed = dexjs[dexjs.index("const SEED_TOKENS = {"):]
 seed = seed[:seed.index("\n};")]
 page_tok, net = set(), None

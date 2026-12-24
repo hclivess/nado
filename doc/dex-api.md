@@ -55,8 +55,8 @@ SDK does. Every response carries the `cursor` (block) it was read at.
 
 | path | returns |
 |---|---|
-| `/exec/otc/markets` | one row per market: `market`, `coin`, `token`, `testnet`, `asks`, `bids`, `best_ask`, `best_bid`, `ask_depth_nado`, `bid_depth_nado`, `last_price`, `trades` |
-| `/exec/otc/book?market=ETH` | `{market, asks, bids}`: open orders, asks cheapest first, bids dearest first. `market` = `ETH`, `BTC`, `SOL`, a mainnet token symbol (`USDC`), a network key (`eth`, `btct`) or `eth\|0x<token>` |
+| `/exec/otc/markets` | one row per market: `market`, `coin`, `token`, `asks`, `bids`, `best_ask`, `best_bid`, `ask_depth_nado`, `bid_depth_nado`, `last_price`, `trades` |
+| `/exec/otc/book?market=ETH` | `{market, asks, bids}`: open orders, asks cheapest first, bids dearest first. `market` = `ETH`, `BTC`, `SOL`, a mainnet token symbol (`USDC`), a network key (`eth`) or `eth\|0x<token>` |
 | `/exec/otc/order?id=` | one order: `side` (ask = maker sells NADO, bid = maker buys NADO), `status` (open, filled, settled, cancelled, refunded, expired), `nado`, `nado_raw`, `foreign`, `price` (foreign per 1 NADO), `hashlock_sha256`, `expn` (NADO-side expiry block), `expf` (foreign deadline, unix s), `taker`, `nado_htlc`, `secret` (once settled) … |
 | `/exec/otc/orders?maker=<address>[&status=]` | orders the address made **or** took |
 | `/exec/otc/trades[?market=&limit=]` | settled swaps, newest first |

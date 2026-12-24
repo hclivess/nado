@@ -28,13 +28,10 @@ getcontext().prec = 60
 OTC_CID = "83562ce0cf5ee023d98b366bfcbc6e57"
 RAW = 10 ** 10                                     # raw units per NADO (doc nado-raw-units)
 
-# The foreign NETWORKS a market can trade against — static/dex.js NETS (coin symbol and mainnet/testnet),
+# The foreign NETWORKS a market can trade against — static/dex.js NETS (key -> coin symbol),
 # mirrored so `?market=ETH` (the page's own URL form) and `?market=eth` both name the same book.
-NETS = {
-    "btc": ("BTC", False), "btct": ("tBTC", True),
-    "eth": ("ETH", False), "eths": ("SepETH", True),
-    "sol": ("SOL", False), "sold": ("devSOL", True),
-}
+# MAINNETS ONLY, like the page: an order here locks real NADO (tests/test_the_dex_trades_real_networks_only.mjs).
+NETS = {"btc": "BTC", "eth": "ETH", "sol": "SOL"}
 # The tokens a market can name, as static/dex.js SEED_TOKENS (every address there was verified against its chain:
 # symbol() and decimals() read over JSON-RPC). Mirrored for the LABEL only — the address is the market's identity and
 # rides in `token`, because any contract can claim any symbol. An unlisted token is labelled "TOKEN", never guessed.
@@ -46,10 +43,6 @@ TOKENS = {
             "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": ("stETH", 18), "0x6982508145454ce325ddbe47a25d4ec3d2311933": ("PEPE", 18),
             "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce": ("SHIB", 18), "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2": ("MKR", 18),
             "0xb50721bcf8d664c30412cfbc6cf7a15145234ad1": ("ARB", 18), "0xfaba6f8e4a5e8ab82f62fe7c39859fa577269be3": ("ONDO", 18)},
-    "eths": {"0x1c7d4b196cb0c7b01d743fbc6116a902379c7238": ("USDC", 6), "0xfff9976782d46cc05630d1f6ebab18b2324d6b14": ("WETH", 18),
-             "0x779877a7b0d9e8603169ddbd7836e478b4624789": ("LINK", 18), "0xff34b3d4aee8ddcd6f9afffb6fe49bd371b8a357": ("DAI", 18),
-             "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984": ("UNI", 18)},
-    "sold": {"4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU": ("USDC", 6)},
 }
 
 
@@ -58,7 +51,7 @@ def coin_of(market):
     net, _, tok = str(market or "").partition("|")
     if tok:
         return (TOKENS.get(net, {}).get(tok) or ("TOKEN", 0))[0]
-    return NETS.get(net, (net.upper(), False))[0]
+    return NETS.get(net, net.upper())
 
 
 STATUS = {O.OPEN: "open", O.FILLED: "filled", O.SETTLED: "settled", O.REFUNDED: "refunded", O.CANCELLED: "cancelled"}
@@ -102,10 +95,10 @@ def resolve_market(q):
         return market_of(net + "|" + q.split("|", 1)[1]) if net in NETS else None
     if q.lower() in NETS:
         return q.lower()
-    for k, (coin, _test) in NETS.items():
+    for k, coin in NETS.items():
         if coin.lower() == q.lower():
             return k
-    for net in ("eth", "sol"):                     # a MAINNET token by symbol (USDC → eth|0xa0b8…); testnets need the key
+    for net in ("eth", "sol"):                     # a token by symbol (USDC → eth|0xa0b8…)
         for tok, (sym, _d) in TOKENS.get(net, {}).items():
             if sym.lower() == q.lower():
                 return net + "|" + tok
@@ -158,7 +151,6 @@ def orders(storage, cursor):
             net = wch.split("|")[0]
             row.update({
                 "market": market_of(wch), "network": net, "coin": coin_of(market_of(wch)),
-                "testnet": NETS.get(net, ("", False))[1],
                 "nado": nado_str(namt), "nado_raw": str(namt), "foreign": str(g["wamt"].get(o) or ""),
                 "price": _price(namt, g["wamt"].get(o)),
                 "maker_foreign_address": str(g["wadr"].get(o) or ""), "hashlock_sha256": str(g["hsha"].get(o) or ""),
@@ -218,8 +210,8 @@ def _sum_raw(rs):
 
 def markets(rows):
     """One summary row per market that has ever held an order: open depth and best prices on each side, and the
-    last settled price. Testnet markets are flagged, never mixed in silently."""
-    keys = sorted({r["market"] for r in rows if r.get("market")})
+    last settled price. An order naming a network not in NETS (the contract takes any string) opens no market."""
+    keys = sorted({r["market"] for r in rows if r.get("market") and r["network"] in NETS})
     out = []
     for k in keys:
         b = book(rows, k)
@@ -227,7 +219,7 @@ def markets(rows):
                       key=lambda r: (r.get("filled_at") or 0, r["id"]))
         net = k.split("|")[0]
         out.append({"market": k, "network": net, "coin": coin_of(k),
-                    "token": k.split("|", 1)[1] if "|" in k else None, "testnet": NETS.get(net, ("", False))[1],
+                    "token": k.split("|", 1)[1] if "|" in k else None,
                     "asks": len(b["asks"]), "bids": len(b["bids"]),
                     "best_ask": b["asks"][0]["price"] if b["asks"] else None,
                     "best_bid": b["bids"][0]["price"] if b["bids"] else None,

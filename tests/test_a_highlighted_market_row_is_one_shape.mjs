@@ -14,7 +14,8 @@ const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim()
 const list = rules.filter(([s]) => s.includes("#marketsCard .mt-table"));
 const flex = list.filter(([s, b]) => /\btd(\.c-\w+)?(:hover)?$/.test(s) && /display:\s*(inline-)?(flex|grid)/.test(b));
 check("no cell of the token list is a flex box", !flex.length, flex.map(([s]) => s).join(" | "));
-check("the number cell undoes the shared first-cell flex", list.some(([s, b]) => /td\.c-idx$/.test(s) && /display:table-cell/.test(b)));
+const anyFlex = rules.filter(([s, b]) => /^\.mt-table.*\btd(:[\w-]+)?$/.test(s) && /display:\s*(inline-)?(flex|grid)/.test(b));
+check("nor any cell of a trades list: its row line stays in one piece", !anyFlex.length, anyFlex.map(([s]) => s).join(" | "));
 const round = (cell, side) => list.some(([s, b]) => s.endsWith(cell) && b.includes(`border-start-${side}-radius:14px`) && b.includes(`border-end-${side}-radius:14px`));
 for (const [who, first, last] of [["header", "th:first-child", "th:last-child"], ["row", "tr.mrow td:first-child", "tr.mrow td:last-child"],
   ["phone header", "th.c-name", "th.c-h24"], ["phone row", "tr.mrow td.c-name", "tr.mrow td.c-h24"]])

@@ -39,7 +39,7 @@ ok(/if \(String\(key\)\.startsWith\("x:"\)\) data = xFills\(String\(key\)\.slice
   "the price chart of a cross-chain market plots coin per NADO, its settled swaps (volume) too");
 ok(/fmtPrice\(xpx\(otcPrice\(od\)\)\)/.test(cut("function renderXTrades(", "function renderXMarket(")), "the trades table prices each swap in coin per NADO");
 ok(/fmtPrice\(xpx\(px\)\)/.test(cut("function otcBookRow(", "function otcBookHtml(")), "the open book's rows price in coin per NADO");
-const rows = cut("for (const m of xMarkets(\"main\").concat(xMarkets(\"test\"))) {", "return rows;");
+const rows = cut("for (const m of xMarkets()) {", "return rows;");
 ok(/name: `NADO \/ \$\{m\.coin\}`/.test(rows) && /price: xpx\(b\.mid\)/.test(rows) && /xStats24\(/.test(rows), "the board row reads NADO / ETH with its price and change flipped");
 ok(/if \(r\.unit\) return/.test(cut("const pxCell = ", "const moneyCell")), "the board's price cell gives a cross-chain row its coin unit, not NADO");
 

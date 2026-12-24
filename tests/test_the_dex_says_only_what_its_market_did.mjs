@@ -3,7 +3,7 @@
  *   - the dollars beside a cross-chain price are that price in dollars, and "1 NADO is worth" uses the same middle of the
  *     book (the page said 0.0006 ETH and "$0.148", a sixth of it, taken from an old swap);
  *   - a market with no swap in 24 hours shows no 24-hour change and is not "Trending" (orders alone read "+547.64%");
- *   - testnets and markets not open yet are listed last, and their orders are not added to the page's liquidity;
+ *   - markets not open yet are listed last (testnets are gone: test_the_dex_trades_real_networks_only.mjs);
  *   - the bare address opens on a market that trades; a link or a tap wins over that;
  *   - an empty pool shows its empty state with the next step, never a chart frame and dashes.
  * Run: node tests/test_the_dex_says_only_what_its_market_did.mjs
@@ -24,7 +24,7 @@ const price = (book, trades) => new Function("xMarkets", "bookOf", "xTrades", "o
 const two = price({ bids: [{ px: 1400, size: 1 }], asks: [{ px: 1600, size: 1 }], bb: 1400, ba: 1600, mid: 1500 }, [{ px: 10000 }]);
 ok(two.p.basis === "mid" && Math.abs(two.p.usd - 1) < 1e-9, `a two-sided book prices NADO at its middle, not at an old swap ($${two.p.usd})`);
 ok(price({ bids: [], asks: [{ px: 1600, size: 1 }], bb: 0, ba: 1600, mid: 1600 }, [{ px: 10000 }]).p.basis === "trade", "a one-sided book has no middle: the last swap");
-ok(two.coinUsd("usdc") === 1 && two.coinUsd("ETH") === 1500 && two.coinUsd("tBTC") === 0, "a stablecoin is a dollar, ETH its reference price, a testnet coin unknown");
+ok(two.coinUsd("usdc") === 1 && two.coinUsd("ETH") === 1500 && two.coinUsd("NOPE") === 0, "a stablecoin is a dollar, ETH its reference price, an unknown coin has none");
 const xm = cut("function renderXMarket(", "\nfunction ");
 ok(/usdFmt\(xpx\(b\.mid\) \* coinUsd\(net\.coin\)\)/.test(xm), "the header's dollars are the header's own price");
 
@@ -40,18 +40,16 @@ ok(!/"—"/.test(cut("  setFigs([[LT(\"st24Vol\", \"24h volume\"), vol24", "noMa
 const el = { hidden: false, innerHTML: "", querySelectorAll: () => [], previousElementSibling: { hidden: false, classList: { contains: () => true } } };
 const trending = new Function("$", "esc", "rowMark", "sparkSvg", "spark24", "mtGo", cut("function renderTrending(", "function mtGo(") + "return renderTrending;")(
   () => el, String, () => "", () => "", () => [], () => {});
-const row = (o) => ({ name: "NADO / ETH", key: "eth", venue: "cross", env: "main", price: 1, vol: null, txns: null, h24: null, ...o });
-trending([row({}), row({ env: "test", vol: 9, txns: 2 })]);
+const row = (o) => ({ name: "NADO / ETH", key: "eth", venue: "cross", price: 1, vol: null, txns: null, h24: null, ...o });
+trending([row({}), row({ vol: 9, txns: 2, price: 0 })]);
 ok(el.hidden && el.previousElementSibling.hidden, "nothing traded: no Trending row and no heading");
 trending([row({}), row({ key: "sol", vol: 5, txns: 1 })]);
 ok(!el.hidden && /data-key="sol"/.test(el.innerHTML) && !/data-key="eth"/.test(el.innerHTML), "a market that traded is the one shown");
 ok(/\.trend\[hidden\],\.ex-h\[hidden\]\{display:none!important\}/.test(html), "...and a hidden row takes no space");
 
-// 4. the board: usable markets first, testnets outside the totals
+// 4. the board: usable markets first
 const rm = cut("function renderMarkets(", "\nfunction ");
-ok(/if \(later\(a\) !== later\(b\)\) return later\(a\) - later\(b\);/.test(rm) && /r\.env === "test" \|\| r\.blocked/.test(rm), "testnet and coming-soon rows stay last under every sort");
-const tk = cut("function renderTicker(", "\n}\n");
-ok(/real = rows\.filter\(\(r\) => r\.env !== "test"\)/.test(tk) && /liq = real\.reduce/.test(tk) && /vol = real\.reduce/.test(tk), "testnet orders are not added to liquidity or volume");
+ok(/if \(later\(a\) !== later\(b\)\) return later\(a\) - later\(b\);/.test(rm) && /const later = \(r\) => \(r\.blocked \? 1 : 0\)/.test(rm), "coming-soon rows stay last under every sort");
 
 // 5. where the bare address lands
 const land = (search, { live = false, book = true, mode = "swap" } = {}) => { const went = [];
