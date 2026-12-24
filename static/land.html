@@ -24,7 +24,9 @@
 <link rel="stylesheet" href="/static/theme.css">
 <style>
 /* overscroll-behavior: a sideways look-drag that began on a panel swiped the phone's browser BACK, out of the game
-     (found walking the live page as a phone, 2026-11-08) */
+     (found walking the live page as a phone, 2026-11-08). The rule below was lost once, on 2026-12-23, when the pages moved to one sheet:
+     theme.css does not carry it, because every other page must scroll. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #world{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 /* the game fills the screen, so the shared header floats over the world: no engraved band, no page rosette */
 header{position:fixed;inset:0 0 auto;z-index:5;margin:0;padding:max(8px,env(safe-area-inset-top)) 14px 8px;pointer-events:none}
