@@ -41,7 +41,8 @@ check("...and the Android app's jars, pinned by hash", "sha256sum -c -" in suite
 check("...and what the Linux tray app compiles against", "libgtk-3-dev" in suite)
 runner = open(os.path.join(ROOT, "scripts", "run_tests.sh")).read()
 check("a test in its throwaway HOME is told where the real Rust toolchain is",
-      'RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}' in runner and "NADO_TESTNET=1 $rust $flags" in runner)
+      'RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}' in runner
+      and any(l.lstrip().startswith("env -i ") and " $rust $flags " in l for l in runner.replace("\\\n", " ").splitlines()))
 box = [r[0] for r in rows if r[1].startswith("[box]")]
 check("only tests that judge the machine they run on are [box] (timing, the node's own install)",
       set(box) <= {"test_da_encode_matrix", "test_updatability"}, box)
