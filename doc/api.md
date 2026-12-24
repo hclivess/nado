@@ -132,7 +132,7 @@ a local trading MCP server (`static/nadodex-mcp.mjs`).
 ### Assets ([assets.md](assets.md))
 | Method | Path | Params | Returns |
 |---|---|---|---|
-| GET | `/exec/assets` | `?issuer=&holder=` | the asset registry with holder counts |
+| GET | `/exec/assets` | `?issuer=&holder=` | the asset registry with holder counts; a one-of-a-kind asset (supply 1) also names its `owner` |
 | GET | `/exec/asset` | `?id=[&holder=]` | one asset: metadata and holder table (or one balance) |
 | GET | `/exec/allowances` | `?owner=` / `?spender=` `[&asset=]` | delegated-spend approvals (amounts as strings) |
 

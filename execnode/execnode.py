@@ -3559,6 +3559,11 @@ async def h_assets(request):
             if not bal:
                 continue
             row["balance"] = str(bal)
+        # A ONE-OF-A-KIND ASSET NAMES ITS OWNER HERE (#150): Land asked /exec/asset once per plot title round the player,
+        # again at every refresh, only to learn this. A unique asset has one holder at most, so the row stays one address
+        # longer however many hold other assets; a table of holders is never put in this list.
+        if meta["supply"] == 1:
+            row["owner"] = next((h for h, v in st.abal.get(aid, {}).items() if v), None)
         out.append(row)
     return web.json_response({"assets": out, "cursor": st.cursor})
 

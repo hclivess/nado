@@ -1888,8 +1888,8 @@ async function refreshTitles() {
       const tt = Wd.titleOf(a.seed);
       if (!tt || tt.planet !== Wd.PLANET) continue;      // another planet's title, or another asset of the issuer
       const plot = tt.plot;
-      if (!titles.has(plot)) titles.set(plot, { aid: a.id, holder: null, asked: false });
-      else { const t = titles.get(plot); t.asked = false; t.checked = false; }   // a title can change hands, an invitation
+      if (!titles.has(plot)) titles.set(plot, { aid: a.id, holder: null, asked: false, owner: a.owner });
+      else { const t = titles.get(plot); t.asked = false; t.checked = false; t.owner = a.owner; }   // a title can change hands, an invitation
                                                           // come or go: ask again on the next look
     }
     // `mine` is swapped whole once the holder's answer is IN, never emptied before the await: cleared first, every
@@ -1920,9 +1920,14 @@ async function holderOf(plot) {
   const t = titles.get(plot);
   if (!t) return null;
   try {
-    const r = await getJSON("/exec/asset?id=" + t.aid);
-    const hs = r.holders || {};                        // /exec/asset: { asset, holders: { address: balance }, cursor }
-    const holder = Object.keys(hs).find((a) => Number(hs[a]) > 0) || null;
+    // THE TITLE LIST ALREADY NAMED THE OWNER (#150): one read per plot in view, again at every refresh, was ~98 requests on
+    // arrival in the town. INVARIANT: the plot is asked for by itself only when the list did not say (an exec node of an
+    // older build leaves `owner` out) — never "to be sure"
+    let holder = t.owner;
+    if (holder === undefined) {
+      const hs = (await getJSON("/exec/asset?id=" + t.aid)).holders || {};   // { asset, holders: { address: balance }, cursor }
+      holder = Object.keys(hs).find((a) => Number(hs[a]) > 0) || null;
+    }
     // A TITLE ON SALE is held by the market contract that escrows it: the HUD said "Owned by b0162eda…" and nothing about
     // buying it (the first wave, 2026-11-07). A holder that is a contract (32 hex, not an address) is asked for the
     // listing that holds this title: if there is one, the plot is for sale at its price.
