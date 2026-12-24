@@ -1445,6 +1445,7 @@ export class NadoDapp {
       if (e.origin !== svc.walletOrigin) return;
       const d = e.data; if (!d) return;
       if (d.nadoBgReady) { svc.ready = true; clearTimeout(svc.readyTimer); this._bgPump(); return; }
+      if (d.nadoExecSigning && svc.cur) { clearTimeout(svc.timer); svc.timer = setTimeout(svc.unknown, 120000); return; }   // it signs: from here never ask again (see _bgPump)
       if (d.nadoExecSign != null && svc.cur) { const cb = svc.cur; svc.cur = null; clearTimeout(svc.timer); cb(d); }
     };
     window.addEventListener("message", svc.onMsg);
@@ -1509,8 +1510,20 @@ export class NadoDapp {
       this._bgPump();                                             // serve the next queued request
       this._bgSyncBusy();
     };
+    // ONE REQUEST IS SIGNED ONCE. The wallet says when it starts to sign (interface.js signing()). INVARIANT: a request is
+    // handed to the redirect only while it cannot have been signed: before that word, and with the frame removed first so
+    // it can no longer start. After it, silence means "sent, answer unknown": the pending state waits for the chain, and
+    // nothing is asked a second time (it used to be: one slow relay answer paid a bet twice).
+    svc.unknown = () => {
+      if (!svc.cur) return; svc.cur = null; svc.dead = true;
+      try { svc.frame.remove(); } catch (e) {}
+      if (job.onNeedUI) job.onNeedUI("sent");
+      else notify(_t("sentUnknown", "Sent, but the relay has not answered yet. This page updates once it lands."), 8000);
+      this._bgFlushToRedirect();
+    };
     svc.timer = setTimeout(() => {                                // the loaded wallet went silent → treat service as dead, redirect
       if (!svc.cur) return; svc.cur = null; svc.dead = true;
+      try { svc.frame.remove(); } catch (e) {}
       if (job.onNeedUI) job.onNeedUI("timeout"); else this._goRedirect(job.obj, job.pend);
       this._bgFlushToRedirect();
     }, 9000);
@@ -2041,7 +2054,7 @@ export class NadoDapp {
       this._cashGate[n] = { until: now + 120000 };
       if (this._bgOff) { this._cashGate[n].until = now + 600000; finish(); break; }   // known: no silent signing here
       this._goBackground({ bridge_claim: { nonce: n }, label }, null, false,
-        () => { this._cashGate[n] = { until: now + 600000 }; finish(); },
+        (why) => { this._cashGate[n] = { until: now + 600000 }; if (why !== "sent") finish(); },
         (ok) => { if (!ok) this._cashGate[n] = { until: now + 30000 }; });   // refused (e.g. relay blip): retry soon
       break;                                                    // one claim per pass — the queue stays shallow
     }

@@ -256,6 +256,7 @@ def apply_stale_checkout(now=None):
 
     Returns a dict describing what happened; the caller logs it. Never raises — this is called from the
     health loop, and observability must not be able to take the node down."""
+    held = False
     try:
         run, repo = running_head(), repo_head()
         if not (run and repo) or run == repo:
@@ -291,6 +292,12 @@ def apply_stale_checkout(now=None):
         if t - seen[1] < _STALE_MIN_AGE:
             return {"status": "observing", "running": run, "repo": repo,
                     "for_s": round(t - seen[1], 1)}
+        # AN UPDATE IN PROGRESS OWNS THE RESTART: check_and_update moves HEAD first and compiles the crates after, so a slow
+        # build looks exactly like a stale checkout from here. Restarting then killed the build half way. It restarts
+        # itself when it is done; if it does not, the next pass finds the lock free.
+        if not _lock.acquire(blocking=False):
+            return {"status": "observing", "reason": "an update is in progress", "running": run, "repo": repo}
+        held = True
         # _schedule_restart, not _restart_services — the latter has never existed, so this raised
         # NameError and the outer handler reported {"status": "error"} instead of restarting. The
         # self-heal was dead in a way that HID itself: _stale_acted[0] is set on the line above, so
@@ -319,6 +326,9 @@ def apply_stale_checkout(now=None):
                 **({"native": native} if native else {})}
     except Exception as e:
         return {"status": "error", "reason": f"{type(e).__name__}: {e}"}
+    finally:
+        if held:
+            _lock.release()
 
 
 class GitError(RuntimeError):

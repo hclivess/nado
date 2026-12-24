@@ -180,7 +180,8 @@
 "sdk.more": "المزيد",
 "sdk.notSignedIn": "لم يتم تسجيل الدخول",
 "sdk.fairFree": "لعب مجاني من أجل النقاط",
-"sdk.fairOnePick": "توقع نهائي واحد لكل لاعب قبل البداية"
+"sdk.fairOnePick": "توقع نهائي واحد لكل لاعب قبل البداية",
+"sdk.sentUnknown": "تم الإرسال، لكن المرحّل لم يُجب بعد. تتحدّث هذه الصفحة عند إدراجه في كتلة."
 },
 "cs": {
 "sdk.apiHdr": "API · MCP",
@@ -363,7 +364,8 @@
 "sdk.more": "Více",
 "sdk.notSignedIn": "nepřihlášeno",
 "sdk.fairFree": "Hraje se zdarma, o body",
-"sdk.fairOnePick": "Každý má jeden konečný tip před začátkem"
+"sdk.fairOnePick": "Každý má jeden konečný tip před začátkem",
+"sdk.sentUnknown": "Odesláno, relay ale zatím neodpověděl. Stránka se aktualizuje, jakmile akce dorazí do bloku."
 },
 "de": {
 "sdk.apiHdr": "API · MCP",
@@ -546,7 +548,8 @@
 "sdk.more": "Mehr",
 "sdk.notSignedIn": "nicht angemeldet",
 "sdk.fairFree": "Kostenlos, gespielt wird um Punkte",
-"sdk.fairOnePick": "Je ein endgültiger Tipp vor Beginn"
+"sdk.fairOnePick": "Je ein endgültiger Tipp vor Beginn",
+"sdk.sentUnknown": "Gesendet, aber das Relay hat noch nicht geantwortet. Diese Seite aktualisiert sich, sobald es im Block ist."
 },
 "en": {
 "sdk.apiHdr": "API · MCP",
@@ -729,7 +732,8 @@
 "sdk.more": "More",
 "sdk.notSignedIn": "not signed in",
 "sdk.fairFree": "Free to play, for points",
-"sdk.fairOnePick": "One final pick each, before the start"
+"sdk.fairOnePick": "One final pick each, before the start",
+"sdk.sentUnknown": "Sent, but the relay has not answered yet. This page updates once it lands."
 },
 "es": {
 "sdk.apiHdr": "API · MCP",
@@ -912,7 +916,8 @@
 "sdk.more": "Más",
 "sdk.notSignedIn": "sin sesión iniciada",
 "sdk.fairFree": "Gratis, se juega por puntos",
-"sdk.fairOnePick": "Un pronóstico definitivo cada uno, antes del inicio"
+"sdk.fairOnePick": "Un pronóstico definitivo cada uno, antes del inicio",
+"sdk.sentUnknown": "Enviado, pero el relay aún no ha respondido. Esta página se actualizará cuando entre en un bloque."
 },
 "fr": {
 "sdk.apiHdr": "API · MCP",
@@ -1095,7 +1100,8 @@
 "sdk.more": "Plus",
 "sdk.notSignedIn": "non connecté",
 "sdk.fairFree": "Gratuit, on joue pour des points",
-"sdk.fairOnePick": "Un pronostic définitif chacun, avant le début"
+"sdk.fairOnePick": "Un pronostic définitif chacun, avant le début",
+"sdk.sentUnknown": "Envoyé, mais le relais n'a pas encore répondu. Cette page se met à jour dès l'entrée dans un bloc."
 },
 "hi": {
 "sdk.apiHdr": "API · MCP",
@@ -1278,7 +1284,8 @@
 "sdk.more": "और",
 "sdk.notSignedIn": "साइन इन नहीं",
 "sdk.fairFree": "मुफ़्त खेल, अंकों के लिए",
-"sdk.fairOnePick": "शुरू से पहले हर किसी का एक अंतिम अनुमान"
+"sdk.fairOnePick": "शुरू से पहले हर किसी का एक अंतिम अनुमान",
+"sdk.sentUnknown": "भेज दिया गया, पर रिले ने अभी जवाब नहीं दिया। ब्लॉक में आते ही यह पेज अपडेट हो जाएगा।"
 },
 "id": {
 "sdk.apiHdr": "API · MCP",
@@ -1461,7 +1468,8 @@
 "sdk.more": "Lainnya",
 "sdk.notSignedIn": "belum masuk",
 "sdk.fairFree": "Gratis, bermain untuk poin",
-"sdk.fairOnePick": "Satu tebakan final per orang, sebelum mulai"
+"sdk.fairOnePick": "Satu tebakan final per orang, sebelum mulai",
+"sdk.sentUnknown": "Terkirim, tetapi relay belum menjawab. Halaman ini diperbarui begitu masuk ke blok."
 },
 "it": {
 "sdk.apiHdr": "API · MCP",
@@ -1644,7 +1652,8 @@
 "sdk.more": "Altro",
 "sdk.notSignedIn": "non connesso",
 "sdk.fairFree": "Gratis, si gioca per i punti",
-"sdk.fairOnePick": "Un pronostico definitivo a testa, prima dell’inizio"
+"sdk.fairOnePick": "Un pronostico definitivo a testa, prima dell’inizio",
+"sdk.sentUnknown": "Inviato, ma il relay non ha ancora risposto. Questa pagina si aggiorna quando entra in un blocco."
 },
 "ja": {
 "sdk.apiHdr": "API · MCP",
@@ -1827,7 +1836,8 @@
 "sdk.more": "詳しく",
 "sdk.notSignedIn": "未サインイン",
 "sdk.fairFree": "無料、ポイントで競う",
-"sdk.fairOnePick": "予想は1人1回、開始前に確定"
+"sdk.fairOnePick": "予想は1人1回、開始前に確定",
+"sdk.sentUnknown": "送信しましたが、リレーからまだ応答がありません。ブロックに入るとこのページが更新されます。"
 },
 "ko": {
 "sdk.apiHdr": "API · MCP",
@@ -2010,7 +2020,8 @@
 "sdk.more": "더 보기",
 "sdk.notSignedIn": "로그인하지 않음",
 "sdk.fairFree": "무료, 점수로 겨루기",
-"sdk.fairOnePick": "시작 전에 한 번, 바꿀 수 없음"
+"sdk.fairOnePick": "시작 전에 한 번, 바꿀 수 없음",
+"sdk.sentUnknown": "보냈지만 릴레이가 아직 응답하지 않았습니다. 블록에 포함되면 이 페이지가 업데이트됩니다."
 },
 "pl": {
 "sdk.apiHdr": "API · MCP",
@@ -2193,7 +2204,8 @@
 "sdk.more": "Więcej",
 "sdk.notSignedIn": "niezalogowany",
 "sdk.fairFree": "Gra darmowa, na punkty",
-"sdk.fairOnePick": "Jeden ostateczny typ na osobę, przed rozpoczęciem"
+"sdk.fairOnePick": "Jeden ostateczny typ na osobę, przed rozpoczęciem",
+"sdk.sentUnknown": "Wysłano, ale przekaźnik jeszcze nie odpowiedział. Strona odświeży się, gdy trafi to do bloku."
 },
 "pt": {
 "sdk.apiHdr": "API · MCP",
@@ -2376,7 +2388,8 @@
 "sdk.more": "Mais",
 "sdk.notSignedIn": "não conectado",
 "sdk.fairFree": "Grátis, joga-se por pontos",
-"sdk.fairOnePick": "Um palpite definitivo cada um, antes do início"
+"sdk.fairOnePick": "Um palpite definitivo cada um, antes do início",
+"sdk.sentUnknown": "Enviado, mas o relay ainda não respondeu. Esta página atualiza-se quando entrar num bloco."
 },
 "ru": {
 "sdk.apiHdr": "API · MCP",
@@ -2559,7 +2572,8 @@
 "sdk.more": "Ещё",
 "sdk.notSignedIn": "вход не выполнен",
 "sdk.fairFree": "Бесплатно, игра на очки",
-"sdk.fairOnePick": "По одному окончательному прогнозу до начала"
+"sdk.fairOnePick": "По одному окончательному прогнозу до начала",
+"sdk.sentUnknown": "Отправлено, но релей ещё не ответил. Страница обновится, когда действие попадёт в блок."
 },
 "tr": {
 "sdk.apiHdr": "API · MCP",
@@ -2742,7 +2756,8 @@
 "sdk.more": "Daha fazla",
 "sdk.notSignedIn": "giriş yapılmadı",
 "sdk.fairFree": "Ücretsiz, puan için oynanır",
-"sdk.fairOnePick": "Başlamadan önce kişi başı tek kesin tahmin"
+"sdk.fairOnePick": "Başlamadan önce kişi başı tek kesin tahmin",
+"sdk.sentUnknown": "Gönderildi, ancak röle henüz yanıt vermedi. Bir bloğa girdiğinde bu sayfa güncellenir."
 },
 "vi": {
 "sdk.apiHdr": "API · MCP",
@@ -2925,7 +2940,8 @@
 "sdk.more": "Thêm",
 "sdk.notSignedIn": "chưa đăng nhập",
 "sdk.fairFree": "Miễn phí, chơi lấy điểm",
-"sdk.fairOnePick": "Mỗi người một dự đoán cuối cùng trước giờ bắt đầu"
+"sdk.fairOnePick": "Mỗi người một dự đoán cuối cùng trước giờ bắt đầu",
+"sdk.sentUnknown": "Đã gửi, nhưng relay chưa trả lời. Trang này sẽ cập nhật khi nó vào một khối."
 },
 "zh": {
 "sdk.apiHdr": "API · MCP",
@@ -3108,6 +3124,7 @@
 "sdk.more": "更多",
 "sdk.notSignedIn": "未登录",
 "sdk.fairFree": "免费游玩，只计积分",
-"sdk.fairOnePick": "每人一次，开赛前确定"
+"sdk.fairOnePick": "每人一次，开赛前确定",
+"sdk.sentUnknown": "已发送，但中继尚未回应。写入区块后本页会自动更新。"
 }
 }

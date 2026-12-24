@@ -34,5 +34,21 @@ check("a second Allow is an answer, not an error", r.ok && !r.seen.logs.includes
 check("... and waits as long as the waiting one may take", r.state.regSubmitted?.targetBlock === 1090, r.state);
 r = await allow({ fresh: true, answer: "register: this phone's bootloader is unlocked" });
 check("another refusal is still an error, reported", !r.ok && r.seen.logs.includes("err") && r.seen.reports.length === 1 && r.state.regSubmitted === null, r.seen);
+// a PRESENT identity's waiting registration may be the wallet's own renewal: never answered as "the app renews you now"
+let said = "";
+try { r = await allow({ fresh: false, answer: PENDING }); } catch (e) { said = e.message; }
+check("a present identity is asked to tap Allow again, not told it moved to the app", /still on its way/.test(said), { said, ok: r.ok });
+
+// 4. A REGISTRATION ON ITS WAY STAYS WITH THE ACCOUNT THAT SENT IT
+{
+  const state = {};
+  const W = new Function("state", "let _renewSubmitted = null;" + line("let _regFlightsOf") + fn("function regFlightsFollowAccount(")
+    + "return { go: regFlightsFollowAccount, set: () => { state.regSubmitted = state.pendingRegisterTx = _renewSubmitted = { targetBlock: 9 }; state.pendingDrops = [1]; }, left: () => [state.regSubmitted, state.pendingRegisterTx, state.pendingDrops, _renewSubmitted] };")(state);
+  W.go("A"); W.set(); W.go("A");
+  check("the same account, locked and unlocked, keeps its own", W.left().every(Boolean), W.left());
+  W.go("B");
+  check("another account starts with none of them", W.left().every((x) => x === null), W.left());
+  check("every way into a wallet goes through it", fn("function showWalletUI(").includes("regFlightsFollowAccount(state.wallet.address)"), 0);
+}
 console.log(fails ? `${fails} failed` : "ALL PASS");
 process.exit(fails ? 1 : 0);

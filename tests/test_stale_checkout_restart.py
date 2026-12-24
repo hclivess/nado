@@ -97,6 +97,18 @@ def t_stale_restarts_after_the_settle_period():
     assert restarts, "a persistently stale checkout must restart"
 
 
+def t_an_update_still_building_is_left_to_finish():
+    """HEAD moves before the crates are compiled: a restart in between kills the build half way."""
+    setup("aaaaaaaaaaaa", "bbbbbbbbbbbb")
+    SU.apply_stale_checkout(now=0)
+    with SU._lock:
+        r = SU.apply_stale_checkout(now=SU._STALE_MIN_AGE + 1)
+    assert r["status"] == "observing" and not restarts and not built, r
+    r = SU.apply_stale_checkout(now=SU._STALE_MIN_AGE + 2)
+    assert r["status"] == "restarting" and restarts, r
+    assert not SU._lock.locked(), "the lock is given back"
+
+
 def t_it_restarts_the_exec_node():
     """The whole point of the request: nado-exec must be in the restarted set."""
     setup("aaaaaaaaaaaa", "bbbbbbbbbbbb")

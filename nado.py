@@ -868,7 +868,11 @@ async def submit_transaction(request):
             return _RL()
         _large_inflight += 1
         try:
-            body = await request.read()
+            # A SLOT IS HELD FOR A BOUNDED TIME: without this, two uploads that trickle keep every other large submit out
+            try:
+                body = await asyncio.wait_for(request.read(), _LARGE_SUBMIT_READ_S)
+            except asyncio.TimeoutError:
+                return _resp({"result": False, "message": "upload took too long"}, status=408)
             out, code = await asyncio.to_thread(_work_submit, body, ip)
         finally:
             _large_inflight -= 1
@@ -879,6 +883,7 @@ async def submit_transaction(request):
 
 
 _LARGE_SUBMIT_MAX = 2
+_LARGE_SUBMIT_READ_S = 90          # seconds one large body may take to arrive (a 5 MB proof needs 60 kB/s)
 _large_inflight = 0
 
 
@@ -1485,7 +1490,8 @@ async def tpm_proof_drop(request):
         try:
             from ops import node_attest as _na
             _mb = int(body.get("max_block") or 0)
-            _mirror = _na.drop(addr, _mb, dev, int(memserver.latest_block["block_number"]))
+            # in a thread: the arrival check verifies the chip's statement, and the event loop serves everyone else meanwhile
+            _mirror = await asyncio.to_thread(_na.drop, addr, _mb, dev, int(memserver.latest_block["block_number"]))
             # A REFUSED MIRROR IS NOT A SUCCESSFUL DROP. drop() REPORTS failure, it does not raise, so the
             # except below never saw it and this endpoint answered {"ok": true} while the wallet-facing
             # store stayed empty — the same silent-success that hid the KeyError, one layer up. Two test

@@ -260,6 +260,36 @@ st.cursor += 1
 call(E, "settle", [P2])
 check("…and graduates after a few NADO of buys", cell(D.KIND, P2) == D.GRADUATED and 0 < cell(D.RN, P2) < 1000, (cell(D.KIND, P2), cell(D.RN, P2)))
 
+# ---- A BATCH ALWAYS CLEARS (code review 2026-12-24). Every later call of a curve clears its open batch first, so a batch
+# that could not clear locked everyone's orders for good. Two ways in: more coins sold back than the curve ever sold (a coin
+# with supply outside its curve), and one buy so large that the graduated pool's coin side rounds to nothing.
+st.apply_blob({"op": "asset_create", "seed": 9, "name": "Loose", "sym": "LOOS", "dec": 8, "supply": 10_000_000 * U, "mintable": False}, CREATOR, "tx")
+AID3, P3 = int(asset_id(CREATOR, 9)), 778
+call(CREATOR, "prelaunch", [P3], value=D.CREATE_FEE * U)
+call(CREATOR, "launch", [P3, 10_000, D.VN_MIN], value=10_000 * U, asset=AID3)
+st.cursor += 20
+call(A, "buy", [P3, 60_000, 200], value=200 * U)
+st.cursor += 1
+call(E, "settle", [P3])
+sold = 10_000 - cell(D.CT, P3)
+before = st.asset_balance(AID3, CREATOR)
+check("a sell of more coins than the curve sold is refused, and the seller keeps them",
+      not ok(call(CREATOR, "sell", [P3, 60_001, 5_000_000], value=5_000_000 * U, asset=AID3))
+      and not ok(call(CREATOR, "sell", [P3, 60_002, sold + 200], value=(sold + 200) * U, asset=AID3))
+      and st.asset_balance(AID3, CREATOR) == before)
+check("... while selling back all it sold is taken", ok(call(CREATOR, "sell", [P3, 60_003, sold], value=sold * U, asset=AID3)))
+st.cursor += 1
+check("... and that batch clears, never paying past the NADO raised", ok(call(E, "settle", [P3])) and 0 <= cell(D.CN, P3) < 200, cell(D.CN, P3))
+st.apply_blob({"op": "asset_create", "seed": 10, "name": "Dust", "sym": "DUST", "dec": 8, "supply": 1_000 * U, "mintable": False}, CREATOR, "tx")
+AID4, P4 = int(asset_id(CREATOR, 10)), 779
+call(CREATOR, "prelaunch", [P4], value=D.CREATE_FEE * U)
+call(CREATOR, "launch", [P4, 1_000, D.VN_MIN], value=1_000 * U, asset=AID4)
+st.cursor += 20
+call(A, "buy", [P4, 60_100, 1_000_000], value=1_000_000 * U)
+st.cursor += 1
+check("a buy that takes nearly every coin still clears and graduates", ok(call(E, "settle", [P4])) and cell(D.KIND, P4) == D.GRADUATED
+      and cell(D.RT, P4) >= 1 and ok(call(A, "claim", [60_100, AID4])), (cell(D.KIND, P4), cell(D.RT, P4)))
+
 if _fails:
     print(f"{len(_fails)} FAILURES"); sys.exit(1)
 print("ALL PASS")

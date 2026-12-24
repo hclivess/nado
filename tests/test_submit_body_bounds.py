@@ -29,6 +29,8 @@ i_cap, i_read = code.find("_large_inflight >= _LARGE_SUBMIT_MAX"), code.find("aw
 check("the node-wide in-flight cap is checked before a large body is read", 0 < i_cap < i_read, (i_cap, i_read))
 check("...and released in a finally, so an error cannot leak a slot",
       re.search(r"_large_inflight \+= 1\s*\n\s*try:[\s\S]*?finally:\s*\n\s*_large_inflight -= 1", code) is not None)
+check("...and held only for a bounded time, so slow uploads cannot keep every slot",
+      "asyncio.wait_for(request.read(), _LARGE_SUBMIT_READ_S)" in code and re.search(r"^_LARGE_SUBMIT_READ_S = \d+", SRC, re.M) is not None)
 m = re.search(r"^_LARGE_SUBMIT_MAX = (\d+)", SRC, re.M)
 check("the cap is a small fixed number", bool(m) and 1 <= int(m.group(1)) <= 8, m and m.group(1))
 i_rl = code.find("_rate_limited(request, 6)")

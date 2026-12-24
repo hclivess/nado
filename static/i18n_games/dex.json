@@ -745,7 +745,8 @@
   "dex.pRecordLock": "Record your lock",
   "dex.lkFound": "You already locked the NADO for this swap. It is being recorded on the order.",
   "dex.lkCheck": "Couldn't check for an earlier lock just now. Try again in a moment.",
-  "dex.rtLock": "NADO locked — confirming…"
+  "dex.rtLock": "NADO locked — confirming…",
+  "dex.tokUnread": "Couldn't read this token's details just now. Try again in a moment."
  },
  "cs": {
   "dex.followX": "Sledovat @nadochain na X",
@@ -1493,7 +1494,8 @@
   "dex.pRecordLock": "Zapsat tvůj zámek",
   "dex.lkFound": "NADO pro tuto výměnu už máš zamčené. Právě se zapisuje k objednávce.",
   "dex.lkCheck": "Teď se nepodařilo ověřit dřívější zámek. Zkus to za chvíli znovu.",
-  "dex.rtLock": "NADO zamčeno — potvrzuje se…"
+  "dex.rtLock": "NADO zamčeno — potvrzuje se…",
+  "dex.tokUnread": "Údaje o tokenu se teď nepodařilo načíst. Zkuste to za chvíli znovu."
  },
  "es": {
   "dex.followX": "Sigue a @nadochain en X",
@@ -2241,7 +2243,8 @@
   "dex.pRecordLock": "Registrar tu bloqueo",
   "dex.lkFound": "Ya bloqueaste los NADO de este intercambio. Se están registrando en la orden.",
   "dex.lkCheck": "Ahora no se pudo comprobar si hay un bloqueo anterior. Inténtalo en un momento.",
-  "dex.rtLock": "NADO bloqueado: confirmando…"
+  "dex.rtLock": "NADO bloqueado: confirmando…",
+  "dex.tokUnread": "No se pudieron leer los datos de este token ahora mismo. Inténtalo de nuevo en un momento."
  },
  "pt": {
   "dex.followX": "Seguir @nadochain no X",
@@ -2989,7 +2992,8 @@
   "dex.pRecordLock": "Registar o seu bloqueio",
   "dex.lkFound": "Já bloqueou os NADO desta troca. Estão a ser registados na ordem.",
   "dex.lkCheck": "Não foi possível verificar agora se há um bloqueio anterior. Tente dentro de momentos.",
-  "dex.rtLock": "NADO bloqueado — a confirmar…"
+  "dex.rtLock": "NADO bloqueado — a confirmar…",
+  "dex.tokUnread": "Não foi possível ler os dados deste token agora. Tente novamente em instantes."
  },
  "fr": {
   "dex.followX": "Suivre @nadochain sur X",
@@ -3737,7 +3741,8 @@
   "dex.pRecordLock": "Enregistrer votre verrou",
   "dex.lkFound": "Vous avez déjà verrouillé les NADO de cet échange. L'enregistrement sur l'ordre est en cours.",
   "dex.lkCheck": "Impossible de vérifier un verrou antérieur pour l'instant. Réessayez dans un moment.",
-  "dex.rtLock": "NADO verrouillés — confirmation…"
+  "dex.rtLock": "NADO verrouillés — confirmation…",
+  "dex.tokUnread": "Impossible de lire les détails de ce jeton pour l'instant. Réessayez dans un moment."
  },
  "de": {
   "dex.followX": "@nadochain auf X folgen",
@@ -4485,7 +4490,8 @@
   "dex.pRecordLock": "Deine Sperre eintragen",
   "dex.lkFound": "Du hast die NADO für diesen Tausch schon gesperrt. Sie werden gerade in der Order eingetragen.",
   "dex.lkCheck": "Eine frühere Sperre ließ sich gerade nicht prüfen. Versuch es gleich noch einmal.",
-  "dex.rtLock": "NADO gesperrt — wird bestätigt…"
+  "dex.rtLock": "NADO gesperrt — wird bestätigt…",
+  "dex.tokUnread": "Die Daten dieses Tokens konnten gerade nicht gelesen werden. Versuche es gleich noch einmal."
  },
  "it": {
   "dex.followX": "Segui @nadochain su X",
@@ -5233,7 +5239,8 @@
   "dex.pRecordLock": "Registra il tuo blocco",
   "dex.lkFound": "Hai già bloccato i NADO per questo scambio. Li stiamo registrando sull'ordine.",
   "dex.lkCheck": "Ora non è stato possibile verificare un blocco precedente. Riprova tra poco.",
-  "dex.rtLock": "NADO bloccati — conferma in corso…"
+  "dex.rtLock": "NADO bloccati — conferma in corso…",
+  "dex.tokUnread": "Impossibile leggere i dati di questo token in questo momento. Riprova tra poco."
  },
  "ru": {
   "dex.followX": "Подписаться на @nadochain в X",
@@ -5981,7 +5988,8 @@
   "dex.pRecordLock": "Записать вашу блокировку",
   "dex.lkFound": "Вы уже заблокировали NADO для этого обмена. Блокировка записывается в ордер.",
   "dex.lkCheck": "Сейчас не удалось проверить более раннюю блокировку. Повторите через минуту.",
-  "dex.rtLock": "NADO заблокированы — подтверждается…"
+  "dex.rtLock": "NADO заблокированы — подтверждается…",
+  "dex.tokUnread": "Сейчас не удалось прочитать данные этого токена. Попробуйте ещё раз через минуту."
  },
  "zh": {
   "dex.followX": "在 X 上关注 @nadochain",
@@ -6729,7 +6737,8 @@
   "dex.pRecordLock": "登记你的锁定",
   "dex.lkFound": "你已为这笔兑换锁定了 NADO，正在登记到订单上。",
   "dex.lkCheck": "暂时无法检查是否已有锁定，请稍后再试。",
-  "dex.rtLock": "NADO 已锁定，正在确认…"
+  "dex.rtLock": "NADO 已锁定，正在确认…",
+  "dex.tokUnread": "暂时无法读取该代币的信息，请稍后再试。"
  },
  "ja": {
   "dex.followX": "X で @nadochain をフォロー",
@@ -7477,7 +7486,8 @@
   "dex.pRecordLock": "ロックを記録する",
   "dex.lkFound": "このスワップの NADO はすでにロック済みです。注文に記録しています。",
   "dex.lkCheck": "以前のロックを確認できませんでした。少し待ってからお試しください。",
-  "dex.rtLock": "NADO をロックしました — 確認中…"
+  "dex.rtLock": "NADO をロックしました — 確認中…",
+  "dex.tokUnread": "このトークンの情報を読み取れませんでした。少し待ってからもう一度お試しください。"
  },
  "ko": {
   "dex.followX": "X에서 @nadochain 팔로우",
@@ -8225,7 +8235,8 @@
   "dex.pRecordLock": "잠금 기록하기",
   "dex.lkFound": "이 스왑의 NADO는 이미 잠겨 있습니다. 주문에 기록하는 중입니다.",
   "dex.lkCheck": "지금은 이전 잠금을 확인할 수 없습니다. 잠시 후 다시 시도하세요.",
-  "dex.rtLock": "NADO 잠금 완료 — 확인 중…"
+  "dex.rtLock": "NADO 잠금 완료 — 확인 중…",
+  "dex.tokUnread": "지금은 이 토큰의 정보를 읽을 수 없습니다. 잠시 후 다시 시도하세요."
  },
  "ar": {
   "dex.followX": "تابع @nadochain على X",
@@ -8973,7 +8984,8 @@
   "dex.pRecordLock": "تسجيل قفلك",
   "dex.lkFound": "لقد قفلت NADO لهذه المبادلة بالفعل، ويجري تسجيلها على الطلب.",
   "dex.lkCheck": "تعذّر الآن التحقق من وجود قفل سابق. حاول بعد لحظات.",
-  "dex.rtLock": "تم قفل NADO — جارٍ التأكيد…"
+  "dex.rtLock": "تم قفل NADO — جارٍ التأكيد…",
+  "dex.tokUnread": "تعذّرت قراءة بيانات هذا الرمز الآن. حاول مرة أخرى بعد قليل."
  },
  "hi": {
   "dex.followX": "X पर @nadochain को फ़ॉलो करें",
@@ -9721,7 +9733,8 @@
   "dex.pRecordLock": "अपना लॉक दर्ज करें",
   "dex.lkFound": "आप इस स्वैप के लिए NADO पहले ही लॉक कर चुके हैं। इसे ऑर्डर पर दर्ज किया जा रहा है।",
   "dex.lkCheck": "अभी पहले के लॉक की जाँच नहीं हो सकी। थोड़ी देर में फिर कोशिश करें।",
-  "dex.rtLock": "NADO लॉक हुआ — पुष्टि हो रही है…"
+  "dex.rtLock": "NADO लॉक हुआ — पुष्टि हो रही है…",
+  "dex.tokUnread": "अभी इस टोकन का विवरण नहीं पढ़ा जा सका। थोड़ी देर में फिर कोशिश करें।"
  },
  "tr": {
   "dex.followX": "X'te @nadochain'i takip et",
@@ -10469,7 +10482,8 @@
   "dex.pRecordLock": "Kilidini kaydet",
   "dex.lkFound": "Bu takas için NADO'yu zaten kilitledin. Emre kaydediliyor.",
   "dex.lkCheck": "Önceki bir kilit şu anda denetlenemedi. Birazdan yeniden dene.",
-  "dex.rtLock": "NADO kilitlendi — onaylanıyor…"
+  "dex.rtLock": "NADO kilitlendi — onaylanıyor…",
+  "dex.tokUnread": "Bu token'ın bilgileri şu anda okunamadı. Birazdan tekrar deneyin."
  },
  "id": {
   "dex.followX": "Ikuti @nadochain di X",
@@ -11217,7 +11231,8 @@
   "dex.pRecordLock": "Catat kunci Anda",
   "dex.lkFound": "Anda sudah mengunci NADO untuk swap ini. Sedang dicatat pada order.",
   "dex.lkCheck": "Belum bisa memeriksa kunci sebelumnya. Coba lagi sebentar lagi.",
-  "dex.rtLock": "NADO terkunci — mengonfirmasi…"
+  "dex.rtLock": "NADO terkunci — mengonfirmasi…",
+  "dex.tokUnread": "Detail token ini belum bisa dibaca saat ini. Coba lagi sebentar lagi."
  },
  "vi": {
   "dex.followX": "Theo dõi @nadochain trên X",
@@ -11965,7 +11980,8 @@
   "dex.pRecordLock": "Ghi lại khóa của bạn",
   "dex.lkFound": "Bạn đã khóa NADO cho giao dịch hoán đổi này. Khóa đang được ghi vào lệnh.",
   "dex.lkCheck": "Hiện chưa kiểm tra được khóa trước đó. Hãy thử lại sau giây lát.",
-  "dex.rtLock": "Đã khóa NADO — đang xác nhận…"
+  "dex.rtLock": "Đã khóa NADO — đang xác nhận…",
+  "dex.tokUnread": "Hiện chưa đọc được thông tin của token này. Hãy thử lại sau giây lát."
  },
  "pl": {
   "dex.followX": "Obserwuj @nadochain na X",
@@ -12713,6 +12729,7 @@
   "dex.pRecordLock": "Zapisz swoją blokadę",
   "dex.lkFound": "NADO dla tej wymiany są już zablokowane. Trwa zapisywanie ich w zleceniu.",
   "dex.lkCheck": "Nie udało się teraz sprawdzić wcześniejszej blokady. Spróbuj za chwilę.",
-  "dex.rtLock": "NADO zablokowane — potwierdzanie…"
+  "dex.rtLock": "NADO zablokowane — potwierdzanie…",
+  "dex.tokUnread": "Nie udało się teraz odczytać danych tego tokena. Spróbuj ponownie za chwilę."
  }
 }

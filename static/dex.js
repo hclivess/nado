@@ -1357,6 +1357,7 @@ async function ethLeg(od, mode) {
     if ((mode === "fund" || mode === "refund") && senderAddr && addr.toLowerCase() !== senderAddr.toLowerCase())
       return alertBar(LT("ethWrongAcct", "This swap's Ethereum side belongs to {a}… — switch your wallet to that account.", { a: senderAddr.slice(0, 10) }));
     const meta0 = token ? await ethTokenMeta(token) : { decimals: 18 };
+    if (meta0.unread) return alertBar(LT("tokUnread", "Couldn't read this token's details just now. Try again in a moment."));   // never size a lock from a guess
     const amtWei = toUnitsDec(od.wamt, meta0.decimals);   // the AGREED amount is part of the lock key
     const key = token ? htlcErc20Abi.lockKey(token, od.hsha, claimAddr, senderAddr, dl, amtWei)
                       : htlcAbi.lockKey(od.hsha, claimAddr, senderAddr, dl, amtWei);
@@ -1418,6 +1419,7 @@ async function ethLegPage(od, mode) {
     const senderAddr = sells ? ethAddrOf(od.tadr) : ethAddrOf(od.wadr), claimAddr = sells ? ethAddrOf(od.wadr) : ethAddrOf(od.tadr);
     if (!senderAddr || !claimAddr) return alertBar(LT("flNoAddrs", "addresses not both published yet"));
     const dl = ethDeadline(od), meta = token ? await ethTokenMeta(token, net.rpc) : { decimals: 18, symbol: "ETH" };
+    if (meta.unread) return alertBar(LT("tokUnread", "Couldn't read this token's details just now. Try again in a moment."));   // never size a lock from a guess
     const amount = toUnitsDec(od.wamt, meta.decimals);
     if (amount <= 0n) return alertBar(LT("ethBadAmt", "That order's token amount is not a number."));
     let secret;
@@ -1495,7 +1497,7 @@ async function ethTokenMeta(token, rpcUrl) {
   if (erc20Names[k]) return erc20Names[k];
   if (!ethProv()) {
     if (!rpcUrl) return { symbol: "TOKEN", decimals: 18 };   // not cached: a later call with the RPC reads the truth
-    try { erc20Names[k] = await erc20Meta(rpcUrl, token); render(); return erc20Names[k]; } catch (e) { return { symbol: "TOKEN", decimals: 18 }; }
+    try { erc20Names[k] = await erc20Meta(rpcUrl, token); render(); return erc20Names[k]; } catch (e) { return { symbol: "TOKEN", decimals: 18, unread: true }; }
   }
   try {
     const dec = await ethReq("eth_call", [{ to: token, data: erc20Abi.decimals() }, "latest"]);
@@ -1505,8 +1507,10 @@ async function ethTokenMeta(token, rpcUrl) {
     if (b.length === 64) sym = (decodeURIComponent(b.replace(/(..)/g, "%$1")) || "").replace(/\u0000+$/, "").trim() || "TOKEN";
     else if (b.length > 128) { const len = Number(BigInt("0x" + b.slice(64, 128)));
       sym = decodeURIComponent(b.slice(128, 128 + len * 2).replace(/(..)/g, "%$1")) || "TOKEN"; }
-    erc20Names[k] = { symbol: sym, decimals: Number(BigInt(dec || "0x12")) };
-  } catch (e) { erc20Names[k] = { symbol: "TOKEN", decimals: 18 }; }
+    erc20Names[k] = { symbol: sym, decimals: Number(BigInt(dec)) };
+    // A FAILED READ IS NOT REMEMBERED: 18 is a guess, and a token with 6 decimals would be sized a trillion times wrong for
+    // the rest of the visit. No render() here either: a render asks again, and a failing read would loop.
+  } catch (e) { return { symbol: "TOKEN", decimals: 18, unread: true }; }
   render();
   return erc20Names[k];
 }

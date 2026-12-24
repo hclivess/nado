@@ -4136,7 +4136,11 @@ async function renewPhoneBind(ph) {
   const joins = !!(state.renewOffer && state.renewOffer.fresh);
   if (REG_PENDING_RE.test(m || "")) {              // a second Allow: the first one is on its way (#261)
     state.latest = Number(latest.block_number);
-    if (joins) state.regSubmitted = { targetBlock: pendingLandsBy(), txid: null };
+    // A PRESENT identity's waiting registration may be this wallet's own renewal, not the app's bind: the relay does not
+    // say which. INVARIANT: the card never claims "renews by itself" on a refusal it cannot tell apart; it asks again
+    // once the waiting one has landed (the same statement sent twice is answered "already present", never this).
+    if (!joins) throw new Error(i18("renew.otherPending", "Another registration for this account is still on its way. Once it lands, tap Allow in the NADO app again."));
+    state.regSubmitted = { targetBlock: pendingLandsBy(), txid: null };
     log("info", i18("log.regAlreadyPending", "A registration for this account is already on its way — collecting starts by itself when it lands."));
     return true;
   }
@@ -5535,12 +5539,13 @@ async function submitRegistration() {
   setRegBanner(attestingMsg + REASSURE);
   showRegProgress(attestingMsg, "");
   let tx;
-  const t0 = Date.now();
+  const t0 = Date.now(), signer = state.wallet && state.wallet.address;
   try {
     tx = await computeRegisterTx(targetBlock);
   } finally {
     clearRegProgress();
   }
+  if ((state.wallet && state.wallet.address) !== signer) return false;   // the account was switched during the prompt (regFlightsFollowAccount)
   const promptMs = Date.now() - t0;
   // DID THE PROMPT OUTLIVE THE WINDOW? `register` lands EXACTLY at max_block, so a statement finished after the chain
   // passed it comes back as a flat rejection. Say it plainly and let the retry aim at a fresh tip.
@@ -6919,6 +6924,10 @@ async function resumePendingExecSign() {
   }
   // an htlc_claim is value-free and can only pay THIS wallet, so it rides the same auto-sign switch as a
   // game move; everything else that moves or commits money always opens the visible confirm
+  // THE GAME IS TOLD THE MOMENT THIS FRAME STARTS TO SIGN. INVARIANT: every path that signs in the background calls
+  // signing() before it builds a transaction; the SDK then waits for the answer instead of opening the same request a
+  // second time after its 9 s timeout, which signed and paid it twice on a slow relay (code review 2026-12-24).
+  const signing = () => { if (bg) { try { window.parent.postMessage({ nadoExecSigning: 1 }, retUrl.origin); } catch (e) {} } };
   const claimSilently = !!call.htlc_claim && localStorage.getItem("nado_autosign_dapp") !== "0" && silentOk;
   if (bg && (call.connect || call.deposit || call.htlc_lock || call.htlc_refund || (call.htlc_claim && !claimSilently))) return needUI();   // sign-in / deposit / swap-lock always need the visible confirm
   if (call.connect) {   // lightweight "sign in": just return the wallet address, no transaction, no fee
@@ -6942,6 +6951,7 @@ async function resumePendingExecSign() {
     const nonce = String((call.bridge_claim || {}).nonce || "");
     if (!/^[0-9]{1,20}$/.test(nonce)) { back("ok=0&err=bad+claim"); return; }
     try {
+      signing();
       const d = await fetchCashOuts();
       const r = d ? await claimCashOuts(d, { only: nonce }) : { submitted: 0, err: "exec node unreachable" };
       back(r.submitted ? "ok=1&txid=" + r.txid + "&addr=" + signer.address
@@ -7050,6 +7060,7 @@ async function resumePendingExecSign() {
     });
     if (!okc) { back("ok=0"); return; }
     try {
+      signing();
       const { res, tx } = await submitResilient(async () => {
         const latest = await getLatestBlock();
         if (!latest) throw new Error("relay unavailable");
@@ -7131,6 +7142,7 @@ async function resumePendingExecSign() {
   // The cap is in NADO raw units, so an ASSET-valued call never rides it (it would pull cap-many units of any token).
   const smallBet = silentOk && !_assetId && escrow > 0n && escrow <= betCap && (blob.op || "call") === "call" && blob.amount === undefined && !call.confirm;
   const submitBlob = async () => {
+    signing();
     const { res, tx } = await submitResilient(async () => {
       const latest = await getLatestBlock();
       if (!latest) throw new Error("relay unavailable");
@@ -7299,7 +7311,20 @@ function renderAutoWalletNote() {
   show("autoWalletNote", true);
 }
 
+// A REGISTRATION ON ITS WAY BELONGS TO THE ACCOUNT THAT SENT IT (code review 2026-12-24). The windows and kept
+// transactions below are page-wide, so after a switch the next account waited out the first one's block, was told
+// "Registration confirmed", or resubmitted its register. INVARIANT: every path that puts another account in
+// state.wallet comes through showWalletUI, and any new per-account registration field is cleared here.
+let _regFlightsOf = null;
+function regFlightsFollowAccount(address) {
+  if (_regFlightsOf === address) return;           // a lock and unlock of the same account keeps its own
+  if (_regFlightsOf !== null) {
+    state.regSubmitted = null; state.pendingRegisterTx = null; state.pendingDrops = null; _renewSubmitted = null;
+  }
+  _regFlightsOf = address;
+}
 function showWalletUI() {
+  if (state.wallet) regFlightsFollowAccount(state.wallet.address);
   try { renderDeviceStatus(); } catch (e) {}          // mining page: what this device proved (device attestation)
   try { renderRenewOffer(); } catch (e) {}           // a renewer's one-time offer (#renew=…), if the wallet was opened with one
   try { nodeAttestInit(); } catch (e) {}              // mining page: "Attest a node you run" (ops/node_attest)

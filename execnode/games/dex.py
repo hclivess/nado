@@ -81,7 +81,7 @@ FEEB·2^32) counts them in public. The protocol and the creator take nothing.
 ARITHMETIC (the same DIVMODW budget): the curve keeps at least supply/5 (it graduates there), so coins a batch sells
 back are at most 4·CT and their spot value S·x//CT < 4·x; the NADO raised is capped (RAISE_CAP = 2^28) and
 VN < VN_MAX = 2^26, so x = VN + CN < 2^29 and that value < 2^31. A net-sell batch's coins-at-spot B·CT//x < S. Every payout is a share of
-its side's total. A seller is never paid past the NADO actually raised (required).
+its side's total. A seller is never paid past the NADO actually raised (capped, so a clearing never reverts).
 CARRY: a batch closes when the cursor is merely DIFFERENT from its key (never "later"), so a carried chain whose
 cursor restarted lower closes every open batch instead of freezing it; the window test (cursor - LBLK < WINDOW)
 wraps past the field's top for a lower cursor and reads "closed" too. Orders and batches are plain-id slot-keyed.
@@ -446,7 +446,11 @@ def build():
         Bt(BD).set(Bt(BTIN).get() - Bt(BTOUT).get())                            # dS
         m.require(P(CT).get() + Bt(BD).get() < BOUND)
         Bt(BNOUT).set(m.muldiv(Bt(BX).get(), Bt(BD).get(), P(CT).get() + Bt(BD).get()))      # dx
-        m.require(Bt(BNOUT).get() < P(CN).get() + 1)   # solvency
+        # solvency: sellers share at most the NADO the curve raised. INVARIANT: a CAP, never a require. Every later buy,
+        # sell, settle and claim of this curve clears this batch first, so a clearing that can revert locks them all.
+        m.jnz(Bt(BNOUT).get() < P(CN).get() + 1, f"{tag}_solvent")
+        Bt(BNOUT).set(P(CN).get())
+        m.label(f"{tag}_solvent")
         P(CT).set(P(CT).get() + Bt(BD).get())
         P(CN).set(P(CN).get() - Bt(BNOUT).get())
         Bt(BNOUT).set(Bt(BNOUT).get() + Bt(BNIN).get())
@@ -459,7 +463,10 @@ def build():
         P(RN).set(P(CN).get())
         Bt(BX).set(P(VN).get() + P(CN).get())
         P(RT).set(m.muldiv(P(CN).get(), P(CT).get(), Bt(BX).get()))
-        m.require(P(RT).get() > 0)
+        # a pool holds at least one coin unit (CT > 0 always): a cap for the same reason as the solvency one above
+        m.jnz(P(RT).get() > 0, f"{tag}_rt")
+        P(RT).set(m.const(1))
+        m.label(f"{tag}_rt")
         Bt(BD).set((P(CT).get() - P(RT).get()) * UNIT)
         m.aburn(P(AST).get(), Bt(BD).get())
         P(KIND).set(m.const(GRADUATED))
@@ -608,7 +615,9 @@ def build():
         fee = m.set((u // ORDER_FEE) * UNIT, "fee")
         m.aburn(m.slot(AST, m.arg(0)).get(), fee)      # the coin's 1 % is burned
         # sells back are bounded by what the curve has sold (supply - CT), which keeps S < 4·CT (ARITHMETIC)
-        m.require(m.slot(BTIN, m.slot(OPEN, m.arg(0)).get()).get() + m.slot(OAMT, m.arg(1)).get() + m.slot(CT, m.arg(0)).get() < BOUND)
+        # INVARIANT: against the launched supply (GRAD is its fifth, rounded down), never a constant. Coins can exist that
+        # the curve never sold, and more of them than this make the clearing's arithmetic revert.
+        m.require(m.slot(BTIN, m.slot(OPEN, m.arg(0)).get()).get() + m.slot(OAMT, m.arg(1)).get() + m.slot(CT, m.arg(0)).get() < m.slot(GRAD, m.arg(0)).get() * 5 + 5)
         m.slot(BTIN, m.slot(OPEN, m.arg(0)).get()).set(m.slot(BTIN, m.slot(OPEN, m.arg(0)).get()).get() + m.slot(OAMT, m.arg(1)).get())
         m.ret(m.slot(OAMT, m.arg(1)).get())
 
