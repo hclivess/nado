@@ -6,7 +6,7 @@ doc/leaderless-assembly.md."""
 import time
 
 from config import get_timestamp_seconds
-from ops import kv_ops, snapshot_ops
+from ops import checkpoint_capture, kv_ops, snapshot_ops
 from ops.account_ops import (
     get_totals, index_totals, get_bonded_registry, set_finalized_height,
     get_finalized_height, get_hard_finality, set_hard_finality)
@@ -501,10 +501,10 @@ class BlockPipeline:
             if n % CHECKPOINT_CATCHUP_EVERY != 0:
                 return
         try:
-            snapshot_ops.persist_checkpoint(height=n, block_hash=block["block_hash"],
-                                            protocol=self.memserver.protocol,
-                                            version=self.memserver.version)
-            self.logger.warning(f"State checkpoint captured at height {n} (rolling-node sync)")
+            # INVARIANT: never build it on this thread (snapshot_ops.persist_checkpoint). That stopped the chain on this
+            # node for 94-258 s at every 1,000th block; capture() holds it only until a child has its read view.
+            checkpoint_capture.capture(height=n, block_hash=block["block_hash"], protocol=self.memserver.protocol,
+                                       version=self.memserver.version, logger=self.logger)
         except Exception as e:
             self.logger.error(f"State checkpoint at height {n} failed (non-fatal): {e}")
 

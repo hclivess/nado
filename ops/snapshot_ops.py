@@ -31,7 +31,7 @@ from ops import codec
 from protocol import INDEX_RETENTION_NUM, INDEX_RETENTION_HASH, EPOCHW_ROOT_WINDOWED, regsnap_floor
 
 from ops.data_ops import get_home
-from ops import kv_ops
+from ops import checkpoint_capture, kv_ops
 
 # how many state entries (db, key, value triples) go into one transferable chunk
 CHUNK_ROWS = int(os.environ.get("NADO_SNAPSHOT_CHUNK_ROWS", "25000"))
@@ -100,7 +100,7 @@ def _merkle_from_leaves(leaves):
     return leaves[0].hex()
 
 
-def read_state(home=None):
+def read_state(home=None, txn=None):
     """The FULL consensus state as a canonical sorted list of (db_name, key_bytes, value_bytes) triples —
     every kv_ops.SNAPSHOT_DBS sub-DB: account docs (incl. registered/fidelity), totals, the deterministic
     meta replay-guards + finalized floor, recerts/recert_by_epoch (open-lane lease), bond_since (bonded
@@ -113,7 +113,7 @@ def read_state(home=None):
     # commits mid-walk, yielding a root for no committed height. CANONICALIZE empty accounts: skip any
     # all-default (absent-equivalent) account row — a zero doc reads identically to a missing one, so dropping
     # it makes the state_root INVARIANT to read-created-account residue (an betanet-7 h76000 seed-split cause).
-    for name, k, v in kv_ops.all_db_pairs(kv_ops.SNAPSHOT_DBS):
+    for name, k, v in kv_ops.all_db_pairs(kv_ops.SNAPSHOT_DBS, txn):
         if name == "accounts" and kv_ops.account_value_is_default(v):
             continue
         triples.append((name, k, v))
@@ -1018,11 +1018,11 @@ def state_digest(triples, checkpoint_height=None):
     return h.hexdigest()
 
 
-def build_snapshot(snapshot_height, block_hash, protocol, version, home=None):
+def build_snapshot(snapshot_height, block_hash, protocol, version, home=None, txn=None):
     """build a manifest + chunk payloads committing the FULL consensus state at the given checkpoint height.
-    Returns (manifest_dict, list_of_chunk_bytes). Pure function of the state DB."""
+    Returns (manifest_dict, list_of_chunk_bytes). Pure function of the state DB, or of the view `txn` holds."""
     home = home or get_home()
-    triples = read_state(home)
+    triples = read_state(home, txn)
     # ROOT excludes block storage (deterministic consensus subset); CHUNKS still carry everything so a
     # joiner's deep hash-lookbacks resolve. The two roles are intentionally different — see ROOT_EXCLUDED_DBS.
     # state_root over the consensus subset of the FULL state; everything else (what we TRANSFER and what
@@ -1378,9 +1378,16 @@ def _prune_old_checkpoints(keep, home=None):
 def persist_checkpoint(height, block_hash, protocol, version, home=None, keep=2):
     """Build a snapshot of the CURRENT account state (== state@height when called at the incorporation
     of block `height`) and atomically persist manifest + chunks under snapshots/<height>/. Keeps the
-    newest `keep` checkpoints. Returns the manifest. Correct by construction — never derives past state."""
+    newest `keep` checkpoints. Returns the manifest. Correct by construction — never derives past state.
+    A running node calls ops/checkpoint_capture.capture instead, which does this beside it (this blocks for minutes)."""
     home = home or get_home()
     manifest, chunk_bytes = build_snapshot(height, block_hash, protocol, version, home=home)
+    write_checkpoint(height, manifest, chunk_bytes, home=home, keep=keep)
+    return manifest
+
+
+def write_checkpoint(height, manifest, chunk_bytes, home=None, keep=2):
+    """Publish a built snapshot under snapshots/<height>/ with one rename, then drop all but the newest `keep`."""
     final = _ckpt_path(height, home)
     tmp = final + ".tmp"
     shutil.rmtree(tmp, ignore_errors=True)
@@ -1393,7 +1400,6 @@ def persist_checkpoint(height, block_hash, protocol, version, home=None, keep=2)
     shutil.rmtree(final, ignore_errors=True)
     os.rename(tmp, final)                      # atomic publish (a partial write never becomes visible)
     _prune_old_checkpoints(keep, home)
-    return manifest
 
 
 def _checkpoint_is_canonical(height, home=None):
@@ -1418,6 +1424,7 @@ def latest_final_checkpoint_height(finalized_height, home=None):
 def drop_all_checkpoints(home=None):
     """delete every persisted checkpoint, returning how many were dropped (identity-change wipe:
     checkpoints captured on an abandoned identity are statements about a dead chain)."""
+    checkpoint_capture.cancel_above(-1)     # first: a capture still running would publish after the wipe
     heights = list_checkpoint_heights(home)
     for h in heights:
         shutil.rmtree(_ckpt_path(h, home), ignore_errors=True)
@@ -1429,8 +1436,13 @@ def sweep_noncanonical_checkpoints(home=None):
     that height. With adopt_new_identity wiping checkpoints on every re-anchor and rollback dropping
     reverted ones, no new non-canonical checkpoint can come into existence — this cleans disks that
     predate that invariant. (A poisoned advertised checkpoint wedges a fresh joiner at birth: it
-    bootstraps onto a chain no donor can extend — observed live at height 13000.) Returns the count."""
+    bootstraps onto a chain no donor can extend — observed live at height 13000.) Returns the count.
+    Also removes the half-written directory of a capture that a restart interrupted (252 MB each)."""
     dropped = 0
+    if os.path.isdir(_snap_dir(home)):
+        for name in os.listdir(_snap_dir(home)):
+            if name.endswith(".tmp"):
+                shutil.rmtree(os.path.join(_snap_dir(home), name), ignore_errors=True)
     for h in list_checkpoint_heights(home):
         if not _checkpoint_is_canonical(h, home):
             shutil.rmtree(_ckpt_path(h, home), ignore_errors=True)
@@ -1492,6 +1504,7 @@ def drop_checkpoints_above(height, home=None):
     """On rollback: discard checkpoints whose height exceeds the new tip — they may reflect a state
     that is being reverted. (Advertised checkpoints are always finalized, so this only ever removes
     not-yet-final ones, keeping the on-disk set consistent with the chain.)"""
+    checkpoint_capture.cancel_above(height)     # first: a capture still running would publish after the drop
     for h in list_checkpoint_heights(home):
         if h > int(height):
             shutil.rmtree(_ckpt_path(h, home), ignore_errors=True)

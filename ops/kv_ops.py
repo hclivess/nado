@@ -21,6 +21,7 @@ segment files under blocks/ (ops/segment_store.py; the hash->locator `block_loc`
 NODE-LOCAL and snapshot-excluded, and records are self-describing so it stays rebuildable) —
 consensus hashing stays canonical_bytes, untouched by any of this.
 """
+import contextlib
 import hashlib
 import os
 import re
@@ -322,6 +323,23 @@ def get_env(home=None):
         _dbhandles[path] = dbs
         _envs[path] = env
         return env
+
+
+def open_read_only(home=None):
+    """Open `home`'s env for reading ONLY and make it this process's env: for a helper process beside a running node
+    (ops/checkpoint_capture). Creates nothing, and any write raises."""
+    path = env_path(home)
+    # The ceiling must cover what the node commits between this open and the caller's first transaction, also on a
+    # file that has outgrown MAP_SIZE; it is address space, not memory.
+    size = max(MAP_SIZE, 2 * os.path.getsize(os.path.join(path, "data.mdb")))
+    env = lmdb.open(path, map_size=size, max_dbs=40, subdir=True, readahead=False, readonly=True, create=False,
+                    max_readers=512)
+    dbs = {name: env.open_db(name.encode(), create=False) for name in _PLAIN_DBS}
+    dbs.update({name: env.open_db(name.encode(), dupsort=True, create=False) for name in _DUP_DBS})
+    with _envs_lock:
+        _dbhandles[path] = dbs
+        _envs[path] = env
+    return env
 
 
 def _dbs():
@@ -3127,17 +3145,17 @@ def iter_db_pairs(name):
                 yield bytes(k), bytes(v)
 
 
-def all_db_pairs(names):
+def all_db_pairs(names, txn=None):
     """Yield (db_name, key_bytes, value_bytes) across every sub-DB in `names` within ONE read txn — a single
     MVCC snapshot. read_state() must use this rather than a per-sub-DB iter_db_pairs: a fresh txn per sub-DB
     lets a block commit land BETWEEN two sub-DBs, tearing the state (e.g. accounts@N + totals@N+1) so the
     merkle root corresponds to no committed height — which surfaced as spurious /state_health root mismatches
     when l1_state_root() runs on an HTTP worker thread while the core loop commits. LMDB read txns are
-    snapshot-isolated, so one begin() sees a consistent view for the whole walk."""
-    env = get_env()
-    with env.begin() as txn:
+    snapshot-isolated, so one begin() sees a consistent view for the whole walk. `txn` is a view the caller already
+    holds (ops/checkpoint_capture: the view of block N, walked while the node applies later blocks)."""
+    with (contextlib.nullcontext(txn) if txn is not None else get_env().begin()) as view:
         for name in names:
-            with txn.cursor(db=_dbs()[name]) as cur:
+            with view.cursor(db=_dbs()[name]) as cur:
                 for k, v in cur:
                     yield name, bytes(k), bytes(v)
 

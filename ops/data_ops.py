@@ -111,6 +111,8 @@ def purge_chain_data(logger=None, dead_fork=False):
     everything really is foreign."""
     import glob
     import shutil
+    from ops import checkpoint_capture
+    checkpoint_capture.cancel_above(-1)      # a capture still running would publish the abandoned chain's state after the wipe
     home = get_home()
     say = (logger.warning if logger else print)
     dirs = ("blocks", "index", "snapshots") if dead_fork else ("blocks", "index", "peers", "snapshots", "exec_da")
