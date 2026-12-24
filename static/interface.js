@@ -4102,6 +4102,13 @@ async function renewersSet(addKey, addPop, step) {
                           : i18("renew.removed", "Renewers removed — your lease renews here, in the wallet."));
   return ok;
 }
+// A REGISTRATION ALREADY ON ITS WAY (#261, sign-up reports 2026-12-23/24 from five phone models). The pool keeps one register
+// per account, and the one waiting is often the app's, which lands at ITS block, up to POSW_TARGET_MARGIN ahead. Waiting only
+// for this page's own, nearer block called a registration that then landed "expired" and asked the phone again.
+// INVARIANT: "registration already pending" is waited for until pendingLandsBy() on every path that submits a register; it is
+// never a rejection, never a failure report, and never measured by the refused attempt's own target block.
+const REG_PENDING_RE = /registration already pending/i;
+function pendingLandsBy() { return state.latest + POSW_TARGET_MARGIN; }
 // THE PHONE'S BIND: one register with the app's statement, signed by this wallet. It lands EXACTLY at the block the
 // statement names (a register's rule), so a link opened after that block can no longer land — the app makes a new one.
 async function renewPhoneBind(ph) {
@@ -4110,8 +4117,17 @@ async function renewPhoneBind(ph) {
   const tx = await buildRegisterTx(state.wallet, ph.mb, nowSeconds(), { att: ph.att, cdj: ph.cdj, rp: ph.rp });
   const res = await submitTransaction(tx);
   const m = res.data && (res.data.message || "");
+  // a JOIN is waited for like any registration; an identity that moves to the app is present already and waits for nothing
+  const joins = !!(state.renewOffer && state.renewOffer.fresh);
+  if (REG_PENDING_RE.test(m || "")) {              // a second Allow: the first one is on its way (#261)
+    state.latest = Number(latest.block_number);
+    if (joins) state.regSubmitted = { targetBlock: pendingLandsBy(), txid: null };
+    log("info", i18("log.regAlreadyPending", "A registration for this account is already on its way — collecting starts by itself when it lands."));
+    return true;
+  }
   if (!(res.data && res.data.result)) { reportSignup("submit", m); log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
-  log("ok", state.renewOffer && state.renewOffer.fresh
+  if (joins) state.regSubmitted = { targetBlock: ph.mb, txid: tx.txid };
+  log("ok", joins
     ? i18("renew.phoneJoined", "Your identity joins with this phone's secure key at block {b}.", { b: ph.mb.toLocaleString() })
     : i18("renew.phoneBound", "Your identity is moving to the NADO app's secure key — it lands at block {b}.", { b: ph.mb.toLocaleString() }));
   return true;
@@ -4908,6 +4924,11 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
       if (!healed && healSignatureRenewal(tx, lastMsg)) { healed = true; attempt--; continue; }
       if (!/too low/i.test(lastMsg)) break;   // a different rejection won't be fixed by retrying
     }
+    if (REG_PENDING_RE.test(lastMsg)) {             // the app's or this page's earlier one is on its way (#261): nothing failed
+      _renewSubmitted = { targetBlock: pendingLandsBy(), atEpoch: regEpoch };
+      log("info", i18("log.renewPending", "A renewal for this account is already on its way — nothing to press."));
+      return true;
+    }
     if (passkeyRefused(lastMsg)) throw new NeedsApp("android");
     reportSignup("renew", lastMsg);
     log("err", i18("log.leaseRejected", "Lease renewal rejected: {m}", { m: lastMsg }));
@@ -4918,11 +4939,11 @@ async function broadcastLeaseRenewal(regEpoch, opts) {   // opts: passed to comp
         ? i18("lease.remoteRenew", "Renewal earns now: on the other device open Collecting → \"Attest another wallet or node\" (it lists this address) and press Attest again. Nothing to press here.")
         : i18("lease.tapToRenew", "Your presence lease needs renewing: press Renew and confirm the device prompt."));
     } else if (e && e.name === "NeedsApp") {
-      // the app renews this one: its download begins, and the log says the next step. Never goToApp() here: this identity may
+      // the app renews this one: its download begins (once, offerAppDownload), and the log says the next step. Never goToApp() here: this identity may
       // be collecting right now, and that would turn its button into "waiting".
-      startAppDownload(e.sys);
+      const started = offerAppDownload(e.sys);
       if (e.sys === "android") renderMineFix({ ok: false });
-      else log("info", i18("device.appStarted", "Your download has started.") + " " + i18("device.appNext", "Open the downloaded file: the NADO app proves this computer's security chip once, for life. Keep this page open and it finishes the sign-up when the proof arrives."));
+      else log("info", (started ? i18("device.appStarted", "Your download has started.") + " " : "") + i18("device.appNext", "Open the downloaded file: the NADO app proves this computer's security chip once, for life. Keep this page open and it finishes the sign-up when the proof arrives."));
     } else if (e && e.name === "PhoneRefilling") {
       // attestDevice() has just said it: wait and try again. Not an error, and not a second copy of the same line.
     } else {
@@ -5159,6 +5180,15 @@ function startAppDownload(sys) {
   a.href = appHref(app[2]); a.setAttribute("data-tray", sys); a.rel = "noopener"; a.hidden = true;
   document.body.appendChild(a); a.click(); a.remove();
 }
+// ONE PRESS, ONE FILE (a tester, 2026-12-24: "every time users click Register/Renew they are always presented with the option
+// to download NADO Tray"): the file starts by itself on the FIRST press only. After that the card and the banner keep their
+// download links, and the owner decides. Returns whether a download started now.
+// INVARIANT: a press reaches the download through here, never startAppDownload() directly.
+function offerAppDownload(sys) {
+  if (appDownloaded()) return false;
+  startAppDownload(sys);
+  return true;
+}
 function appDownloaded() { try { return !!state.wallet && localStorage.getItem(LS_APP_DL) === state.wallet.address; } catch (e) { return false; } }
 // What comes next, said once under the button. A computer's page keeps polling (the caller leaves the loop running): the
 // app leaves its proof on the relay and maybeRegister collects it, so the owner has nothing to press here.
@@ -5181,11 +5211,11 @@ function showAppNext(sys, started) {
 function goToApp(sys) {
   state.tapArmed = false;
   state.pressAt = 0;                               // nothing failed: the Activity log stays where it is
-  startAppDownload(sys);
+  const started = offerAppDownload(sys);
   if (sys === "android") {                         // the phone's own card has the three steps and its badge; Join is pressed in the app
     if (state.mining) { haltForRegister(); setStartBtnIdle(); setRegBanner(""); }
     renderMineFix({ ok: false });
-  } else if (state.mining) showAppNext(sys, true);
+  } else if (state.mining) showAppNext(sys, started);
   const el = $(sys === "android" ? "mineFix" : "regBanner");
   if (el && !el.classList.contains("hidden")) { try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
 }
@@ -5551,7 +5581,8 @@ async function submitRegisterTx(tx, targetBlock) {
     // read as an error beside the first one that landed). The pool keeps one register per sender, so this answer means an
     // earlier attempt for THIS account (often the chip app's hand-back) is waiting to land: wait for it like our own.
     // INVARIANT: the relay's "registration already pending" never shows as a rejection.
-    if (/registration already pending/i.test(m || "")) {
+    if (REG_PENDING_RE.test(m || "")) {
+      targetBlock = pendingLandsBy();              // the waiting one's block, not this refused attempt's (#261)
       state.regSubmitted = { targetBlock, txid: null };
       log("info", i18("log.regAlreadyPending", "A registration for this account is already on its way — collecting starts by itself when it lands."));
       showRegProgress(i18("reg.submitted", "Registration submitted — waiting for it to be included in a block…"), `target block ${targetBlock}`);

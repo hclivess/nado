@@ -22,7 +22,7 @@ function page(ua, over = {}) {
   env.state = { wallet: { address: "a" }, latest: 900000, mining: true, tapArmed: true, attestVia: "platform", devbind: null, devbindFor: "a", ...over };
   const store = {};
   const el = (id) => ({ classList: { contains: () => false, toggle() {} }, scrollIntoView: () => env.scrolled.push(id) });
-  const names = ["helloClosed", "pcJoinsWithApp", "trayPlatform", "startAppDownload", "appDownloaded", "showAppNext", "goToApp", "appHref"];
+  const names = ["helloClosed", "pcJoinsWithApp", "trayPlatform", "startAppDownload", "offerAppDownload", "appDownloaded", "showAppNext", "goToApp", "appHref"];
   const f = new Function("env", "state", "P", "navigator", "localStorage", "document", "$", "i18", "escapeHtml", "log", "show", "onAndroidPhone", "TRAY_BASE", "APP_VER",
     "LS_APP_DL", "clearRegProgress", "setStartBtnWaitingReg", "setStartBtnIdle", "haltForRegister", "renderMineFix", "renderAppUnder",
     'let _regBannerTag = null; const setRegBanner = (h, k, t) => { env.banner = h; env.draws = (env.draws || 0) + 1; _regBannerTag = h ? t : null; };\n'
@@ -67,7 +67,18 @@ check("a proof already waiting is collected before any download, and the downloa
 check("the app's turn returns before the error line and its report", at('e.name === "NeedsApp"') < at('"reg.error"'));
 check("no text sends anyone to a download \"below\"", !src.includes("device.helloClosed") && !src.includes('"device.appSignup"'));
 check("a renewal that needs the app is not logged as a renewal error",
-  /e\.name === "NeedsApp"\) \{[\s\S]{0,500}startAppDownload\(e\.sys\)/.test(fn("broadcastLeaseRenewal")));
+  /e\.name === "NeedsApp"\) \{[\s\S]{0,500}offerAppDownload\(e\.sys\)/.test(fn("broadcastLeaseRenewal")));
+
+// one press, one file (a tester, 2026-12-24): a system that already has the file is pointed at the app, not sent it again
+for (const sys of ["windows", "android"]) {
+  const e = page(sys === "android" ? "android" : UA[sys]); e.store.dl = "a";
+  e.api.goToApp(sys);
+  check(`${sys}: a second press starts no second download`, e.downloads.length === 0, e.downloads);
+  check(`${sys}: ... and the download stays one tap away`, sys === "android" ? e.fixed === 1 : /Download again/.test(e.banner) && !/has started/.test(e.banner), e.banner);
+  e.state.wallet = { address: "b" };
+  check(`${sys}: another account gets its first download`, e.api.offerAppDownload(sys) === true && e.downloads.length === 1, e.downloads);
+}
+check("only the once-only door starts a download", (src.match(/\bstartAppDownload\([\w.]+\);/g) || []).length === 1);
 
 const dev = JSON.parse(readFileSync(join(ROOT, "static/i18n/device.json"), "utf8"));
 const mine = JSON.parse(readFileSync(join(ROOT, "static/i18n/mine.json"), "utf8"));

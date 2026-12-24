@@ -91,12 +91,14 @@ function fn(name) {
 // ---- 3. "registration already pending" is a registration on its way --------------------------------------------------
 {
   const sub = fn("submitRegisterTx");
-  const at = sub.indexOf("registration already pending");
+  const at = sub.indexOf("REG_PENDING_RE.test");
   check("the relay's already-pending answer has its own branch", at > 0);
   const branch = sub.slice(at, sub.indexOf("\n    }\n", at));
   check("it returns true (the wait continues), never false", /return true;/.test(branch));
   check("it is an info line, never an error", /log\("info"/.test(branch) && !/log\("err"/.test(branch));
   check("it arms the wait for the block like an accepted one", /state\.regSubmitted = \{ targetBlock/.test(branch));
+  check("... for the block the waiting one can land at, not this attempt's own", branch.indexOf("targetBlock = pendingLandsBy();") > 0
+    && branch.indexOf("targetBlock = pendingLandsBy();") < branch.indexOf("state.regSubmitted"));
   check("it comes before the generic failure return", at < sub.lastIndexOf("return false;"));
 }
 

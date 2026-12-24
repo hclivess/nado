@@ -36,7 +36,7 @@ function world(answer) {
     getLatestBlock: async () => ({ block_number: 740000 }), computeRegisterTx: async () => ({ txid: "t" }),
     submitTransaction: async () => ({ ok: true, status: 200, data: { result: false, message: answer } }),
     log: (k, m) => seen.logs.push(k + ": " + m), i18: (k, d, v) => d.replace("{m}", (v && v.m) || ""),
-    reportSignup: (s, m) => seen.reports.push(s + ": " + m), startAppDownload: (s) => seen.app.push(s),
+    reportSignup: (s, m) => seen.reports.push(s + ": " + m), offerAppDownload: (s) => seen.app.push(s), POSW_TARGET_MARGIN: 90, REG_PENDING_RE: /registration already pending/i, pendingLandsBy: () => 740090,
     renderMineFix: () => {}, setRegBanner: () => {}, REASSURE: "", relayBase: () => "relay", isTransient: () => false, healSignatureRenewal: () => false, setDeviceStatus: () => {},
     readDeviceStatus: () => ({ ok: true, fmt: "android-key" }), acceptedRegisterTx: () => {},
   };
@@ -63,6 +63,10 @@ w = world(REFUSED);
 await w.api.broadcastLeaseRenewal(1);
 check("a refused renewal starts the app download", w.seen.app.join() === "android");
 check("... with no error line and no report", errs(w) === 0 && w.seen.reports.length === 0);
+
+w = world("registration already pending — the earlier attempt is still waiting to land");
+check("a renewal already on its way is an answer: no error, no report, no app", await w.api.broadcastLeaseRenewal(1) === true
+  && errs(w) === 0 && w.seen.reports.length === 0 && w.seen.app.length === 0);
 
 w = world("register: this phone's bootloader is unlocked");
 check("another refusal is still an error, reported", await w.api.submitRegisterTx({ txid: "t" }, 740030) === false
