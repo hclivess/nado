@@ -73,6 +73,7 @@ public final class Auto {
         // ONE PHONE, ONE IDENTITY, IN EVERY PROFILE (protocol.py): a work profile or a second space is the same phone,
         // so it vouches for nothing. INVARIANT: no statement leaves the app outside the main user.
         if (!Device.mainUser(c)) return null;
+        attestErr = null;
         String anchor = Chain.blockHash(mb - Renew.ANCHOR_OFFSET);
         if (anchor == null) return null;
         try {
@@ -80,8 +81,10 @@ public final class Auto {
             Object[] s = Device.statement(Phone.clientData(Phone.challenge(chainId, addr, anchor, mb), Device.user(), dev));
             return new Object[]{s[0], s[1], dev};
         }
-        catch (Exception e) { android.util.Log.w("nado", "no statement", e); return null; }
+        catch (Exception e) { attestErr = e + (e.getCause() != null ? " / " + e.getCause() : ""); android.util.Log.w("nado", "no statement", e); return null; }
     }
+    /** Why the last statement() was not made, when it was this phone's Keystore that would not; for Report only. */
+    private static String attestErr;
     /** Is the account's device this phone? Its certificate key, or the phone-id key the node binds from its height. */
     static boolean bound(JSONObject acc, Object[] s) { return Phone.isBound(acc.optString("devkey"), (String) s[1], (String) s[2]); }
     public static boolean fresh(JSONObject acc) { return acc.optLong("reg_epoch", -1) < 0 && acc.optString("devkey", "").isEmpty(); }
@@ -231,7 +234,12 @@ public final class Auto {
             if (!Relays.tipAgreed(st.optLong("latest_block_height"))) return null;
             long mb = st.optLong("latest_block_height") + Renew.HANDOFF_MARGIN;
             Object[] s = statement(c, a, cid, mb);
-            if (s == null || s[1] == null) return null;
+            if (s == null || s[1] == null) {
+                // THIS PHONE COULD NOT VOUCH: told by itself (#256); a block hash out of reach is not the phone's failure
+                if (s != null || attestErr != null)
+                    Report.add(c, "device", s != null ? "the node would refuse this phone's certificate chain" : attestErr, "android-key");
+                return null;
+            }
             // THE ALLOW ALSO RENEWS WHEN A RENEWAL IS DUE (2026-12-17, "users can still join"): an identity that cannot pay
             // the renewer's key change yet (a newcomer before the first dividend) renews through this register, signed
             // in the wallet — the passkey no longer renews a key the app holds. Not due: the bare Allow, since a second

@@ -39,6 +39,10 @@ public final class History {
         JSONArray h = push(read(Chain.prefs(c).getString(KEY, null)),
                            entry(System.currentTimeMillis(), what, tries, reason, manual, nextMs, secsLeft));
         Chain.prefs(c).edit().putString(KEY, h.toString()).apply();
+        // INVARIANT: every outcome reaches Report from here, beside the owner's own record of it (#256)
+        if (REFUSED.equals(what)) Report.add(c, "renew", reason, "renew");
+        else if (MISSED.equals(what)) Report.add(c, "expired", "", "renew");
+        else if (LANDED.equals(what)) Report.add(c, "accepted", "", "renew");
         android.util.Log.i("nado", "renewal " + what + (tries > 0 ? " try " + tries : "") + (reason != null ? ": " + Auto.reason(reason) : ""));
     }
     static JSONArray all(Context c) { return read(Chain.prefs(c).getString(KEY, null)); }

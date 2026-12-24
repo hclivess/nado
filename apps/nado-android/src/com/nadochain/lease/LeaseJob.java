@@ -54,7 +54,7 @@ public class LeaseJob extends JobService {
     static final long LANDING_MS = 4 * 60 * 1000L;     // Renew.MARGIN blocks at ~7 s, and a little over
 
     @Override public boolean onStartJob(JobParameters p) {
-        new Thread(() -> { check(this); jobFinished(p, false); }).start();
+        new Thread(() -> { check(this); Report.flush(this); jobFinished(p, false); }).start();
         return true;
     }
     @Override public boolean onStopJob(JobParameters p) { return true; }

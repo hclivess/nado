@@ -56,6 +56,9 @@
   </LinearLayout>
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
       android:gravity="center" android:textSize="13sp" android:textColor="@color/dim" android:text="@string/aboutAuto"/>
+  <Switch android:id="@+id/reports" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+      android:minHeight="48dp" android:textSize="13sp" android:textColor="@color/dim" android:thumbTint="@color/accent"
+      android:text="@string/reports"/>
   <TextView android:id="@+id/ver" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
       android:gravity="center" android:textSize="12sp" android:textColor="@color/faint"/>
 </LinearLayout>

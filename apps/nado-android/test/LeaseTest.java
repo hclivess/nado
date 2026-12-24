@@ -252,6 +252,20 @@ public class LeaseTest {
              "a stored reason is one short line with no direction mark; manual and the next try are kept");
           ok(com.nadochain.lease.History.read("not json").length() == 0, "a damaged history reads as empty, never a crash");
         }
+        { // A FAILURE REPORTS ITSELF (#256): in order, bounded, a success only after a failure of the same address
+          org.json.JSONArray q = new org.json.JSONArray();
+          for (int i = 0; i < 25; i++) q = com.nadochain.lease.Report.push(q, new org.json.JSONObject().put("n", i));
+          ok(q.length() == 20 && q.getJSONObject(0).getInt("n") == 5 && q.getJSONObject(19).getInt("n") == 24, "the newest 20 reports wait, oldest first");
+          ok(!com.nadochain.lease.Report.told("accepted", "a", null) && !com.nadochain.lease.Report.told("accepted", "a", "b")
+             && com.nadochain.lease.Report.told("accepted", "a", "a") && com.nadochain.lease.Report.told("renew", "a", null),
+             "an ordinary renewal is not reported; a failure is, and the success after it");
+          String t = com.nadochain.lease.Report.tidy("a\u202eb\nc" + new String(new char[500]).replace('\0', 'x'));
+          ok(t.startsWith("ab cx") && t.length() == 400 && com.nadochain.lease.Report.tidy(null).isEmpty(), "a reported reason is one bounded line");
+          ok(com.nadochain.lease.Report.answer(null) == com.nadochain.lease.Report.LATER
+             && com.nadochain.lease.Report.answer(new org.json.JSONObject().put("error", "rate limited")) == com.nadochain.lease.Report.LATER
+             && com.nadochain.lease.Report.answer(new org.json.JSONObject().put("ok", false)) == com.nadochain.lease.Report.REFUSED
+             && com.nadochain.lease.Report.answer(new org.json.JSONObject().put("ok", true)) == com.nadochain.lease.Report.TAKEN,
+             "offline or busy waits; a refused report is let go"); }
         if (fails > 0) System.exit(1);
         System.out.println("all passed");
     }

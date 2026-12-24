@@ -11,7 +11,7 @@ public class RenewNow extends BroadcastReceiver {
         PendingResult done = goAsync();
         Context app = c.getApplicationContext();
         new Thread(() -> {
-            try { LeaseJob.check(app, true); } finally { done.finish(); }
+            try { LeaseJob.check(app, true); Report.flush(app); } finally { done.finish(); }
         }).start();
     }
 }

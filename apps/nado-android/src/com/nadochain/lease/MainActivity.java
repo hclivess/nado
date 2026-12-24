@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
                             : last != null && last.fresh ? R.string.noAttestJoin : R.string.noAttest), Toast.LENGTH_LONG).show();
                     else view(u);
                 });
+                Report.flush(this);
             }).start();
         });
         findViewById(R.id.renew).setOnClickListener(v -> {
@@ -83,6 +84,9 @@ public class MainActivity extends Activity {
                     refresh();
                 }
         });
+        android.widget.Switch rep = findViewById(R.id.reports);
+        rep.setChecked(Report.on(this));
+        rep.setOnCheckedChangeListener((b1, on) -> Report.set(this, on));
         findViewById(R.id.paste).setOnClickListener(v -> {
             String a = clip();
             if (!Lease.valid(a)) { Toast.makeText(this, getString(R.string.pasteB), Toast.LENGTH_LONG).show(); return; }
@@ -163,6 +167,7 @@ public class MainActivity extends Activity {
             Sig k = pair != null ? null : Auto.key(this);          // null while the keystore is busy: no code yet
             String pc = pair != null ? pair : k == null ? null : Renew.pairCode(k.publicKey());
             runOnUiThread(() -> { pair = pc; show(v); });
+            Report.flush(this);
         }).start();
     }
 
@@ -181,6 +186,7 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, text, Toast.LENGTH_LONG).show();
                 show(v);
             });
+            Report.flush(this);
         }).start();
     }
 
