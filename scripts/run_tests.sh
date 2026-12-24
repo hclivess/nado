@@ -121,7 +121,10 @@ run_one() {
   # The Rust toolchain lives in the REAL home, which a test no longer sees: name it, or cargo looks for it in the
   # throwaway HOME (or in /root, which a CI runner may not read) and eight crate tests fail for that alone (2026-12-22).
   rust=""; [ -d "${RUSTUP_HOME:-$HOME/.rustup}" ] && rust="RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup} CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}"
-  env -i PATH="$PATH" HOME="$h" TMPDIR="$h" NADO_TESTNET=1 $rust $flags timeout "$tmo" "${run[@]}" > "$OUT/$n.log" 2>&1
+  # INVARIANT: git may read THIS tree inside a test. A worktree of a checkout owned by another account is "dubious
+  # ownership" to git, and env -i drops the caller's own exception, so two tests failed there for that alone (2026-12-24).
+  env -i PATH="$PATH" HOME="$h" TMPDIR="$h" NADO_TESTNET=1 \
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD" $rust $flags timeout "$tmo" "${run[@]}" > "$OUT/$n.log" 2>&1
   rc=$?; secs=$(( $(date +%s) - s0 ))
   # HERE, not at the end of a green run: one failing test used to keep all ~950 homes, up to 6.3 GB a run (2026-12-23)
   end_left "$h"

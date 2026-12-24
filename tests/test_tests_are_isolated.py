@@ -81,6 +81,9 @@ def offenders():
         if "private/keys.dat" in _js_code(src):
             bad.append(f"{name}: reads the node key (private/keys.dat) — the node's private key is never read by a test (CLAUDE.md rule 8)")
     runner = open(os.path.join(ROOT, "scripts", "run_tests.sh")).read()
+    # in a worktree of another account's checkout git refuses to answer unless the runner says this tree is trusted
+    if 'GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD"' not in runner:
+        bad.append("scripts/run_tests.sh does not let git read the tree inside a test")
     for n in sorted(LIVE):
         if n.rsplit(".", 1)[0] not in runner:
             bad.append(f"scripts/run_tests.sh does not skip the live test {n}")
