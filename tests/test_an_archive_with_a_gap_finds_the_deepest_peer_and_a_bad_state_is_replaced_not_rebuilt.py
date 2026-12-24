@@ -66,6 +66,17 @@ peers.update(MESH)
 n._maybe_refill_archive()
 t.check("an empty peer list at boot does not use up the interval", [f[0] for f in n.fills] == ["deep"], n.fills)
 
+n = history(500, dict(MESH, claims=here(-5)))
+for _ in range(5):
+    clock[0] += HD.ARCHIVE_REFILL_EVERY
+    n._maybe_refill_archive()
+t.check("a peer that claims the deepest history and delivers nothing is asked last, not for ever",
+        [f[0] for f in n.fills] == ["claims", "deep", "near", "claims", "deep"], [f[0] for f in n.fills])
+n.memserver.earliest_block = {"block_number": 450, "block_hash": "bb"}
+clock[0] += HD.ARCHIVE_REFILL_EVERY
+n._maybe_refill_archive()
+t.check("progress starts the choice afresh", n.fills[-1][0] == "claims", n.fills[-1])
+
 now = [1000]
 CR.get_timestamp_seconds = lambda: now[0]
 r = CR.ChainRecovery.__new__(CR.ChainRecovery)

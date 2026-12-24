@@ -534,8 +534,9 @@ class MemServer:
 
     @staticmethod
     def _is_proof_settle(tx) -> bool:
+        # False for anything that is not a transaction at all: this runs on a peer's raw list, before admission
         d = tx.get("data") if isinstance(tx, dict) else None
-        return tx.get("recipient") == "settle" and isinstance(d, dict) and ("proof" in d or "proof_da" in d)
+        return isinstance(d, dict) and tx.get("recipient") == "settle" and ("proof" in d or "proof_da" in d)
 
     # BOUNDED (audit 2026-09-25): the queue holds whole proof-bearing txs — each up to the 192 MiB body cap — and was
     # unbounded, filled before validation from whatever peers advertised. Its callers are the reconcile pass and the
@@ -694,6 +695,8 @@ class MemServer:
             missing = asyncio.run(self._fetch_missing_remote_txs(pool_peers))
             now = get_timestamp_seconds()
             for tx in missing:
+                if not isinstance(tx, dict):
+                    continue
                 # A PROOF-BEARING SETTLE is verified on its own worker, one at a time, never inline: its
                 # STARK verification runs for minutes in Python, and inline it froze this thread's status
                 # pass (2026-08-29, 70 blocks behind while believing it led the mesh). The worker calls the
@@ -701,7 +704,13 @@ class MemServer:
                 if self._is_proof_settle(tx):
                     self._queue_proof_merge(tx, user_origin)
                     continue
-                result = self.merge_transaction(tx, user_origin)
+                # ONE BAD BODY COSTS ONE BODY. Whatever admission raises on is a refusal of that tx; it must never end
+                # the batch, nor the peer pass around it (loops/peer_loop.py saves the pool and purges peers after this).
+                try:
+                    result = self.merge_transaction(tx, user_origin)
+                except Exception as e:
+                    self.logger.error(f"merge of a gossiped transaction raised: {e!r}")
+                    result = {"result": False, "message": f"Malformed transaction: {type(e).__name__}"}
                 # REFUSED gossip body -> cool it down (see _tx_reject_cache): don't re-fetch the same
                 # rejected tx from the same divergent peer every second. 60s TTL: a transient reason
                 # (mempool full, account funded later) is retried after the cooldown.
@@ -710,7 +719,11 @@ class MemServer:
                                        for t in self.transaction_pool)
                     _cool = self.reject_cooldown_s(result.get("message"), _funder_seen)
                     if _cool:
-                        self._tx_reject_cache[tx["txid"]] = now + _cool
+                        # A BODY THAT IS NOT WHAT ITS TXID NAMES says nothing about the txid, only about who served it: cool
+                        # that peer's copy, or one peer with a broken copy keeps the real transaction out of our pool.
+                        _why, _from = str(result.get("message")), getattr(self, "_body_from", {}).get(tx["txid"])
+                        _copy = _from and any(w in _why for w in ("Malformed", "Invalid txid", "Invalid signature"))
+                        self._tx_reject_cache[(_from, tx["txid"]) if _copy else tx["txid"]] = now + _cool
                     # REJECT TELEMETRY (/status recent_tx_rejects): fork seed h68261 was a 4-minute-old
                     # collect blob our pool simply did not hold — and nothing recorded whether it was
                     # refused (and why) or never delivered. A refused SYSTEM tx is a future fork; make
@@ -745,6 +758,7 @@ class MemServer:
             for i in ids:
                 if (isinstance(i, str) and len(i) <= 64 and i not in local and i not in claimed
                         and self._tx_reject_cache.get(i, 0) <= _now   # recently refused -> cooling down
+                        and self._tx_reject_cache.get((peer, i), 0) <= _now   # ...or this peer's copy was a bad one
                         and kv_ops.tx_get(i) is None):        # already MINED -> never re-fetch (the old flood)
                     want.append(i)
                     if len(want) >= self._RECONCILE_MAX_IDS:
@@ -757,10 +771,16 @@ class MemServer:
         batches = await asyncio.gather(*[
             post_txs_by_id(peer, self.port, want, self.logger, self.purge_peers_list, semaphore)
             for peer, want in plans])
-        out = []
-        for batch in batches:
-            if isinstance(batch, list):
-                out.extend(batch)
+        # ONLY WHAT WE ASKED FOR, once: a peer's answer is otherwise a way to make this node validate anything it likes.
+        out, self._body_from = [], {}
+        for (peer, want), batch in zip(plans, batches):
+            wanted = set(want)
+            for tx in batch if isinstance(batch, list) else ():
+                i = tx.get("txid") if isinstance(tx, dict) else None
+                if isinstance(i, str) and i in wanted:
+                    wanted.discard(i)
+                    self._body_from[i] = peer
+                    out.append(tx)
         return out
 
 
@@ -774,8 +794,13 @@ class MemServer:
         vote is typically REFUSED as a duplicate section, so hooking after admission would drop the
         evidence). We remember the last signed attest tx per (sender, epoch); a second one with a
         DIFFERENT target_hash is an irrefutable double-vote — build the proof from the two full signed
-        txs and merge the fee-exempt slash tx into our own pool (gossip carries it from there). The
-        memory is one tx per validator per epoch, pruned two epochs back — bounded by the committee size.
+        txs and merge the fee-exempt slash tx into our own pool (gossip carries it from there).
+
+        WHAT IS REMEMBERED IS PROVEN (review 2026-12-24). This runs before admission, on whatever a peer sends, so
+        a record needs all three: an epoch around OUR tip (never the message's own idea of now: one far-future
+        epoch used to prune every real record), a sender whose bond can be slashed (anything else is no offence a
+        slash could punish, and it bounds the memory to the bonded set), and a signature that verifies (a forged
+        first vote used to take the slot and hide a real double vote behind it).
 
         Never raises into admission, and never fires on our own txs re-entering (same target_hash)."""
         try:
@@ -791,12 +816,21 @@ class MemServer:
                 return
             if not hasattr(self, "_attest_watch"):
                 self._attest_watch = {}
+            from protocol import EPOCH_LENGTH, SLASH_BOND_PENALTY
+            current = self.latest_block["block_number"] // EPOCH_LENGTH
+            if not isinstance(sender, str) or not current - 2 <= epoch <= current + 1:
+                return
             prev = self._attest_watch.get((sender, epoch))
             if prev is None:
-                self._attest_watch[(sender, epoch)] = transaction
+                from ops.account_ops import get_account
+                from ops.transaction_ops import open_attestation
+                if (get_account(sender, create_on_error=False) or {}).get("bonded", 0) < SLASH_BOND_PENALTY \
+                        or not open_attestation(transaction):
+                    return
                 # prune: nothing older than 2 epochs back can still be slashed ahead of its dedup anyway
-                for k in [k for k in self._attest_watch if k[1] < epoch - 2]:
+                for k in [k for k in self._attest_watch if k[1] < current - 2]:
                     self._attest_watch.pop(k, None)
+                self._attest_watch[(sender, epoch)] = transaction
                 return
             prev_att = (prev.get("data") or {}).get("attest") if prev.get("recipient") == "duty" \
                 else (prev.get("data") or {})
@@ -820,7 +854,10 @@ class MemServer:
         # AUDIT FIX: a malicious peer can serve a /transaction_pool list with a malformed entry; the
         # pre-validation field accesses below (sender, max_block) would KeyError/TypeError and abort
         # the whole merge batch. Reject malformed txs up front so the rest of the batch still merges.
-        if (not isinstance(transaction, dict) or "sender" not in transaction
+        # INVARIANT: every field the door reads before validation is typed HERE. A list as `recipient` used to reach a set
+        # lookup, raise, and end the whole peer pass: no pool save, no peer purge, as long as one peer served it.
+        if (not isinstance(transaction, dict) or not isinstance(transaction.get("sender"), str)
+                or not isinstance(transaction.get("recipient"), str)
                 or not isinstance(transaction.get("max_block"), int)
                 or isinstance(transaction.get("max_block"), bool)):
             return {"result": False, "message": "Malformed transaction"}

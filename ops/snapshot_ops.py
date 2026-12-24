@@ -1225,14 +1225,17 @@ def agree_snapshot(statuses, min_peers=SNAPSHOT_MIN_PEERS, threshold=0.8, seed_i
 
 
 async def fetch_block(target, port, block_hash, timeout=15):
-    """fetch a single block dict from a peer by hash, or None"""
+    """The block `block_hash` names, from a peer, or None. INVARIANT: the body is proven here, on the wire, because every
+    history path (window refill, deep fill, re-anchor, branch adoption) walks parent_hash down from what this returns and
+    stores it: a forged body that only CLAIMED the hash was kept, with every forged ancestor it named."""
+    from ops.block_ops import body_is
     from ops import peer_http
     from ops.net_ops import unpack_zstd_peer, MAX_PEER_BODY
     try:
         code, body = await peer_http.fetch(target, port, f"/get_block?hash={block_hash}&compress=zstd", cap=MAX_PEER_BODY,
                                            timeout=timeout)
         block = unpack_zstd_peer(body) if code == 200 else None   # bomb-capped zstd wire
-        return block if isinstance(block, dict) else None
+        return block if body_is(block, block_hash) else None
     except Exception:
         return None
 

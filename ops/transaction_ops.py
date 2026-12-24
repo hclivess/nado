@@ -202,6 +202,50 @@ def construct_slash_tx(keydict, proof, max_block):
     return tx
 
 
+def open_attestation(tx, judge_height=None):
+    """(sender, target_epoch, target_hash) of a signed attestation of THIS chain, or None when it proves nothing. May raise
+    on a malformed one: both callers (the proof below, the watchtower) treat that as None."""
+    if not isinstance(tx, dict) or tx.get("recipient") not in ("attest", "duty"):
+        return None
+    # CHAIN BINDING (critical): the attested content is {target_epoch, target_hash} — both
+    # chain-INDEPENDENT (epoch numbering restarts at 0 at every genesis). Without this check an
+    # attacker could pair a validator's attestation from a PREVIOUS chain generation with its
+    # attestation for the same epoch number on THIS chain: both signatures verify, both bind to the
+    # sender, the epochs match, and the target_hashes differ (different lineage) — a valid-looking
+    # equivocation proof that burns an honest validator's bond, repeatable once per overlapping
+    # epoch until the stake is gone. Old-generation bodies survive rerolls on disk and in backups,
+    # so this is reachable in practice (it went live the moment betanet-8 was rerolled to
+    # betanet-9). The block-authorship proof is implicitly chain-bound via parent_hash; this one
+    # is not, so bind it explicitly. chain_id is inside the signed txid preimage, so it cannot be
+    # forged onto a foreign-chain attestation.
+    if tx.get("chain_id") != CHAIN_ID:
+        return None
+    pk, sig, txid, sender = tx.get("public_key"), tx.get("signature"), tx.get("txid"), tx.get("sender")
+    if not (pk and sig and txid and sender) or not isinstance(sig, str):
+        return None
+    _d0 = tx.get("data") or {}
+    if tx.get("recipient") == "duty":
+        _d0 = _d0.get("attest") or {}
+    from ops.auth_ops import key_valid_at
+    _h = int(_d0.get("target_epoch", 0)) * EPOCH_LENGTH if isinstance(_d0.get("target_epoch"), int) else 0
+    if not key_valid_at(pk, sender, _h, judge_height):         # the key must have authorized the sender THEN
+        return None
+    body = {k: v for k, v in tx.items() if k not in ("txid", "signature")}
+    if create_txid(body) != txid:                              # txid binds the full attestation body
+        return None
+    # the attestation's own scheme: its `alg` rides in its txid (a tagged attestation is valid from
+    # SIG_EVERYWHERE_HEIGHT; key_valid_at above already bound this key to the sender under its scheme)
+    _alg = tx.get("alg")
+    if _alg is not None and (not _P.sig_scheme_live(_alg, judge_height) or _alg == _P.SIG_DEFAULT):
+        return None
+    if not verify(signed=sig, public_key=pk, message=unhex(txid), alg=_alg):
+        return None
+    d = tx.get("data") or {}
+    if tx.get("recipient") == "duty":                          # attest section inside a merged duty tx
+        d = d.get("attest") or {}
+    return sender, d.get("target_epoch"), d.get("target_hash")
+
+
 def verify_attestation_equivocation_proof(proof, judge_height=None):
     """Verify an FFG ATTESTATION double-vote: the SAME bonded validator SIGNED two attestations for the SAME
     target_epoch but DIFFERENT target_hash. proof = {"attest_a": <signed attest tx>, "attest_b": <signed
@@ -209,47 +253,8 @@ def verify_attestation_equivocation_proof(proof, judge_height=None):
     key-holder can sign either attestation, and there is NO honest reason to attest two checkpoints for one
     epoch — so a valid proof is irrefutable evidence of a finality double-vote."""
     try:
-        def _open(tx):
-            if not isinstance(tx, dict) or tx.get("recipient") not in ("attest", "duty"):
-                return None
-            # CHAIN BINDING (critical): the attested content is {target_epoch, target_hash} — both
-            # chain-INDEPENDENT (epoch numbering restarts at 0 at every genesis). Without this check an
-            # attacker could pair a validator's attestation from a PREVIOUS chain generation with its
-            # attestation for the same epoch number on THIS chain: both signatures verify, both bind to the
-            # sender, the epochs match, and the target_hashes differ (different lineage) — a valid-looking
-            # equivocation proof that burns an honest validator's bond, repeatable once per overlapping
-            # epoch until the stake is gone. Old-generation bodies survive rerolls on disk and in backups,
-            # so this is reachable in practice (it went live the moment betanet-8 was rerolled to
-            # betanet-9). The block-authorship proof is implicitly chain-bound via parent_hash; this one
-            # is not, so bind it explicitly. chain_id is inside the signed txid preimage, so it cannot be
-            # forged onto a foreign-chain attestation.
-            if tx.get("chain_id") != CHAIN_ID:
-                return None
-            pk, sig, txid, sender = tx.get("public_key"), tx.get("signature"), tx.get("txid"), tx.get("sender")
-            if not (pk and sig and txid and sender) or not isinstance(sig, str):
-                return None
-            _d0 = tx.get("data") or {}
-            if tx.get("recipient") == "duty":
-                _d0 = _d0.get("attest") or {}
-            from ops.auth_ops import key_valid_at
-            _h = int(_d0.get("target_epoch", 0)) * EPOCH_LENGTH if isinstance(_d0.get("target_epoch"), int) else 0
-            if not key_valid_at(pk, sender, _h, judge_height):         # the key must have authorized the sender THEN
-                return None
-            body = {k: v for k, v in tx.items() if k not in ("txid", "signature")}
-            if create_txid(body) != txid:                              # txid binds the full attestation body
-                return None
-            # the attestation's own scheme: its `alg` rides in its txid (a tagged attestation is valid from
-            # SIG_EVERYWHERE_HEIGHT; key_valid_at above already bound this key to the sender under its scheme)
-            _alg = tx.get("alg")
-            if _alg is not None and (not _P.sig_scheme_live(_alg, judge_height) or _alg == _P.SIG_DEFAULT):
-                return None
-            if not verify(signed=sig, public_key=pk, message=unhex(txid), alg=_alg):
-                return None
-            d = tx.get("data") or {}
-            if tx.get("recipient") == "duty":                          # attest section inside a merged duty tx
-                d = d.get("attest") or {}
-            return sender, d.get("target_epoch"), d.get("target_hash")
-        ra = _open((proof or {}).get("attest_a")); rb = _open((proof or {}).get("attest_b"))
+        ra = open_attestation((proof or {}).get("attest_a"), judge_height)
+        rb = open_attestation((proof or {}).get("attest_b"), judge_height)
         if not ra or not rb:
             return None
         (sa, ea, ha), (sb, eb, hb) = ra, rb

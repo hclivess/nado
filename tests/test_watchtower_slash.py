@@ -61,6 +61,12 @@ class _Log:
 VALIDATOR = generate_keys()
 EPOCH = 1000
 
+from genesis import create_indexers                                      # noqa: E402
+from ops.account_ops import create_account                               # noqa: E402
+from protocol import SLASH_BOND_PENALTY                                  # noqa: E402
+create_indexers()
+create_account(VALIDATOR["address"], bonded=SLASH_BOND_PENALTY)          # only a bond can be slashed, so only a bond is watched
+
 
 def duty_attest(target_hash, max_block=60123):
     return construct_duty_tx(VALIDATOR, max_block,
@@ -128,10 +134,37 @@ def t_cross_chain_replay_is_refused_by_the_proof_verifier():
 def t_the_watch_memory_is_bounded():
     host = _WatchHost()
     for e in range(EPOCH, EPOCH + 6):
+        host.latest_block = {"block_number": e * 60}
         tx = construct_duty_tx(VALIDATOR, 60123, attest={"target_epoch": e, "target_hash": "ff" * 32})
         host.maybe_watchtower_slash(tx)
-    assert all(k[1] >= EPOCH + 3 for k in host._attest_watch), \
+    assert host._attest_watch and all(k[1] >= EPOCH + 3 for k in host._attest_watch), \
         "the per-epoch watch memory grows forever"
+
+
+def t_a_vote_far_from_our_tip_is_not_remembered_and_forgets_nothing():
+    host = _WatchHost()
+    host.maybe_watchtower_slash(duty_attest("aa" * 32))
+    for e in (10 ** 9, EPOCH + 2, EPOCH - 3, -1):
+        host.maybe_watchtower_slash(construct_duty_tx(VALIDATOR, 60123, attest={"target_epoch": e, "target_hash": "ff" * 32}))
+    assert set(host._attest_watch) == {(VALIDATOR["address"], EPOCH)}, f"the memory holds {set(host._attest_watch)}"
+    host.maybe_watchtower_slash(duty_attest("bb" * 32))
+    assert len(host.merged) == 1, "a far-future vote made the watchtower forget the real one"
+
+
+def t_a_forged_first_vote_hides_no_double_vote():
+    host = _WatchHost()
+    forged = duty_attest("cc" * 32)
+    forged["signature"] = duty_attest("dd" * 32)["signature"]
+    for tx in (forged, duty_attest("aa" * 32), duty_attest("bb" * 32)):
+        host.maybe_watchtower_slash(tx)
+    assert len(host.merged) == 1, "a forged vote took the slot and the real double vote went unpunished"
+
+
+def t_a_sender_with_nothing_to_slash_is_not_remembered():
+    host = _WatchHost()
+    for _ in range(3):
+        host.maybe_watchtower_slash(construct_duty_tx(generate_keys(), 60123, attest={"target_epoch": EPOCH, "target_hash": "ff" * 32}))
+    assert not getattr(host, "_attest_watch", None), "free identities fill the memory"
 
 
 for name, fn in [(n, f) for n, f in list(globals().items()) if n.startswith("t_")]:

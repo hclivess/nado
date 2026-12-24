@@ -845,6 +845,23 @@ def block_content_hash(block: dict) -> str:
     return blake2b_hash_link(link_from=block["parent_hash"], link_to=preimage)
 
 
+def body_is(block, block_hash) -> bool:
+    """Is this body, from anyone, the block that `block_hash` names? The hash is RECOMPUTED: a body is whatever its sender
+    wrote, its own "block_hash" field included. Genesis alone hashes (timestamp, no transactions) (genesis.make_genesis),
+    and only a body with no parent and no transactions can be it: "I am block 0" is not a way around the check."""
+    try:
+        if block["block_hash"] != block_hash:
+            return False
+        number = block["block_number"]
+        if number == 0 and not isinstance(number, bool):
+            return (block["parent_hash"] is None and block["block_transactions"] == []
+                    and blake2b_hash_link(link_from=block["block_timestamp"], link_to=[]) == block_hash)
+        return (isinstance(number, int) and number > 0 and isinstance(block["block_transactions"], list)
+                and block_content_hash(block) == block_hash)
+    except Exception:
+        return False
+
+
 def save_block(block: dict, logger):
     """Persist a block body into the append-only SEGMENT store (ops/segment_store.py) — the single
     storage choke point, where the HASH-CONSISTENCY invariant is enforced: the (peer-supplied) hash

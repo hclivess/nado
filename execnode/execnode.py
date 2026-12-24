@@ -442,6 +442,7 @@ async def _recover_from_revert(session, status, reason):
 # --- DA layer: erasure-coded availability for the shielded-transfer STARK proofs (too big for an L1 blob,
 # so only the transfer STATEMENT + the proof's `commitment` ride on-chain). This node keeps a local DaStore;
 # NADO_DA_URL is a peer DA node to fetch a proof from by commitment when we don't hold it locally.
+from ops import da
 from ops.da_store import DaStore, reconstruct_from
 from ops.files import replace_file
 DA_DIR = os.environ.get("NADO_EXEC_DA", "exec_da")
@@ -3142,66 +3143,76 @@ async def _da_sources(session):
     return out
 
 
+async def _da_json(session, url):
+    """One small GET of a DA object: the parsed JSON, or None when that source does not hold it. Raises on a bad answer."""
+    # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
+    async with session.get(url, timeout=aiohttp.ClientTimeout(total=10), allow_redirects=False) as r:
+        return await r.json() if r.status == 200 else None
+
+
+DA_SOURCE_STRIKES = 3        # bad or failed answers one source may give before the next is asked
+DA_SOURCE_BUDGET_S = 60      # and the time it may take in all
+
+
+async def _da_shards_from(session, src, commitment, held):
+    """Add to `held` what one source can PROVE. held: {(k, n, stripes, length): {i: (i, shard, proof)}}. Returns the
+    manifest once k of its shards are held, else None."""
+    m = await _da_json(session, f"{src}/da/meta?c={commitment}")
+    if m is None:
+        return None
+    key = tuple(int(m[f]) for f in ("k", "n", "stripes", "length"))
+    k, n = key[:2]
+    if not 1 <= k <= n <= DA_N_MAX or min(key) < 0:          # bounds what a peer's claim can make us ask for
+        return None
+    # PIN THE COMMITMENT WE ASKED FOR: the peer's own "commitment" field is just a claim. The manifest is bound into every
+    # leaf (ops/da.py _leaf), so verify_sample authenticates k/n/stripes/length together with the shard: a lied manifest
+    # (a shorter `length` truncates the decode to different bytes) has no shard that verifies.
+    meta = dict(zip(("k", "n", "stripes", "length"), key), commitment=commitment)
+    pairs, strikes, until = held.setdefault(key, {}), 0, time.monotonic() + DA_SOURCE_BUDGET_S
+    for i in range(n):
+        if len(pairs) >= k or strikes >= DA_SOURCE_STRIKES or time.monotonic() > until:
+            break
+        if i in pairs:
+            continue
+        try:
+            j = await _da_json(session, f"{src}/da/shard?c={commitment}&i={i}")
+            if j is None:
+                continue                                     # a node may hold only some shards: not a fault
+            shard = bytes.fromhex(j["shard"])
+            if await asyncio.to_thread(da.verify_sample, commitment, i, shard, j["proof"], meta):
+                pairs[i] = (i, shard, j["proof"])
+                continue
+        except Exception:
+            pass
+        strikes += 1
+    return meta if len(pairs) >= k else None
+
+
 async def da_fetch(session, commitment):
-    """Resolve `commitment` to bytes: local store first, else collect k(+1) VERIFIED shards from ACROSS the
-    peer network (any peers that hold them) and reconstruct trustlessly. Caches the result locally so this
-    node can then re-serve it (proofs spread organically as nodes fetch). Returns bytes or None if the whole
-    reachable network can't supply k good shards."""
+    """Resolve `commitment` to bytes: local store first, else k PROVEN shards collected across the peer network, cached so
+    this node can serve them on. None ONLY when no reachable source, asked in turn, could supply them.
+
+    INVARIANT (review 2026-12-24): NO SOURCE CAN SPOIL ANOTHER'S ANSWER. A None that lasts past the exec DA deadline makes
+    this node refuse an op the others applied, which splits the exec state. The first peer's manifest used to be kept for
+    the whole search and its shards stored unchecked, so one peer with a wrong answer was enough. Each source now brings
+    its own manifest, a shard counts once it verifies against the commitment, and a failed source only means the next."""
     local = DA.get(commitment)
     if local is not None:
         return local
-    meta, pairs = None, {}
+    held = {}
     for src in await _da_sources(session):
         try:
-            if meta is None:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(f"{src}/da/meta?c={commitment}",
-                                       timeout=aiohttp.ClientTimeout(total=10), allow_redirects=False) as r:
-                    meta = await r.json() if r.status == 200 else None
-                # meta is UNTRUSTED (from a peer). Bound k/n before iterating so a lied manifest can't drive
-                # an unbounded fetch loop; the definitive check is the commitment round-trip after reconstruct.
-                if isinstance(meta, dict) and not (1 <= int(meta.get("k", 0)) <= int(meta.get("n", 0)) <= DA_N_MAX):
-                    meta = None
+            meta = await _da_shards_from(session, src, commitment, held)
             if meta is None:
                 continue
-            need = int(meta["k"]) + 1                        # +1 gives da.reconstruct its consistency check
-            for i in range(int(meta["n"])):
-                if i in pairs:
-                    continue
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(f"{src}/da/shard?c={commitment}&i={i}",
-                                       timeout=aiohttp.ClientTimeout(total=10), allow_redirects=False) as r:
-                    if r.status != 200:
-                        continue
-                    jj = await r.json()
-                pairs[i] = (i, bytes.fromhex(jj["shard"]), jj["proof"])
-                if len(pairs) >= need:
-                    break
-            if len(pairs) >= need:
-                break
+            k, n = meta["k"], meta["n"]
+            pairs = held[(k, n, meta["stripes"], meta["length"])]
+            data = await asyncio.to_thread(reconstruct_from, meta, list(pairs.values()))
+            DA.put(data, k, n)                               # cache -> we can now serve it too
+            return data
         except Exception:
             continue
-    if meta is None or len(pairs) < int(meta["k"]):
-        return None
-    try:
-        k, n = int(meta["k"]), int(meta["n"])
-        # PIN THE COMMITMENT WE ASKED FOR. `meta` came from a peer, so its own "commitment" field is just a
-        # claim; everything below must be checked against the commitment the CALLER wants resolved.
-        meta = dict(meta, commitment=commitment)
-        # reconstruct_from verifies every shard against that commitment — and, since the manifest is bound
-        # into each leaf (ops/da.py _leaf), that same check now authenticates k/n/stripes/length as well.
-        # A lied manifest (e.g. a shorter `length`, which truncates the decode to different bytes that would
-        # still pass a shard-only check) fails there, so every honest node reconstructs identical bytes.
-        #
-        # THIS USED TO RE-ENCODE THE WHOLE BLOB and compare commitments, because the manifest sat OUTSIDE
-        # the commitment and nothing else could bind it. That round-trip cost ~50 s on a 118 MiB settle
-        # proof — inside block validation — which is a large part of why a peer could not resolve a
-        # DA-carried proof inside the block cadence at all.
-        data = reconstruct_from(meta, list(pairs.values()))
-        DA.put(data, k, n)                                   # cache -> we can now serve it too
-        return data
-    except Exception:
-        return None
+    return None
 
 
 async def h_roots(request):

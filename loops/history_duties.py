@@ -400,7 +400,7 @@ class HistoryDuties:
                 if not isinstance(st, dict) or st.get("chain_id") != CHAIN_ID:
                     continue
                 try:
-                    pe = int(st.get("earliest_block_height", 10 ** 12))
+                    pe = max(0, int(st.get("earliest_block_height", 10 ** 12)))   # nothing is deeper than genesis
                 except (TypeError, ValueError):
                     continue
                 if pe < cur:
@@ -408,8 +408,14 @@ class HistoryDuties:
             if not cands:
                 self.logger.info(f"Archive refill: history starts at {cur} and no peer reaches deeper; will retry")
                 return
-            cands.sort()
-            depth, source = cands[0]
+            # A PEER THAT DID NOT DELIVER GOES LAST. "Deepest" is the peer's own claim, so taking the deepest every time
+            # let one that serves nothing hold the refill for ever. Our floor moving clears the list.
+            at, tried = getattr(self, "_refill_tried", (cur, ()))
+            tried = tried if at == cur else ()
+            if all(ip in tried for _pe, ip in cands):
+                tried = ()
+            depth, source = min(c for c in cands if c[1] not in tried)
+            self._refill_tried = (cur, (*tried, source))
             self.logger.warning(f"Archive refill: history starts at {cur}; peer {source} reaches {depth} — "
                                 f"filling {cur - max(depth, 0)} blocks in the background")
             self._start_deep_fill(source, [], cur, eb.get("block_hash"))
