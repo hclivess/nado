@@ -55,16 +55,7 @@ def credit_block_reward(block, logger, revert=False):
     reward = block["block_reward"]
     creator = block["block_creator"]
     if block_lane(block) == "open":
-        tip, dividend, treasury = split_open_block_reward(reward)
-        change_balance(address=creator, amount=tip, revert=revert, logger=logger)
-        if dividend:
-            change_balance(address=DIVIDEND_POOL, amount=dividend, revert=revert, logger=logger)
-            # track the per-epoch dividend inflow (deterministic, revert-symmetric) so the exec node can
-            # accrue an epoch-bound amount over weights_at_epoch instead of a live pool-balance delta.
-            kv_ops.dividend_inflow_add(epoch_of(block["block_number"]), dividend, revert)
-        if treasury:
-            change_balance(address=TREASURY_ADDRESS, amount=treasury, revert=revert, logger=logger)
-        increase_produced_count(address=creator, amount=tip, revert=revert, logger=logger)
+        creator_share, dividend, treasury = split_open_block_reward(reward)
     else:
         # BONDED lane: producer keeps the majority, a modest slice funds the presence dividend, treasury 10%.
         producer_cut, dividend, treasury = split_bonded_block_reward(reward)
@@ -82,15 +73,15 @@ def credit_block_reward(block, logger, revert=False):
         held = unbonding_share(creator, producer_cut, block["block_number"])
         creator_share -= held
         dividend += held
-        change_balance(address=creator, amount=creator_share, revert=revert, logger=logger)
-        if dividend:
-            change_balance(address=DIVIDEND_POOL, amount=dividend, revert=revert, logger=logger)
-            # track the per-epoch dividend inflow (deterministic, revert-symmetric) so the exec node can
-            # accrue an epoch-bound amount over weights_at_epoch instead of a live pool-balance delta.
-            kv_ops.dividend_inflow_add(epoch_of(block["block_number"]), dividend, revert)
-        if treasury:
-            change_balance(address=TREASURY_ADDRESS, amount=treasury, revert=revert, logger=logger)
-        increase_produced_count(address=creator, amount=creator_share, revert=revert, logger=logger)
+    change_balance(address=creator, amount=creator_share, revert=revert, logger=logger)
+    if dividend:
+        change_balance(address=DIVIDEND_POOL, amount=dividend, revert=revert, logger=logger)
+        # track the per-epoch dividend inflow (deterministic, revert-symmetric) so the exec node can
+        # accrue an epoch-bound amount over weights_at_epoch instead of a live pool-balance delta.
+        kv_ops.dividend_inflow_add(epoch_of(block["block_number"]), dividend, revert)
+    if treasury:
+        change_balance(address=TREASURY_ADDRESS, amount=treasury, revert=revert, logger=logger)
+    increase_produced_count(address=creator, amount=creator_share, revert=revert, logger=logger)
 
 
 def apply_treasury_burn(block, logger, revert=False):

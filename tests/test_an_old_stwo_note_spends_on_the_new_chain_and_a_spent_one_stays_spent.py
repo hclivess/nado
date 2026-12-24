@@ -18,13 +18,10 @@ Run: python3 tests/test_an_old_stwo_note_spends_on_the_new_chain_and_a_spent_one
 """
 import os, sys, tempfile, struct, copy, json, subprocess
 _REAL_HOME = os.path.expanduser("~")
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-carry-e2e-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
+import _harness
+_T = _harness.isolate("nado-test-stwo-carry-e2e-")
 GEN_FILE = os.path.join(_T, "exec_genesis.json")
 os.environ["NADO_EXEC_GENESIS"] = GEN_FILE
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._stwo_js_build import Env
 

@@ -12,13 +12,12 @@ the host build compiles it, LeaseTest runs the rest):
   5. a seed the keystore cannot seal yet is kept in memory, never written in the clear (2026-12-18 audit).
 Run: python3 tests/test_the_phone_keeps_its_renew_key_sealed_under_the_keystore.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-phone-sealed-key-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-phone-sealed-key-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

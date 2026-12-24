@@ -8,9 +8,8 @@ probed twice for one tip; our own ip is never the peer asked.
 Run: python3 tests/test_competing_tip_remeasure.py
 """
 import _harness
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_ctr_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys
+_harness.isolate("nado_ctr_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import loops.core_loop as CL
 from loops.core_loop import CoreClient

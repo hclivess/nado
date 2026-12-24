@@ -8,9 +8,9 @@ the operator's word (2026-12-17); this keeps them from coming back with a copy-p
 import os
 import re
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-dead-seed-")
+import _harness
+_harness.isolate("nado-dead-seed-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEAD = ["208.87.242.141", "173.242.56.148"]   # the second stopped answering; removed the same day
 fails = []

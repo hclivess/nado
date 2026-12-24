@@ -32,6 +32,8 @@ import os
 import threading
 import time
 
+from ops.files import write_json
+
 MAX_CHIPS = 5000
 MAX_CERT_HEX = 8192          # an EK certificate is ~1-2 KB; anything larger is not one
 MAX_PENDING = 8              # pending measurements kept per chip, until one's enrolment is proven
@@ -129,10 +131,7 @@ def note(home, l1_identity, manufacturer, h1_hex, l1_path, verify, enrol_id="", 
 
 
 def _save(home, rows):
-    tmp = _path(home) + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(rows, f, sort_keys=True)
-    os.replace(tmp, _path(home))
+    write_json(_path(home), rows, sort_keys=True)
 
 
 def summary(home, proven=None):

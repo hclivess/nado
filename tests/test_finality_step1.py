@@ -6,9 +6,9 @@ incorporate-time advance formula max(prev, H - FINALITY_DEPTH); and the core saf
 rollback_one_block REFUSES (FinalityViolation) to revert a block at/below the finalized floor, but
 does NOT refuse at the boundary just above it.
 """
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_final_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback
+import _harness
+_harness.isolate("nado_final_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
@@ -25,7 +25,6 @@ from ops.block_ops import save_block
 from rollback import rollback_one_block, FinalityViolation
 from protocol import FINALITY_DEPTH
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

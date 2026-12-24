@@ -14,12 +14,9 @@ Run: python3 tests/test_reveal_less_epoch_beacon_waits_for_reveals.py
 import os
 import re
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-beacon-extend-")   # never the live database (assign, not setdefault)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-beacon-extend-")   # never the live database (assign, not setdefault)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 

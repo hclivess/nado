@@ -21,11 +21,10 @@ loader. (Replaces the gen-28 -> gen-29 test G9 slice 3a retired with the field V
 
 Run: python3 tests/test_an_open_swap_a_taken_loan_or_a_live_game_refuses_a_reroll_carry_and_a_closed_one_crosses_it.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-otc-lend-pool-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import shutil
+import _harness
+_harness.isolate("nado-test-carry-otc-lend-pool-")
 HOME = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -42,7 +41,6 @@ from execnode import exec_genesis as EG
 from tools import carry
 import tools.alphanet6_carryforward as C
 
-import _harness
 T = _harness.Report()
 MK, TK, LENDER, BORROWER, P1, P2 = "ndoMAKER", "ndoTAKER", "ndoLENDER", "ndoBORROWER", "ndoP1", "ndoP2"
 NOW = int(time.time())

@@ -19,6 +19,8 @@ to [200, 300] so the fork point sits BELOW the window (undetermined range) — t
 
 Run: python3 tests/test_canonical_restore_executor.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import json
 import os
 import subprocess

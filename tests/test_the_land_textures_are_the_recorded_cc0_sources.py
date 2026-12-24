@@ -5,18 +5,18 @@ Haven originals, all CC0 1.0 (public domain): the pictures every player download
   * SOURCE.txt states the licence and lists an original (Poly Haven URL + its published MD5) for every material's colour
     and normal map, and an output SHA-256 for every file in the folder — nothing unlisted, nothing missing;
   * every output's bytes hash to its line (an edit, a re-encode or a swapped file fails here);
+  * the birches' bark is a silver birch's, from a public-domain photograph (tools/land_birch.py), pale near and far;
   * the tool's material table and the folder agree, and the page loads the ground's six from it.
 
 Run: python3 tests/test_the_land_textures_are_the_recorded_cc0_sources.py
 """
-import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-textures-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os  # ISOLATION FIRST (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-test-land-textures-")
 import hashlib, importlib.util, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 
@@ -45,8 +45,16 @@ files = sorted(f for f in os.listdir(D) if f.endswith(".jpg"))
 check("every file in the folder is pinned, and every pin is a file", sorted(pins) == files, (sorted(set(files) ^ set(pins))))
 bad = [f for f in files if hashlib.sha256(open(os.path.join(D, f), "rb").read()).hexdigest() != pins.get(f)]
 check("every texture's bytes are the recorded ones", not bad, bad)
-check("the tool's materials are exactly the folder's (and the phone set)", sorted([f"{k}_{t}.jpg" for k in TL.MATERIALS for t in ("col", "nor")] + TL.phone_files()) == files,
-      sorted(set(files) ^ set([f"{k}_{t}.jpg" for k in TL.MATERIALS for t in ("col", "nor")] + TL.phone_files())))
+# THE BIRCHES' BARK IS A BIRCH'S (2026-12-23): neither texture library has one, so it is made from a public-domain photograph
+# by its own tool; until then the birches wore a dark willow, black poles in the wood
+BIRCH = ["birch_col.jpg", "birch_nor.jpg"]
+check("the birch bark's photograph is recorded: its address, its SHA-1, its author, public domain",
+      re.search(r"^https://upload\.wikimedia\.org/\S+/Silver_Birch_Bark\.JPG sha1:[0-9a-f]{40}$", src, re.M) and "Rosser1954" in src and "Wikimedia Commons, public domain" in src)
+far = re.search(r"birch_col ([0-9.]+) ([0-9.]+) ([0-9.]+)\)", land)
+check("…and the far birches are baked in that pale skin's colour, not a dark one", far and min(map(float, far.groups())) > 0.2
+      and f"TSL.vec3({', '.join(far.groups())})" in land, far and far.groups())
+check("the tool's materials are exactly the folder's (and the birch, and the phone set)", sorted(BIRCH + [f"{k}_{t}.jpg" for k in TL.MATERIALS for t in ("col", "nor")] + TL.phone_files()) == files,
+      sorted(set(files) ^ set(BIRCH + [f"{k}_{t}.jpg" for k in TL.MATERIALS for t in ("col", "nor")] + TL.phone_files())))
 # THE PHONE SET (#139/#150): the ground at 512 px for a phone, made from the 1024 px outputs; a quarter of the bytes
 ground = [k for k, (_, px) in TL.MATERIALS.items() if px > TL.PHONE_PX]
 # (seven since 2026-11-25: "forest", a wood's floor of leaf litter, under the canopy — the trees were "2002 garbage" over a

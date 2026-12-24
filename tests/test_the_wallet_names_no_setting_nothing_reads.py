@@ -10,9 +10,9 @@ os.environ / os.getenv by a program outside tests/ and static/; and the tab's bo
 
 Run: python3 tests/test_the_wallet_names_no_setting_nothing_reads.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-wallet-settings-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-wallet-settings-")
 import glob, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

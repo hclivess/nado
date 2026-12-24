@@ -1,5 +1,6 @@
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-csprng-")   # BEFORE any node import (CLAUDE.md rule 4)
+import os
+import _harness
+_harness.isolate("nado-csprng-")   # BEFORE any node import (CLAUDE.md rule 4)
 """THE SERVER KEY AND EVERY NONCE COME FROM THE OS CSPRNG (bandit B311 triage, 2026-09-30; audit M-12, 2026-07-02).
 
 hashing.create_nonce() minted the config server_key (length 64 — the secret that authorizes /terminate and /force_sync

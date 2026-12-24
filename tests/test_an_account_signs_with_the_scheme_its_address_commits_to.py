@@ -19,11 +19,9 @@ generation 28's rules. What the inlined `>= 1` still refuses is pinned: a tagged
 
 Run: python3 tests/test_an_account_signs_with_the_scheme_its_address_commits_to.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-sigschemes-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import _harness
+_harness.isolate("nado-test-sigschemes-")
 import logging, secrets
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -161,7 +159,7 @@ check("fndsa512: the signature itself is valid (the plugin works)",
 v = verdict(fn_tx)
 check("fndsa512: ...but the chain refuses it (not offered until FIPS 206 is final)", v is not None and "alg must be" in v, v)
 
-# ---- the block auth leaf and raw evidence ----------------------------------------------------------------------------
+# ---- the block auth leaf ----------------------------------------------------------------------------
 tx65 = signed(body(KEYS["mldsa65"], carry_pk=False), KEYS["mldsa65"], "mldsa65")
 blk = {"block_number": G, "block_transactions": [honest44, tx65]}
 ents = A.auth_entries(blk)
@@ -171,15 +169,5 @@ check("auth leaf: a tagged tx declares its scheme's kind", ents[1]["kind"] == A.
       ents[1]["alg"] == "mldsa65")
 check("auth kinds are never reused", len(set(A.KIND_SINGLE_BY_ALG.values()) | {A.KIND_SINGLE_MLDSA44, A.KIND_MULTISIG_MLDSA44})
       == len(A.KIND_SINGLE_BY_ALG) + 2)
-root, count = A.auth_commitments(blk)
-blk.update(auth_root=root, auth_count=count)
-pks = {ML44["address"]: ML44["public_key"], KEYS["mldsa65"]["address"]: KEYS["mldsa65"]["public_key"]}
-vsig = lambda s, pk, txid, alg=None: verify(s, pk, unhex(txid), alg)
-ok, why = A.evidence_ok(A.raw_evidence(blk), blk, resolve_pubkey=pks.get, verify_sig=vsig)
-check("raw evidence verifies a tagged signature under its own scheme", ok, why)
-bad = dict(blk, block_transactions=[honest44, dict(tx65, signature=signed(body(KEYS["mldsa65"]), KEYS["mldsa65"], "mldsa65")["signature"])])
-ok, why = A.evidence_ok(A.raw_evidence(bad), bad, resolve_pubkey=pks.get, verify_sig=vsig)
-check("raw evidence refuses a tagged signature over another txid", not ok, why)
-
 print("\nALL PASS — an account signs with the scheme its address commits to" if not fails else f"\nFAILED: {fails}")
 sys.exit(1 if fails else 0)

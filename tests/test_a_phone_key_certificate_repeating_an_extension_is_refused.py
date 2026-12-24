@@ -11,11 +11,9 @@ two different readings (2026-12-18 audit). Pinned under BOTH rule sets:
   5. the kernel's ext_value carries the regression invariant.
 Run: python3 tests/test_a_phone_key_certificate_repeating_an_extension_is_refused.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-android-dup-ext-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-android-dup-ext-")
 import base64, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -32,7 +30,6 @@ from ops import transaction_ops as T, kv_ops, block_ops
 from ops.device_attest import android_statement_origin, device_binding_key
 import _attest_fixtures as F
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

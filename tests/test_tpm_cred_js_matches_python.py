@@ -20,10 +20,9 @@ Run: python3 tests/test_tpm_cred_js_matches_python.py   (needs node and `cryptog
 """
 import os
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-tpmcredjs-")     # ASSIGN, never setdefault (CLAUDE.md rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-tpmcredjs-")   # ASSIGN, never setdefault (CLAUDE.md rule 4)
 import json
 import struct
 import subprocess

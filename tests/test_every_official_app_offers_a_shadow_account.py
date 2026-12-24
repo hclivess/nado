@@ -19,15 +19,13 @@ import json
 import os
 import re
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-shadow-apps-")      # NEVER the live node's home (rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-shadow-apps-")   # NEVER the live node's home (rule 4)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 STATIC = os.path.join(ROOT, "static")
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

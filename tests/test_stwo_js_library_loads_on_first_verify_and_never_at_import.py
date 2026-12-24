@@ -10,12 +10,10 @@ Run: python3 tests/test_stwo_js_library_loads_on_first_verify_and_never_at_impor
 """
 import os
 import sys
-import tempfile
 
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-js-lazy-")
-os.environ["HOME"] = _T
+import _harness
+_T = _harness.isolate("nado-test-stwo-js-lazy-")
 os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
 os.environ["NADO_STWO_JS_LIB"] = os.path.join(_T, "absent", "libnado_stwo_js.so")
 os.environ["NADO_ALLOW_PYTHON_KERNELS"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

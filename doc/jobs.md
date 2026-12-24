@@ -5,7 +5,7 @@ job that stops is visible. Written 2026-09-26, after three failures of the old a
 
 - the DEX price sampler was started by hand with `python3 … &`; the reboot of 2026-09-24 killed it and the shared
   price chart froze for two days with nothing anywhere saying so (it also pasted betanet-7 contract ids);
-- the operator timers needed someone to run `scripts/install-timers.sh`, which then copied its root-era unit files
+- the operator timers needed someone to run `scripts/install-timers.sh` (deleted since), which then copied its root-era unit files
   over install.sh's migration and put the bet oracle and the faucet distributor back to running **as root**;
 - the watchtower's unit existed only in `/etc` on one box.
 

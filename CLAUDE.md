@@ -63,7 +63,8 @@ only origin's `protocol.py`, so no peer can trigger it, and a node that cannot r
 LMDB. Always:
 
 ```python
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-...")   # BEFORE any nado import
+import _harness; HOME = _harness.isolate("nado-test-...-")   # in a test, BEFORE any nado import
+from scripts.temp_home import temp_home; temp_home("nado-...-")   # in a script; both are removed on exit, killed or not
 ```
 
 Every test in `tests/` does this on line 1 for this reason. **Assign, never `setdefault`.** A shell

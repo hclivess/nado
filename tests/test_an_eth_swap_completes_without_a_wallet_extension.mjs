@@ -12,7 +12,7 @@
 //   - dex.js routes every ETH step without an extension through this code and names the person's own address
 //     in the order instead of the page key.
 // Run: node tests/test_an_eth_swap_completes_without_a_wallet_extension.mjs   (starts its own anvil; SKIPs without one)
-import { readFileSync, existsSync, mkdtempSync } from "fs";
+import { readFileSync, existsSync, mkdtempSync, rmSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { spawn, execFileSync } from "child_process";
@@ -107,6 +107,7 @@ ok((await E.sweepAll(URL_, dust.k, sweepTo)).length === 0, "an address holding l
 if (!existsSync(SOLC)) console.log(`SKIP  no solc at ${SOLC} — the token half compiles its test token`);
 else {
   const TOK = mkdtempSync(join(tmpdir(), "erc20p-"));
+  process.on("exit", () => rmSync(TOK, { recursive: true, force: true }));
   execFileSync(SOLC, ["--bin", "--optimize", "-o", TOK, "--overwrite", join(HERE, "fixtures", "erc20_test_tokens.sol")], { stdio: "ignore" });
   const token = (await E.deployHtlc(URL_, K0, "0x" + readFileSync(join(TOK, "Good.bin"), "utf8").trim())).address;
   const tbal = (a) => E.tokenBalance(URL_, token, a);

@@ -10,9 +10,10 @@ path could block or rewrite its replies. Pinned here (2026-12-18 app review):
   6. the crates' own tests for all of this pass when cargo is here (the transport test feeds a fake TLS layer).
 Run: python3 tests/test_the_chip_enrolment_reaches_the_seed_over_https_and_never_downgrades.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-chip-tls-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import shutil
+import _harness
+_harness.isolate("nado-test-chip-tls-")
 import re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

@@ -7,10 +7,8 @@ button to anyone, while the contract held the escrow. Nothing failed: an unknown
 Run: python3 tests/test_every_contract_view_schema_is_one_the_exec_node_decodes.py
 """
 import os
-import tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-view-schema-")   # assigned, never setdefault (CLAUDE.md rule 4)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-view-schema-")   # assigned, never setdefault (CLAUDE.md rule 4)
 os.chdir(os.environ["HOME"])
 import glob                                                                  # noqa: E402
 import importlib                                                             # noqa: E402

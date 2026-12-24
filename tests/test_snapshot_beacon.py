@@ -6,6 +6,8 @@ raised "epoch_beacon: finalized anchor block #N missing" and could not produce/v
 
 Run: python3 tests/test_snapshot_beacon.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import os, sys, tempfile, logging, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

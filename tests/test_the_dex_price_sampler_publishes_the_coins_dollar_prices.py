@@ -8,13 +8,12 @@ equivalent". Pure, with the exchanges stubbed (no network in a test):
   4. nothing answered and nothing kept: no "ref" at all — the page then shows no dollar figure.
 Run: python3 tests/test_the_dex_price_sampler_publishes_the_coins_dollar_prices.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-dexref-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-dexref-")
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops import dex_prices as D
-import _harness
 _r = _harness.Report(); check = _r.check
 
 S = (("A", "a", lambda j: j), ("B", "b", lambda j: j), ("C", "c", lambda j: j))

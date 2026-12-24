@@ -92,7 +92,7 @@ asset in-circuit would need an opcode that READS an asset's `mintable` flag, and
 > below no longer constrain the arithmetic. The contract still enforces its `2^31` caps, and they still bound the
 > vault; they are no longer what keeps a trace provable.
 
-`DIVMODW` is the only wide divide (`zkvm.py`: `1 <= b < 2^31`, `q < 2^32`). The pro-rata payout is a
+`DIVMODW` was the only wide divide (`zkvm.py`: `1 <= b < 2^31`, `q < 2^32`). The pro-rata payout is a
 `mul` + `divmodw` pair, so both operands are constrained, and the contract **enforces the bounds with
 `require` rather than trusting callers** — an out-of-range divmodw is not a wrong answer, it is an
 unprovable trace.

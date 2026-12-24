@@ -9,11 +9,9 @@ reaches over the same blocks; a state already at the tip applies nothing.
 
 Run: python3 tests/test_exec_drain_reaches_the_tip.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-drain-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os
+import _harness
+_harness.isolate("nado-test-drain-")
 import sys, asyncio, importlib.util
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -25,7 +23,6 @@ import execnode.execnode as EN
 spec = importlib.util.spec_from_file_location("exec_drain", os.path.join(ROOT, "tools", "exec_drain.py"))
 DR = importlib.util.module_from_spec(spec); spec.loader.exec_module(DR)
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

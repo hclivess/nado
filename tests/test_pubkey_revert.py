@@ -7,9 +7,9 @@ registered ~block 180). Fix: only delete on revert of a tx that actually CARRIED
 
 Run: python3 tests/test_pubkey_revert.py
 """
-import os, sys, tempfile, logging, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_pkrev_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, logging, traceback
+import _harness
+_harness.isolate("nado_pkrev_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)
@@ -22,7 +22,6 @@ from ops.account_ops import create_account, get_account
 from ops.transaction_ops import index_transactions, unindex_transactions
 from protocol import CHAIN_ID
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

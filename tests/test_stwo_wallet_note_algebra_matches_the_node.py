@@ -12,12 +12,10 @@ until a user's spend does. Pins, on vectors evaluated by BOTH implementations:
 
 Run: python3 tests/test_stwo_wallet_note_algebra_matches_the_node.py
 """
-import os, sys, tempfile, json, subprocess, hashlib, struct
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-wallet-algebra-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import os, sys, json, subprocess, hashlib, struct
+import shutil
+import _harness
+_T = _harness.isolate("nado-test-stwo-wallet-algebra-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from execnode import shielded_stwo as SP

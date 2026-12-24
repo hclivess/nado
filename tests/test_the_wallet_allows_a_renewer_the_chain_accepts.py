@@ -13,11 +13,11 @@ network and the clock stubbed), against the REAL node validation and apply:
   4. "Remove" builds an auth tx the node accepts, after which the renewer is refused.
 Run: NADO_TESTNET=1 NADO_ALLOW_PYTHON_KERNELS=1 python3 tests/test_the_wallet_allows_a_renewer_the_chain_accepts.py
 """
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-renewer-wallet-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-renewer-wallet-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _os.environ["HOME"], ignore_errors=True)
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_every_identity_class_can_renew as RC        # noqa: E402  fixtures only (Ledger, the anchor, sealed/land)

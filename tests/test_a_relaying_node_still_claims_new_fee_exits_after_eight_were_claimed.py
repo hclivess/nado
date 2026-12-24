@@ -18,12 +18,9 @@ Pins, with L1's claimed-set held in a real (throwaway) KV store and L1's refusal
 
 Run: python3 tests/test_a_relaying_node_still_claims_new_fee_exits_after_eight_were_claimed.py
 """
-import os, sys, tempfile, shutil
-_T = tempfile.mkdtemp(prefix="nado-test-relay-claim-after-eight-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import os, sys
+import _harness
+_T = _harness.isolate("nado-test-relay-claim-after-eight-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 fails = 0

@@ -18,15 +18,14 @@ unstamped, where both spellings are one URL — so this test serves them through
 
 Run: python3 tests/test_the_land_page_loads_one_copy_of_three.py
 """
-import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-one-three-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os  # ISOLATION FIRST (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-test-land-one-three-")
 import json, posixpath, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 from ops.static_versions import StaticVersions, scan_refs   # pure: os/re/hashlib, no node state
 _report = _harness.Report()
 check = _report.check

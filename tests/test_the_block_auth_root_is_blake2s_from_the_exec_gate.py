@@ -7,8 +7,6 @@ over the same entries (Goldilocks retirement G2; BLAKE_EXEC_HEIGHT inlined in G9
   2. LIVE: the root is the BLAKE2s chain (recomputed independently), as an int; block 0's
      empty root is 0 (the chain starts from 32 zero bytes); a reordered, dropped or altered entry moves it; the
      leaf and node personalizations are disjoint from the exec root's;
-  3. evidence: raw evidence still checks against a BLAKE2s root (compared exactly, not mod P); stark evidence is
-     refused for it (no Goldilocks validity proof of a BLAKE2s root, option R).
 
 Run: python3 tests/test_the_block_auth_root_is_blake2s_from_the_exec_gate.py
 """
@@ -40,8 +38,7 @@ def b2_chain(blk):
 # ---- 1: dormant — generation 28's alghash auth root — retired in G9: generation 28's rules (BLAKE_EXEC_HEIGHT inlined;
 # mldsa_block_auth.auth_leaf, the field leaf, was deleted with it)
 
-# ---- 2, 3: live, at every height (block 0's header included)
-raw = {"type": "raw", "witnesses": ["s0", "s1", "s2"]}
+# ---- 2: live, at every height (block 0's header included)
 b = block(5)
 r, c = M.auth_commitments(b)
 T.check("2a. live: the auth root is the BLAKE2s chain over the same entries, as an int",
@@ -58,9 +55,4 @@ from execnode import exec_root_b2 as R2
 T.check("2d. the auth personalizations are disjoint from the exec root's",
         not ({M.AUTH_PERSON_LEAF, M.AUTH_PERSON_NODE} & {R2.PERSON_SLOT, R2.PERSON_CODE, R2.PERSON_META, R2.PERSON_KVX,
                                                           R2.PERSON_REC, R2.PERSON_CODEV, R2.PERSON_ROOT}))
-b["auth_root"], b["auth_count"] = r, c
-T.check("3a. live: raw evidence checks against the BLAKE2s root", M.evidence_ok(raw, b)[0])
-T.check("3b. live: the root is compared exactly, not mod P", not M.evidence_ok(raw, dict(b, auth_root=r + 0xFFFFFFFF00000001))[0])
-ok, why = M.evidence_ok({"type": "stark"}, b)
-T.check("3c. live: stark evidence is refused for a BLAKE2s root", not ok and "raw evidence only" in why, why)
 T.done("ALL PASS — the block auth root is BLAKE2s at every height")

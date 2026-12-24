@@ -9,22 +9,13 @@ import threading
 
 from compounder import compound_get_list_of, compound_announce_self
 from compounder import compound_get_status_pool
-from config import get_port, get_config, get_timestamp_seconds, update_config, hostport, test_self_port
+from config import get_port, get_config, get_timestamp_seconds, update_config, test_self_port
 from .data_ops import set_and_sort, get_home
-from .net_ops import read_capped, unpack_zstd_peer, MAX_PEER_BODY, MAX_CONTROL_BODY
+from .files import write_json
+from . import peer_http
+from .net_ops import unpack_zstd_peer, MAX_PEER_BODY, MAX_CONTROL_BODY
 
 import aiohttp
-
-def _atomic_write_json(path, obj):
-    """write JSON via temp file + fsync + os.replace so a crash mid-write can never leave a
-    half-written (corrupt) file that a reader would then silently fail to parse."""
-    tmp = f"{path}.tmp"
-    with open(tmp, "w") as outfile:
-        json.dump(obj, outfile)
-        outfile.flush()
-        os.fsync(outfile.fileno())
-    os.replace(tmp, path)
-
 
 # --------------------------------------------------------------------------------------------------
 # SINGLE peer store. Peers live in ONE file (peers.dat) as {ip: {peer_address, peer_port, last_seen}},
@@ -60,7 +51,7 @@ def _load_peers() -> dict:
 def _save_peers(table: dict):
     """persist the whole peer table in one atomic write (tmp+fsync+os.replace) — a crash mid-save can
     never leave a torn peers.dat that _load_peers would then silently read as empty"""
-    _atomic_write_json(_peers_path(), table)
+    write_json(_peers_path(), table, durable=True)
 
 
 def _migrate_legacy_peers():
@@ -154,20 +145,14 @@ async def get_remote_status(target_peer, logger) -> [dict, bool]:
     never on a single peer's word."""
 
     try:
-        url_construct = f"http://{hostport(target_peer, get_port())}/status?compress=zstd"
-
-        async with aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5)) as session:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-            async with session.get(url_construct, allow_redirects=False) as response:
-                if response.status == 200:
-                    # anti-OOM: cap the untrusted body like every other peer fetcher (compressed side),
-                    # and unpack_zstd_peer caps the decompressed side against a zstd bomb.
-                    status = unpack_zstd_peer(await read_capped(response, MAX_CONTROL_BODY), cap=MAX_CONTROL_BODY)
-                    # reject a malformed-typed status here too (this fetcher feeds the snapshot/reanchor
-                    # weight comparisons directly, bypassing the peer_loop admission gate).
-                    return status if status_fields_well_typed(status) else False
-                else:
-                    return False
+        code, body = await peer_http.fetch(target_peer, get_port(), "/status?compress=zstd", cap=MAX_CONTROL_BODY)
+        if code != 200:
+            return False
+        # the body is capped like every other peer answer, and unpack_zstd_peer caps the decompressed side
+        status = unpack_zstd_peer(body, cap=MAX_CONTROL_BODY)
+        # reject a malformed-typed status here too (this fetcher feeds the snapshot/reanchor
+        # weight comparisons directly, bypassing the peer_loop admission gate).
+        return status if status_fields_well_typed(status) else False
 
     except Exception as e:
         logger.error(f"Failed to get status from {target_peer}: {e}")
@@ -197,7 +182,7 @@ def save_peer(ip, port, address, overwrite=False):
         _save_peers(table)
 
 
-# Baked-in bootstrap seed(s). A freshly-cloned node (`python node.py`) has an EMPTY peers/ dir and no way
+# Baked-in bootstrap seed(s). A freshly-cloned node (`python nado.py`) has an EMPTY peers/ dir and no way
 # to discover the network, so it starts from these. Extend/override with NADO_SEED_PEERS (comma-separated).
 # Seed status also carries privileges beyond bootstrap: exempt from the unreachable cooldown (retried
 # immediately — matters now that update waves restart the fleet routinely, or the anchors drop each other
@@ -242,11 +227,10 @@ def probe_block_hash_signed(peer, height, port=9173, timeout=6, tip_hint=0, self
     zero weight no matter how many IPs it holds. Freshness: the signed as_of (the signer's tip at signing)
     must sit within 2 epochs of `tip_hint` — a signature captured before the signer itself reorged must
     not restate a dead view forever."""
-    import json as _json, urllib.request as _rq
+    import json as _json
     from protocol import EPOCH_LENGTH
     try:
-        with _rq.urlopen(f"http://{peer}:{port}/hash_attest?height={int(height)}", timeout=timeout) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
-            d = _json.loads(r.read(1_000_000))
+        d = _json.loads(peer_http.ask(peer, port, f"/hash_attest?height={int(height)}", cap=MAX_CONTROL_BODY, timeout=timeout))
         h = d.get("block_hash") if isinstance(d, dict) else None
         if not (isinstance(h, str) and len(h) == 64):
             raise ValueError("no usable claim")
@@ -280,10 +264,9 @@ def probe_block_hash(peer, height, port=9173, timeout=6):
     """One peer's block hash at `height`, or None. Deliberately a plain blocking GET against the peer's
     public API rather than anything routed through the status pool — see stranded_below_finality for why
     that independence is the whole point."""
-    import json as _json, urllib.request as _rq
+    import json as _json
     try:
-        with _rq.urlopen(f"http://{peer}:{port}/get_block?number={int(height)}", timeout=timeout) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
-            d = _json.loads(r.read(1_000_000))
+        d = _json.loads(peer_http.ask(peer, port, f"/get_block?number={int(height)}", cap=MAX_PEER_BODY, timeout=timeout))
         h = d.get("block_hash") if isinstance(d, dict) else None
         return h if isinstance(h, str) and len(h) == 64 else None
     except Exception:
@@ -294,12 +277,11 @@ def fetch_block_by_hash(peer, block_hash, port=9173, timeout=6):
     """One peer's block BODY by hash (GET /get_block?hash=), or None — the tie-break's second input: the
     tx SET of the peer's first divergent block (fork_resolution.tie_winner). Plain blocking GET against the
     public API, like probe_block_hash, and bounded: a body is at most MAX_PEER_BODY."""
-    import json as _json, urllib.request as _rq
+    import json as _json
     try:
         if not isinstance(block_hash, str) or len(block_hash) != 64:
             return None
-        with _rq.urlopen(f"http://{hostport(peer, port)}/get_block?hash={block_hash}", timeout=timeout) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
-            d = _json.loads(r.read(MAX_PEER_BODY))
+        d = _json.loads(peer_http.ask(peer, port, f"/get_block?hash={block_hash}", cap=MAX_PEER_BODY, timeout=timeout))
         return d if isinstance(d, dict) and d.get("block_hash") == block_hash else None
     except Exception:
         return None
@@ -313,10 +295,9 @@ def peer_tip_weight(peer, port=9173, timeout=6):
     collapsed peer set or a stale entry can silently blind (2026-07-20). The escape uses this only as a
     SYMMETRY BREAKER — never to decide that a fork exists, only which side of an already-proven one yields
     — and None (unreachable, malformed) must therefore read as "not heavier", i.e. nobody purges."""
-    import json as _json, urllib.request as _rq
+    import json as _json
     try:
-        with _rq.urlopen(f"http://{peer}:{port}/status", timeout=timeout) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
-            d = _json.loads(r.read(1_000_000))
+        d = _json.loads(peer_http.ask(peer, port, "/status", cap=MAX_CONTROL_BODY, timeout=timeout))
         w = d.get("latest_block_weight") if isinstance(d, dict) else None
         return int(w) if isinstance(w, int) and w >= 0 else None
     except Exception:
@@ -326,10 +307,9 @@ def peer_tip_weight(peer, port=9173, timeout=6):
 def _peer_heights(peer, port=9173, timeout=6):
     """A peer's (finalized_height, tip_height) from a single /status read; either element may be None.
     Used only to pick a comparison height — never as a fork-choice input."""
-    import json as _json, urllib.request as _rq
+    import json as _json
     try:
-        with _rq.urlopen(f"http://{peer}:{port}/status", timeout=timeout) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
-            d = _json.loads(r.read(1_000_000))
+        d = _json.loads(peer_http.ask(peer, port, "/status", cap=MAX_CONTROL_BODY, timeout=timeout))
         if not isinstance(d, dict):
             return None, None
         def _h(k):

@@ -11,13 +11,12 @@ starting with 'ndo'", "the last 4 characters are a checksum" — it is 8). Pinne
   3. the airdrop message and the recipient tooltip name the real length in every language.
 Run: python3 tests/test_every_page_accepts_the_address_the_wallet_shows.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-page-address-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-page-address-")
 import glob, json, re, secrets, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

@@ -18,9 +18,9 @@ description:
      all 17 languages, with the step that makes it eligible (re-lock with the original system).
 Run: python3 tests/test_an_android_identity_needs_a_locked_phone_and_a_pinned_app.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-android-origin-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-android-origin-")
 import base64, json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -39,7 +39,6 @@ from ops import transaction_ops as T, kv_ops, block_ops
 from ops.device_attest import android_statement_origin, android_key_app, device_binding_key
 import _attest_fixtures as F
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

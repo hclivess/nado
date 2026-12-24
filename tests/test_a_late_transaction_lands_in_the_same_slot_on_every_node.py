@@ -8,9 +8,8 @@ peers) read what each node had SEEN, which differs per node. block_ops.lands_in_
 Run: python3 tests/test_a_late_transaction_lands_in_the_same_slot_on_every_node.py
 """
 import _harness
-import atexit, inspect, logging, os, random, shutil, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-late-slot-")
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import inspect, logging, os, random, sys
+_harness.isolate("nado-late-slot-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 

@@ -4,10 +4,9 @@ can end pays all of its pot out."""
 import os
 import random
 import sys
-import tempfile
 
-_h = tempfile.mkdtemp(prefix="nado-minelayer-")
-os.environ["HOME"] = _h                                   # assign, never setdefault (CLAUDE.md rule 4)
+import _harness
+_h = _harness.isolate("nado-minelayer-")                                   # assign, never setdefault (CLAUDE.md rule 4)
 os.environ["NADO_EXEC_STATE"] = os.path.join(_h, "state")
 os.environ["NADO_EXEC_DA"] = os.path.join(_h, "da")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

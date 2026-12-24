@@ -17,8 +17,8 @@ change. The world server (scripts/land_server.py REACH_M, pace_ok, move, tp):
 Run: python3 tests/test_a_block_is_broken_only_within_reach_and_a_place_moves_no_faster_than_one_can_go.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-reach-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-reach-")
 import asyncio, importlib.util, json, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +31,6 @@ from hashing import blake2b_hash
 
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
-import _harness
 _report = _harness.Report()
 check = _report.check
 A = generate_keydict()

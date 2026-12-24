@@ -8,9 +8,9 @@ on auth_history, through every branch (immediate, pending, cancel, supersede, pr
 
 Run: NADO_AUTH_FORCE=1 python3 tests/test_auth_config.py   (the env var activates the feature on this generation)
 """
-import os, sys, tempfile, logging, traceback, copy
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_auth_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, logging, traceback, copy
+import _harness
+_harness.isolate("nado_auth_")
 os.environ["NADO_AUTH_FORCE"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
@@ -25,7 +25,6 @@ from ops.account_ops import create_account, get_account
 from ops.transaction_ops import construct_auth_tx, auth_pop
 from signatures import generate_keydict
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

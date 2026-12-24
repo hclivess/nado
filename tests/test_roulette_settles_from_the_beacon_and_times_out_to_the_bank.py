@@ -17,11 +17,9 @@ ExecState through the normal apply_blob path:
 
 Run: python3 tests/test_roulette_settles_from_the_beacon_and_times_out_to_the_bank.py
 """
-import os, tempfile, shutil, atexit
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-roul-beacon-")          # assign, never setdefault
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, tempfile
+import _harness
+_harness.isolate("nado-roul-beacon-")   # assign, never setdefault
 
 import sys, json
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

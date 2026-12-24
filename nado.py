@@ -48,7 +48,7 @@ from ops.block_ops import get_block, recommended_fee, get_block_number, get_bloc
 from ops.data_ops import get_home, allow_async, get_byte_size
 from ops.key_ops import keyfile_found, generate_keys, save_keys
 from ops.log_ops import get_logger
-from ops.peer_ops import save_peer, get_remote_status, check_ip, me_to, known_peer_ips
+from ops.peer_ops import save_peer, get_remote_status, check_ip, me_to, known_peer_ips, status_fields_well_typed
 from ops.transaction_ops import get_transaction, get_transactions_of_account, to_readable_amount
 from ops import snapshot_ops
 from ops import mining_history
@@ -111,7 +111,9 @@ def serialize(output, name=None, compress=None):
 # last Tornado dependency. "No intensive operations or locks from the API"; blocking DB/file work is
 # pushed to a worker thread via asyncio.to_thread so the event loop stays responsive.
 # --------------------------------------------------------------------------------------------------
-from ops.net_ops import client_ip_from, unpack_tx
+from ops import peer_http
+from ops.net_ops import client_ip_from, unpack_tx, MAX_CONTROL_BODY
+from ops.files import write_json
 from ops.outbound_guard import install_redirect_guard
 # NO urlopen IN THIS PROCESS FOLLOWS A REDIRECT TO A NON-PUBLIC ADDRESS (bandit B310 triage, 2026-09-30): a peer
 # answering 302 -> http://127.0.0.1:9173/terminate made the node GET its own loopback-authorized endpoint. Installed
@@ -1424,19 +1426,15 @@ async def devbind_lookup(request):
                 movable = tip // _p.EPOCH_LENGTH
                 if cls == "ek" and tip + 1 >= _p.TPM_EK_GUARD_HEIGHT:
                     # A CHIP STAYS WITH ITS LIVE IDENTITY (protocol.py): it moves once that identity's lease ends or it
-                    # is evicted — the same reading _validate_register makes. INVARIANT: keep the two in step.
-                    lat = _kv.recert_latest(row[0])
-                    if lat >= 0 and lat > _kv.devevict_voided(row[0], movable):
-                        movable = max(movable, lat + _kv.lease_of(row[0], lat))
+                    # is evicted. INVARIANT: live_until is the reading _validate_register makes.
+                    movable = max(movable, _kv.live_until(row[0], movable))
                 if tip + 1 >= _p.DEVICE_SUPERSEDED_GUARD_HEIGHT:
                     # A REPLACED DEVICE KEY BACKS NO SECOND IDENTITY (protocol.py): a key its identity replaced moves once
-                    # that identity's lease ends — the same reading _validate_register makes. INVARIANT: keep in step.
+                    # that identity's lease ends. INVARIANT: live_until is the reading _validate_register makes.
                     acc_h = _kv.get_account(row[0]) or {}
                     dk_h = acc_h.get("devkey")
                     if isinstance(dk_h, str) and dk_h and dk_h != key:
-                        lat = _kv.recert_latest(row[0])
-                        if lat >= 0 and lat > _kv.devevict_voided(row[0], movable):
-                            movable = max(movable, lat + _kv.lease_of(row[0], lat))
+                        movable = max(movable, _kv.live_until(row[0], movable))
                         out["replaced"] = True
                 out.update({"bound_to": row[0], "bound_epoch": int(row[1]), "mode": row[2],
                             # instant moves (every block from 1; gen 25's DEVICE_REBIND_INSTANT_HEIGHT is deleted):
@@ -2387,17 +2385,13 @@ async def node_attest_drop(request):
 async def _forward_drop(fwd: dict):
     """Best-effort one-hop fan-out of a node attestation drop to every linked peer (aiohttp, 4 s each)."""
     try:
-        import aiohttp
-        from config import hostport
         body = json.dumps(fwd)
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as s:
-            for peer in list(memserver.peers)[:32]:
-                try:
-                    # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                    await s.post(f"http://{hostport(peer, memserver.port)}/node_attest_drop", data=body,
-                                 headers={"Content-Type": "application/json"}, allow_redirects=False)
-                except Exception:
-                    continue
+        for peer in list(memserver.peers)[:32]:
+            try:
+                await peer_http.fetch(peer, memserver.port, "/node_attest_drop", cap=MAX_CONTROL_BODY, timeout=4, data=body,
+                                      headers={"Content-Type": "application/json"})
+            except Exception:
+                continue
     except Exception as e:
         logger.debug(f"node attest forward: {e}")
 
@@ -2513,15 +2507,20 @@ async def announce_peer(request):
         peer_ip = _q(request, "ip")
         if not check_ip(peer_ip):
             return _resp("Invalid IP address")
-        if peer_ip not in memserver.peers and peer_ip not in memserver.unreachable.keys():
+        # A BENCHED peer that announces itself is back: the probe below proves it and lifts the bench. Refusing it as
+        # "known" kept a restarted peer out for the whole cooldown (2026-12-23).
+        if peer_ip not in memserver.peers:
             status_data = await get_remote_status(peer_ip, logger=logger)
             assert status_data, f"{peer_ip} unreachable"
+            assert status_fields_well_typed(status_data), f"Status of {peer_ip} is malformed"
+            assert status_data.get("chain_id") == CHAIN_ID, f"{peer_ip} is on another chain"
             address = status_data["address"]
             protocol = status_data["protocol"]
             assert address, "No address detected"
             assert protocol >= get_protocol(), f"Protocol of {peer_ip} is too low"
             await asyncio.to_thread(functools.partial(
                 save_peer, ip=peer_ip, address=address, port=get_config()["port"], overwrite=True))
+            memserver.unreachable.pop(peer_ip, None)
             if peer_ip not in memserver.peer_buffer:
                 memserver.peer_buffer.append(peer_ip)
                 message = f"Peer {peer_ip} added to peer buffer"
@@ -2836,7 +2835,6 @@ def _geo_compute():
 
     def work():
         try:
-            import json as _json
             import time as _time
             ips = list(_geo_peer_status().keys())
             peer_ips = list(ips)
@@ -2853,10 +2851,7 @@ def _geo_compute():
             cache = {"ts": int(_time.time()), "geo": geo, "peer_ips": peer_ips}
             _geo_state["cache"] = cache
             try:
-                tmp = _geo_cache_path() + ".tmp"
-                with open(tmp, "w") as f:
-                    _json.dump(cache, f)
-                os.replace(tmp, _geo_cache_path())
+                write_json(_geo_cache_path(), cache)
             except Exception:
                 pass            # persistence is best-effort; the in-memory cache still serves
         except Exception as e:
@@ -3961,19 +3956,8 @@ async def update_node(request):
         peer_list = list(memserver.peers)
 
         async def _fan_out():
-            try:
-                import aiohttp
-                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3)) as s:
-                    async def _one(p):
-                        try:
-                            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                            async with s.get(f"http://{hostport(p, get_config()['port'])}/update?wave=1", allow_redirects=False):
-                                pass
-                        except Exception:
-                            pass
-                    await asyncio.gather(*(_one(p) for p in peer_list))
-            except Exception:
-                pass
+            await asyncio.gather(*(peer_http.fetch(p, get_config()["port"], "/update?wave=1", cap=MAX_CONTROL_BODY, timeout=3)
+                                   for p in peer_list), return_exceptions=True)
         asyncio.create_task(_fan_out())
     return _resp(result)
 
@@ -3991,11 +3975,8 @@ async def update_peer(request):
     if target not in set(memserver.peers):
         return _resp({"status": "unknown_peer"}, status=400)
     try:
-        import aiohttp
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-            async with s.get(f"http://{hostport(target, get_config()['port'])}/update?wave=0", allow_redirects=False) as r:
-                return _resp(await r.json())
+        _, body = await peer_http.fetch(target, get_config()["port"], "/update?wave=0", cap=MAX_CONTROL_BODY, timeout=10)
+        return _resp(json.loads(body))
     except Exception as e:
         return _resp({"status": "unreachable", "error": str(e)[:120]}, status=502)
 
@@ -4100,31 +4081,16 @@ async def make_app(port):
     0.0.0.0 plus a best-effort SEPARATE IPV6_V6ONLY socket (so v4 clients keep plain v4 addresses for
     rate-limit keys); NADO_TESTNET binds only the node's own configured IP so several nodes can share
     the port on distinct 127.0.0.x addresses. Never returns."""
-    # BODY CAP. aiohttp defaults client_max_size to 1 MiB, and a SETTLE-WITH-PROOF transaction is bigger
-    # than that: the epoch proof is ~1263 KB (measured, and constant in the call count — see ROADMAP).
-    # So every proof-carrying settle was answered "HTTP 413 Maximum request body size 1048576 exceeded"
-    # and the validity-proof path could not be used AT ALL, on any generation, no matter which consensus
-    # flags were on. It presented as an unparseable submit reply in the exec node, never as a size error,
-    # which is why enabling the prover produced bare quorum attestations and no explanation.
-    #
-    # 8 MiB matches the peer-body budget memserver already assumes (transaction_pool_max_bytes is 4 MiB
-    # "<< 8 MiB peer body"), leaves headroom for a fold bundle, and is still far below anything that would
-    # make a submit a memory-exhaustion lever — the pool cap, per-tx validation and the rate limiter all
-    # still apply behind it.
-    # RAISED AGAIN, for the same reason one size up. 8 MiB was sized for a ~1263 KB epoch proof; a real
-    # settle proof at protocol strength measures ~120 MiB, which is why it was pushed to DA — and DA
-    # cannot deliver it on this fleet, because only one node runs a DA store, so a peer cannot pull it
-    # inside ops/da_fetch.fetch's 8 s budget and NO proof has ever landed. Carrying it inline over the gossip
-    # the fleet already runs removes the fetch entirely. See protocol.MAX_INLINE_TX_BYTES.
+    # BODY CAP: aiohttp's own 1 MiB default refused, as "HTTP 413", transactions the rest of the wire carried. The cap is
+    # protocol.MAX_INLINE_TX_BYTES, the number every wire bound derives from.
     from protocol import MAX_INLINE_TX_BYTES as _MAX_INLINE_TX
-    # PER-PATH BODY CAP. The 192 MiB client_max_size exists for ONE route — /submit_transaction carrying an
-    # inline settle proof. Applied app-wide it let an unauthenticated request to a KB-sized endpoint
+    # PER-PATH BODY CAP. The 192 MiB client_max_size exists for ONE route, /submit_transaction. Applied app-wide it let an unauthenticated request to a KB-sized endpoint
     # (/message, /msg_key, …) buffer 192 MiB and then expand it via json.loads into a multi-GiB object graph
     # → RSS/OOM + to_thread-pool starvation. This middleware rejects, by Content-Length, any oversized body
     # to a non-large route BEFORE the handler reads it; the two message handlers also raw-length-guard the
     # chunked (no-Content-Length) case before decode.
     _DEFAULT_MAX_BODY = 2 * 1024 * 1024              # 2 MiB — generous for any normal tx/message/prekey
-    _LARGE_BODY_PATHS = {"/submit_transaction"}      # the only route that carries an inline settle proof
+    _LARGE_BODY_PATHS = {"/submit_transaction"}      # the only route that takes a transaction of any size
     # a Stwo spend's proof bundle (~6 MB of JSON) to the spend relay: its own cap, between the two
     _PATH_BODY_CAPS = {"/stwo/relay": STWO_RELAY_MAX_BODY}
 
@@ -4136,7 +4102,7 @@ async def make_app(port):
             return _resp(f"body {cl} exceeds {limit} for {request.path}", status=413)
         # CHUNKED uploads carry no Content-Length, so the check above passes them, and the handlers'
         # own `len(body) > cap` guards run only AFTER `request.read()` has buffered the whole body —
-        # up to the APP-WIDE client_max_size (the 192 MiB settle-proof allowance) on EVERY path. Bind
+        # up to the APP-WIDE client_max_size (192 MiB) on EVERY path. Bind
         # the per-path cap to the request itself so read() raises 413 at `limit` instead.
         if cl is None and limit < _MAX_INLINE_TX:
             request = request.clone(client_max_size=limit)
@@ -4759,15 +4725,9 @@ def _message_gossip_worker():
     polling another. Best-effort, off the request path; the receiving relay re-validates everything."""
     from ops import codec
     from ops.message_gossip import push
-    import aiohttp
-    from config import hostport
 
     async def _post(peer, env):
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized request here
-            async with session.post(f"http://{hostport(peer, memserver.port)}/message", data=codec.pack(env),
-                                    allow_redirects=False) as r:
-                await r.read()
+        await peer_http.fetch(peer, memserver.port, "/message", cap=MAX_CONTROL_BODY, timeout=10, data=codec.pack(env))
 
     q = memserver.message_gossip_queue
     while not memserver.terminate:

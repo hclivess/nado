@@ -14,6 +14,8 @@ below every checkpoint, truncated archive, no bootstrap -> STRANDED recorded and
 Isolation: re-execs itself with HOME + NADO_EXEC_STATE + NADO_EXEC_DA in a scratch dir before importing.
 Run: python3 tests/test_exec_rewind_e2e.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import asyncio
 import json
 import os

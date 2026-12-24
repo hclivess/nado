@@ -1286,6 +1286,71 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
         except Exception as e:
             self.logger.error(f"local branch re-apply failed: {e}")
 
+    def _roll_to(self, anc) -> bool:
+        """Roll our chain back to the measured ancestor `anc`. True when the tip stands there; False when the rollback
+        budget or a finality floor refused, and then our own branch is back in place.
+
+        The span is MEASURED, so the budget is exactly what the roll needs, hard-capped by the backstop (the finality
+        floor still refuses per block; see _rollback_one_for_reorg).
+
+        INVARIANT: a refused roll never abandons the node mid-branch (2026-08-23: a refused burst left the tip at 43549,
+        neither our old tip nor the ancestor, a state nobody chose, with production suppressed). Our bodies are
+        content-addressed and still in the store, so restore the branch we came from, THEN let the caller escalate. The
+        deep catch-up path had its own copy of this loop without the restore until 2026-12-23: keep ONE roll."""
+        from protocol import FINALITY_HARD_BACKSTOP
+        old_tip = self.memserver.latest_block
+        self.memserver.rollbacks = 0
+        span = int(old_tip["block_number"]) - int(anc)
+        budget = min(max(span, self.memserver.max_rollbacks), FINALITY_HARD_BACKSTOP)
+        while self.memserver.latest_block["block_number"] > anc:
+            if self._rollback_one_for_reorg(ancestor=anc, budget=budget):
+                self._reapply_local_branch(old_tip)
+                return False
+        return True
+
+    def _record_fork_seed(self, staged, anc, src):
+        """FORK FORENSICS: the one moment both branches are in hand, ours still referenced, theirs staged. Record the
+        FIRST divergent block's difference (the fork's seed) before the roll deletes our side's locators. Answers "what
+        actually forks this chain" with data instead of theory: divergent tx sets point at propagation (which tx, which
+        kind), identical tx sets point at ordering/creator/timestamp. Appended to ~/nado/fork_diffs.jsonl + the latest on
+        /status. Never raises: a record is not worth a recovery."""
+        try:
+            import json as _json
+            from ops.data_ops import get_home as _gh
+            for _blk in staged:
+                _n = int(_blk.get("block_number", -1))
+                _oh = get_block_hash_by_number(_n)
+                _ob = get_block(_oh) if _oh else None
+                if not isinstance(_ob, dict) or _ob.get("block_hash") == _blk.get("block_hash"):
+                    continue
+                # WHO SENT IT, IN WHICH FORM, WITH HOW MUCH WINDOW LEFT (2026-09-22): the duty diagnosis that
+                # day took two hours because a record held a short txid and nothing else — every split tx
+                # had to be found again in a block, and the ones that were LOST (never landed) could not be
+                # found at all. Fields 4-6: sender prefix, "w" windowed / "x" exact-landing, blocks of
+                # window remaining at the split height. Append-only: readers of [0..2] are unchanged.
+                _sig = lambda b: sorted((t.get("recipient"),
+                                         (t.get("data") or {}).get("op") if isinstance(t.get("data"), dict) else None,
+                                         str(t.get("txid"))[:16],
+                                         str(t.get("sender"))[:10],
+                                         "w" if t.get("min_block") else "x",
+                                         int(t.get("max_block") or 0) - _n)
+                                        for t in (b.get("block_transactions") or []))
+                _so, _st = _sig(_ob), _sig(_blk)
+                _d = {"at": get_timestamp_seconds(), "h": _n, "anc": int(anc), "src": src}
+                if _so != _st:
+                    _d["only_ours"] = [list(t) for t in _so if t not in _st][:6]
+                    _d["only_theirs"] = [list(t) for t in _st if t not in _so][:6]
+                else:
+                    _d.update({"same_txs": len(_so), "creator_ours": str(_ob.get("block_creator"))[:12],
+                               "creator_theirs": str(_blk.get("block_creator"))[:12],
+                               "ts_ours": _ob.get("block_timestamp"), "ts_theirs": _blk.get("block_timestamp")})
+                self.memserver.last_fork_diff = _d
+                with open(f"{_gh()}/fork_diffs.jsonl", "a") as _f:
+                    _f.write(_json.dumps(_d) + "\n")
+                break                                    # the first divergent block is the seed
+        except Exception:
+            pass
+
     def _adopt_branch(self, anc):
         """POSSESSION-BEFORE-ROLLBACK: never revert a real block until the competing branch is HELD and
         pre-verified. The old order (roll toward the ancestor, then hope a donor serves the better chain)
@@ -1409,12 +1474,8 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
                 anc = int(_graft)
             self.logger.warning(f"Branch adoption: majority branch longer than the staging cap — rolling to "
                                 f"the ancestor {anc} and continuing by forward sync")
-            self.memserver.rollbacks = 0
-            _span = int(self.memserver.latest_block["block_number"]) - int(anc)
-            _budget = min(max(_span, self.memserver.max_rollbacks), FINALITY_HARD_BACKSTOP)
-            while self.memserver.latest_block["block_number"] > anc:
-                if self._rollback_one_for_reorg(ancestor=anc, budget=_budget):
-                    return None                    # budget/floor refused: escalate (re-anchor)
+            if not self._roll_to(anc):
+                return None                        # budget/floor refused: escalate (re-anchor)
             self._fork_state_cache = None
             return False                           # not adopted here — the donor flow finishes the job
         staged.reverse()
@@ -1422,64 +1483,12 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
             self._rec_fail("possession disproved the weight claim", src=src)
             self._reject_heaviest_tip()
             return False                           # possession disproved the advertisement
-        # FORK FORENSICS: this is the one moment both branches are in hand — ours still referenced,
-        # theirs staged. Record the FIRST divergent block's difference (the fork's seed) before the roll
-        # deletes our side's locators. Answers "what actually forks this chain" with data instead of
-        # theory: divergent tx sets point at propagation (which tx, which kind), identical tx sets point
-        # at ordering/creator/timestamp. Appended to ~/nado/fork_diffs.jsonl + the latest on /status.
-        try:
-            import json as _json
-            from ops.data_ops import get_home as _gh
-            for _blk in staged:
-                _n = int(_blk.get("block_number", -1))
-                _oh = get_block_hash_by_number(_n)
-                _ob = get_block(_oh) if _oh else None
-                if not isinstance(_ob, dict) or _ob.get("block_hash") == _blk.get("block_hash"):
-                    continue
-                # WHO SENT IT, IN WHICH FORM, WITH HOW MUCH WINDOW LEFT (2026-09-22): the duty diagnosis that
-                # day took two hours because a record held a short txid and nothing else — every split tx
-                # had to be found again in a block, and the ones that were LOST (never landed) could not be
-                # found at all. Fields 4-6: sender prefix, "w" windowed / "x" exact-landing, blocks of
-                # window remaining at the split height. Append-only: readers of [0..2] are unchanged.
-                _sig = lambda b: sorted((t.get("recipient"),
-                                         (t.get("data") or {}).get("op") if isinstance(t.get("data"), dict) else None,
-                                         str(t.get("txid"))[:16],
-                                         str(t.get("sender"))[:10],
-                                         "w" if t.get("min_block") else "x",
-                                         int(t.get("max_block") or 0) - _n)
-                                        for t in (b.get("block_transactions") or []))
-                _so, _st = _sig(_ob), _sig(_blk)
-                _d = {"at": get_timestamp_seconds(), "h": _n, "anc": int(anc), "src": src}
-                if _so != _st:
-                    _d["only_ours"] = [list(t) for t in _so if t not in _st][:6]
-                    _d["only_theirs"] = [list(t) for t in _st if t not in _so][:6]
-                else:
-                    _d.update({"same_txs": len(_so), "creator_ours": str(_ob.get("block_creator"))[:12],
-                               "creator_theirs": str(_blk.get("block_creator"))[:12],
-                               "ts_ours": _ob.get("block_timestamp"), "ts_theirs": _blk.get("block_timestamp")})
-                self.memserver.last_fork_diff = _d
-                with open(f"{_gh()}/fork_diffs.jsonl", "a") as _f:
-                    _f.write(_json.dumps(_d) + "\n")
-                break                                    # the first divergent block is the seed
-        except Exception:
-            pass
+        self._record_fork_seed(staged, anc, src)
         old_tip = self.memserver.latest_block
         self._rec("adopt_rolling", src=src, staged=len(staged), to=int(anc))
-        self.memserver.rollbacks = 0
-        # the span is MEASURED and the branch is HELD: budget exactly what the roll needs, hard-capped by
-        # the backstop (the finality floor still refuses per-block inside the leg). See fix note in
-        # _rollback_one_for_reorg.
-        _span = int(self.memserver.latest_block["block_number"]) - int(anc)
-        _budget = min(max(_span, self.memserver.max_rollbacks), FINALITY_HARD_BACKSTOP)
-        while self.memserver.latest_block["block_number"] > anc:
-            if self._rollback_one_for_reorg(ancestor=anc, budget=_budget):
-                self._rec("adopt_roll_refused", to=int(anc))
-                # NEVER abandon the node mid-branch (2026-08-23: a refused burst left the tip at 43549 —
-                # neither our old tip nor the ancestor, a state nobody chose, with production suppressed).
-                # Our bodies are content-addressed and still in the store: restore the branch we came
-                # from, THEN escalate to the re-anchor ladder self-consistent.
-                self._reapply_local_branch(old_tip)
-                return None                        # budget/floor refused mid-burst: escalate (re-anchor)
+        if not self._roll_to(anc):
+            self._rec("adopt_roll_refused", to=int(anc))
+            return None                            # budget/floor refused mid-burst: escalate (re-anchor)
         self._rec("adopt_applying", src=src, staged=len(staged))
         for blk in staged:
             if not self.produce_block(block=blk, remote=True, remote_peer=src):

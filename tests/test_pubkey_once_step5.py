@@ -5,9 +5,9 @@ Pubkey-once unit checks (#19, security step 5).
 - The sender's pubkey is STORED on its first indexed tx (so later txs may omit it).
 - Storing is REVERT-SYMMETRIC: incorporate then rollback returns the KV env BYTE-IDENTICAL.
 """
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_pk1_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback
+import _harness
+_harness.isolate("nado_pk1_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
@@ -25,7 +25,6 @@ from ops.transaction_ops import index_transactions, unindex_transactions, create
 from signatures import generate_keydict
 from protocol import CHAIN_ID
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

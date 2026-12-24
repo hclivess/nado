@@ -10,15 +10,15 @@ are never written. A temporary directory stands in for /etc/systemd/system and s
 Run: python3 tests/test_reconcile_units.py
 """
 import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-reconcile-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import shutil
+import _harness
+_harness.isolate("nado-test-reconcile-")
 import sys, json, importlib.util, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("reconcile_units", os.path.join(ROOT, "scripts", "reconcile_units.py"))
 R = importlib.util.module_from_spec(spec); spec.loader.exec_module(R)
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

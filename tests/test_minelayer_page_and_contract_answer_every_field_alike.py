@@ -7,9 +7,9 @@ import os
 import random
 import subprocess
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-minelayer-page-")      # assign, never setdefault (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-minelayer-page-")   # assign, never setdefault (CLAUDE.md rule 4)
 os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "state")
 os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "da")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

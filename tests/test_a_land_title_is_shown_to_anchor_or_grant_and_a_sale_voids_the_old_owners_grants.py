@@ -18,10 +18,8 @@ What a land registry can get wrong, each pinned below:
 Run: python3 tests/test_a_land_title_is_shown_to_anchor_or_grant_and_a_sale_voids_the_old_owners_grants.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-titles-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-titles-")
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -30,7 +28,6 @@ from execnode.runtimes import zkvm_addr_digest
 from execnode.games import land as L
 from execnode.games import nft as N
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 PROPS = []

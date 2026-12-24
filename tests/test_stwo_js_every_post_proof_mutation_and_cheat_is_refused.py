@@ -28,10 +28,9 @@ import sys
 import tempfile
 
 _REAL_HOME = os.path.expanduser("~")          # for the rustup / cargo homes, read BEFORE the throwaway HOME below
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-js-attack-")
-os.environ["HOME"] = _T
+import _harness
+_T = _harness.isolate("nado-test-stwo-js-attack-")
 os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import json

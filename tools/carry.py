@@ -29,7 +29,6 @@ Run: python3 tools/carry.py /tmp/exec_state.copy.json [--out exec_genesis_contra
 import json
 import os
 import sys
-import tempfile
 
 LIVE_STATE = "/srv/nado-home/nado/exec_state.json"
 
@@ -40,18 +39,17 @@ class Refused(Exception):
 
 def _isolate():
     """Builders import node modules: never against the live node's home or exec files (CLAUDE.md rule 4)."""
+    # FIRST: `python3 tools/carry.py` has only tools/ on the path, and the next import is from the repo root
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if root not in sys.path:
+        sys.path.insert(0, root)
     if not os.environ.get("NADO_CARRY_ISOLATED"):
-        home = tempfile.mkdtemp(prefix="nado-carry-")
-        # removed at exit: every carry and census run used to leave one of these behind (nine in /tmp, 2026-10-26)
-        import atexit, shutil
-        atexit.register(shutil.rmtree, home, ignore_errors=True)
+        from scripts.temp_home import temp_dir
+        home = temp_dir("nado-carry-")
         os.environ["HOME"] = home
         os.environ["NADO_EXEC_STATE"] = os.path.join(home, "exec_state.json")
         os.environ["NADO_EXEC_DA"] = os.path.join(home, "exec_da")
         os.environ["NADO_CARRY_ISOLATED"] = "1"
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    if root not in sys.path:
-        sys.path.insert(0, root)
 
 
 def digest_map(zk_addrs):

@@ -7,9 +7,9 @@ the buckets of the hour- and day-long limits and reset them (2026-12-19 review).
   2. a key whose own window has passed is still collected (the sweep still bounds memory).
 Run: python3 tests/test_a_crowded_rate_limiter_keeps_its_long_window_limits.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-rl-sweep-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-rl-sweep-")
 import sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops import ratelimit as R

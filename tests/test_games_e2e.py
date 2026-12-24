@@ -8,14 +8,11 @@ per-game "one representative method STARK-proves" cases retired in G9 with the G
 Run: python3 tests/test_games_e2e.py
 """
 import os, sys, tempfile, traceback
-import atexit, shutil
 
 # INVARIANT: this test never reads or writes the live node's files, because HOME and the exec node's CWD-relative
 # state/DA paths are assigned (never setdefault) to a throwaway directory before any project import.
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-games-e2e-")
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-games-e2e-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # BLAKE_EXEC_HEIGHT's gen-28 pin retired in G9: generation 28's rules (the v1 VM, field digests) are gone, so this
 # file runs on generation 29's exec layer like the chain does.
@@ -28,7 +25,6 @@ from execnode.games import (coinflip, roulette, tictactoe as ttt, connect4 as c4
 from execnode.games import _lib as games_lib
 
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

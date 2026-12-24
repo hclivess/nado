@@ -14,10 +14,10 @@ Both methods under test are bound from the real CoreClient, so this exercises th
 
 Run: python3 tests/test_rules_evaluable_gate.py
 """
-import os, sys, tempfile, time
+import os, sys, time
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_reg_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import _harness
+_harness.isolate("nado_reg_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import loops.history_duties as CL                       # noqa: E402

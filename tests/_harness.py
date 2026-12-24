@@ -13,28 +13,25 @@ whatever HOME names), and 28 copies of it once used setdefault and wrote into th
 
 INVARIANT: this module imports nothing from the node (tests/test_tests_are_isolated.py treats `_harness.isolate(` as the
 HOME assignment, which is only true while importing this module cannot reach kv_ops)."""
-import atexit
 import os
-import shutil
 import sys
-import tempfile
 import traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from scripts.temp_home import own_tmp, temp_home  # noqa: E402,F401  (own_tmp: a test that sets HOME itself, or runs a child)
 
 
 def isolate(prefix="nado-test-", exec_state=True):
-    """A throwaway HOME (ASSIGNED, never setdefault — a shell always has HOME), removed at exit; with exec_state the
-    exec node's CWD-relative state and DA paths too (tests/test_tests_never_touch_live_exec_state.py); and this tree on
-    sys.path, so a test run from a worktree tests the worktree. Returns the HOME path."""
-    home = tempfile.mkdtemp(prefix=prefix)
-    os.environ["HOME"] = home
+    """A throwaway HOME (ASSIGNED, never setdefault — a shell always has HOME) that is the temp directory too, so all the
+    test creates goes with it, killed or not (scripts/temp_home.py); with exec_state the exec node's CWD-relative state
+    and DA paths too (tests/test_tests_never_touch_live_exec_state.py). This tree is on sys.path from the import on, so a
+    test run from a worktree tests the worktree. Returns the HOME path."""
+    home = temp_home(prefix)
     if exec_state:
         os.environ["NADO_EXEC_STATE"] = os.path.join(home, "exec_state.json")
         os.environ["NADO_EXEC_DA"] = os.path.join(home, "exec_da")
-    atexit.register(shutil.rmtree, home, ignore_errors=True)
-    if ROOT not in sys.path:
-        sys.path.insert(0, ROOT)
     return home
 
 

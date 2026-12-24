@@ -3,10 +3,9 @@ legal runs and refused ones; the deal is known before a stake; and every way a t
 import os
 import random
 import sys
-import tempfile
 
-_h = tempfile.mkdtemp(prefix="nado-sealed-")
-os.environ["HOME"] = _h                                   # assign, never setdefault (CLAUDE.md rule 4)
+import _harness
+_h = _harness.isolate("nado-sealed-")                                   # assign, never setdefault (CLAUDE.md rule 4)
 os.environ["NADO_EXEC_STATE"] = os.path.join(_h, "state")
 os.environ["NADO_EXEC_DA"] = os.path.join(_h, "da")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

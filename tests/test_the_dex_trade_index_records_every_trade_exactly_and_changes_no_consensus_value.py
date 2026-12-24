@@ -22,10 +22,8 @@ NO consensus value. It is what the DEX page's candles, recent trades, volume and
 Run: python3 tests/test_the_dex_trade_index_records_every_trade_exactly_and_changes_no_consensus_value.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-dex-trade-index-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-dex-trade-index-")
 import json
 import sys
 
@@ -38,7 +36,6 @@ from execnode.asset_history import AssetHistoryStore
 from execnode.dex_trades import DexCallSink, dex_cids
 from execnode.games import dex as D
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

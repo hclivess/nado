@@ -13,9 +13,9 @@ record proven for a copied certificate could take a live identity's chip and evi
   6. the gate takes the generation-keyed shape and is in the gate ledger and doc/reroll.md.
 Run: python3 tests/test_a_chip_stays_with_its_live_identity_and_enrols_only_an_rsa_key.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ek-guard-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-ek-guard-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -27,7 +27,6 @@ import protocol as P
 from ops import transaction_ops as T, kv_ops, device_attest as DA, block_ops, attest_native
 from ops.tpm_aik import ek_rsa_ok
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 
@@ -117,7 +116,7 @@ look = src_n[j:src_n.index("\nasync def ", j + 10)]
 check("/devbind_lookup keys a statement as validation and apply do (canonical)",
       "strict=True, canonical=True," in look and "device_apps=_p.android_device_apps_at(" in look)
 check("...and a chip backing a live identity reads as movable only when its lease ends",
-      "_p.TPM_EK_GUARD_HEIGHT" in look and "lat + _kv.lease_of(row[0], lat)" in look and "_kv.devevict_voided(row[0], movable)" in look)
+      "_p.TPM_EK_GUARD_HEIGHT" in look and "_kv.live_until(row[0], movable)" in look)
 
 # 6. the gate
 src = open(os.path.join(ROOT, "protocol.py")).read()

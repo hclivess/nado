@@ -20,11 +20,9 @@ whose fixture slots are strings:
 
 Run: python3 tests/test_a_carried_genesis_root_is_the_root_a_settle_proof_pins.py
 """
-import os, sys, json, tempfile, time
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-int-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys, json, time
+import _harness
+_harness.isolate("nado-test-carry-int-")
 H = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -34,7 +32,6 @@ from execnode import exec_root_b2 as ER
 from execnode import settle_b2 as SB
 import tools.alphanet6_carryforward as C
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

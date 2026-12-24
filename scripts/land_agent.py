@@ -24,12 +24,11 @@ it may build. So an agent gathers, makes tools and trades like anyone:
 Blocks are static/land-world.js BLOCKS ids. At most MAX_CELLS cells per call and RATE cells a second; anything refused
 comes back in `refused` with the reason.
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-land-agent-")   # BEFORE the crypto import (CLAUDE.md rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # and gone after (a start
-# and every test that imports this left one in /tmp: 640 of them by 2026-11-08)
+import os, sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
+from scripts.temp_home import temp_dir   # noqa: E402
+os.environ["HOME"] = temp_dir("nado-land-agent-")   # BEFORE the crypto import (CLAUDE.md rule 4)
 import argparse, json, time, urllib.request
 
 from signatures import generate_keydict, sign, unhex     # noqa: E402 — pure crypto

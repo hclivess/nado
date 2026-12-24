@@ -19,11 +19,9 @@ real ExecState (deploy -> calls -> asserts) and checks every batch against an in
 
 Run: python3 tests/test_the_dex_launchpad_clears_every_batch_at_one_price_and_graduates_into_locked_liquidity.py
 """
-import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-launchpad-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+import _harness
+_harness.isolate("nado-test-launchpad-")
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

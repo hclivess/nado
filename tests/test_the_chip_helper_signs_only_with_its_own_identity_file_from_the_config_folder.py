@@ -10,9 +10,10 @@ that happened to carry the name would have been read and moved. Pinned here (202
   4. the crate's own test (own_identity over the helper's file, a bare seed, another address, junk) passes when cargo is here.
 Run: python3 tests/test_the_chip_helper_signs_only_with_its_own_identity_file_from_the_config_folder.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-chip-identity-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import shutil
+import _harness
+_harness.isolate("nado-test-chip-identity-")
 import re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

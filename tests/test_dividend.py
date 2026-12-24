@@ -7,9 +7,9 @@ across the whole KV env (not just the touched balances), so a rollback can never
 
 Run: python3 tests/test_dividend.py
 """
-import os, sys, tempfile, logging, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_div_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, logging, traceback
+import _harness
+_harness.isolate("nado_div_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)
@@ -26,7 +26,6 @@ from ops.reward_ops import credit_block_reward, block_lane
 from ops.account_ops import create_account, get_account
 from ops.key_ops import generate_keys
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

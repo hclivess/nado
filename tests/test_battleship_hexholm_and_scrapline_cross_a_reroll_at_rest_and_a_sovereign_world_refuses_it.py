@@ -22,10 +22,9 @@ slice 3a retired with the field VM; SCHEDULED_CLEANUPS.md 2026-10-27.)
 Run: python3 tests/test_battleship_hexholm_and_scrapline_cross_a_reroll_at_rest_and_a_sovereign_world_refuses_it.py
 """
 import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-hidden-boards-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import shutil
+import _harness
+_harness.isolate("nado-test-carry-hidden-boards-")
 HOME = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -42,7 +41,6 @@ from execnode import exec_genesis as EG
 from tools import carry
 import tools.alphanet6_carryforward as C
 
-import _harness
 T = _harness.Report()
 A, B = "ndoA" + "a" * 44, "ndoB" + "b" * 44
 NOW = int(time.time())

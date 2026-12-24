@@ -17,13 +17,11 @@ provenance is tests/test_the_shipped_stwo_wasm_is_a_build_of_the_committed_sourc
 
 Run: python3 tests/test_a_wallet_stwo_proof_made_in_wasm_applies_end_to_end.py
 """
-import os, sys, tempfile, json, subprocess, copy, secrets
+import os, sys, json, subprocess, copy, secrets
 _REAL_HOME = os.path.expanduser("~")
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-wallet-e2e-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import shutil
+import _harness
+_T = _harness.isolate("nado-test-stwo-wallet-e2e-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from tests._stwo_js_build import Env, SHIPPED_WASM

@@ -15,10 +15,8 @@ notice.
 Run: python3 tests/test_lend_every_escrow_state_has_an_exit.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-lend-every-escrow-state-has-an-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-lend-every-escrow-state-has-an-")
 import os
 import sys
 import tempfile
@@ -28,7 +26,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode.state import ExecState
 from execnode.games import lend as L
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

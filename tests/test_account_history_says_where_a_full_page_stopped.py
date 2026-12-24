@@ -5,13 +5,12 @@ an account with more than ~1000 indexed transactions never had its later fresh-o
 
 Run: python3 tests/test_account_history_says_where_a_full_page_stopped.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-acct-page-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado-test-acct-page-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops import transaction_ops as T
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

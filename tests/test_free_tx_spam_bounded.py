@@ -33,9 +33,9 @@ and, for the kept `>= 1`, at height 0:
 
 Run: python3 tests/test_free_tx_spam_bounded.py
 """
-import os, sys, tempfile, logging, random
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-freespam-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, logging, random
+import _harness
+_harness.isolate("nado-test-freespam-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):
@@ -51,7 +51,6 @@ from signatures import generate_keydict, sign, unhex
 logger = logging.getLogger("freespam"); logger.addHandler(logging.NullHandler())
 # a real height, the one betanet-8 shipped the rules at, so settle cursors and epochs derived from it stay positive
 H = 24000
-import _harness
 _report = _harness.Report()
 check = _report.check
 

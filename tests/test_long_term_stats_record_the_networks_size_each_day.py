@@ -7,17 +7,14 @@ _long_term_levels and /daily_stats) — #227 "Long-term stats". In a throwaway H
   5. the node's loop records them on its slower cadence and reads each on its own (one failing leaves the others).
 Run: python3 tests/test_long_term_stats_record_the_networks_size_each_day.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ltstats-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os
+import _harness
+_harness.isolate("nado-test-ltstats-")
 import sys, json, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.makedirs(os.path.join(os.environ["HOME"], "nado"), exist_ok=True)
 from ops import daily_stats as D
-import _harness
 _r = _harness.Report(); check = _r.check
 
 big = 2 ** 60 + 7

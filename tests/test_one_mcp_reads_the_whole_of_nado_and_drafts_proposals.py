@@ -17,14 +17,13 @@ nado", and on 2026-12-15 "MCP could open issues on our forum actually … that w
      too, doc/mcp.md lists every tool, and every word the page shows is in all 17 languages.
 Run: python3 tests/test_one_mcp_reads_the_whole_of_nado_and_drafts_proposals.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-mcp-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-mcp-")
 import sys, json, re, time, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from ops import mcp_api as M
-import _harness
 _r = _harness.Report(); check = _r.check
 
 calls = []

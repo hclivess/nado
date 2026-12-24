@@ -1,12 +1,19 @@
 import asyncio
 import json
 
-import aiohttp
+from ops import peer_http
 from ops.data_ops import sort_list_dict
 from ops.log_ops import get_logger
-from ops.net_ops import read_capped, unpack_zstd_peer, MAX_PEER_BODY, MAX_CONTROL_BODY
-from config import hostport
+from ops.net_ops import unpack_zstd_peer, MAX_PEER_BODY, MAX_CONTROL_BODY
 """this module is optimized for low memory and bandwidth usage"""
+
+
+async def _ok_body(peer, port, path, cap=MAX_CONTROL_BODY, **kw):
+    """a peer's 200 answer as bytes; anything else raises (the caller's one failure path)"""
+    status, body = await peer_http.fetch(peer, port, path, cap=cap, **kw)
+    if status != 200:
+        raise ValueError(f"HTTP {status}")
+    return body
 
 
 async def get_list_of(key, peer, port, fail_storage, logger, semaphore, compress=None):
@@ -14,27 +21,17 @@ async def get_list_of(key, peer, port, fail_storage, logger, semaphore, compress
     """bandwith usage of this grows exponentially with number of peers"""
     """peers include themselves in their peer lists"""
 
-    if compress:
-        url_construct = f"http://{hostport(peer, port)}/{key}?compress={compress}"
-    else:
-        url_construct = f"http://{hostport(peer, port)}/{key}"
-
+    path = f"/{key}?compress={compress}" if compress else f"/{key}"
     try:
         async with semaphore:
-            
-            async with aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5)) as session:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(url_construct, allow_redirects=False) as response:
-                    body = await read_capped(response, MAX_CONTROL_BODY)   # anti-OOM: cap untrusted peer body
-                    if compress == "zstd":
-                        fetched = unpack_zstd_peer(body, cap=MAX_CONTROL_BODY)                # bomb-capped zstd(msgpack) wire
-                    else:
-                        fetched = json.loads(body.decode())[key]
+            body = await _ok_body(peer, port, path)
+        # bomb-capped zstd(msgpack) wire
+        fetched = unpack_zstd_peer(body, cap=MAX_CONTROL_BODY) if compress == "zstd" else json.loads(body.decode())[key]
         return fetched
 
     except Exception as e:
         if peer not in fail_storage:
-            logger.error(f"Compounder: Failed to get {key} of {peer} from {url_construct} {e}")
+            logger.error(f"Compounder: Failed to get {key} of {peer}: {e}")
             fail_storage.append(peer)
 
 async def compound_get_list_of(key, entries, port, logger, fail_storage, semaphore, compress=None):
@@ -68,19 +65,13 @@ async def get_tx_ids_of(peer, port, logger, fail_storage, semaphore):
     """GET /transaction_ids from one peer -> (peer, [txid,...]) or None. A peer that cannot serve
     the reconciliation wire is treated like any other failing peer (fail_storage -> purge queue) —
     NO legacy-wire tolerance on betanet; the whole mesh speaks one protocol version."""
-    url_construct = f"http://{hostport(peer, port)}/transaction_ids?compress=zstd"
     try:
         async with semaphore:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(url_construct, allow_redirects=False) as response:
-                    if response.status != 200:
-                        raise ValueError(f"HTTP {response.status}")
-                    body = await read_capped(response, MAX_CONTROL_BODY)
-                    fetched = unpack_zstd_peer(body, cap=MAX_CONTROL_BODY)
-                    if not isinstance(fetched, list):
-                        raise ValueError("malformed id list")
-                    return peer, fetched
+            body = await _ok_body(peer, port, "/transaction_ids?compress=zstd")
+        fetched = unpack_zstd_peer(body, cap=MAX_CONTROL_BODY)
+        if not isinstance(fetched, list):
+            raise ValueError("malformed id list")
+        return peer, fetched
     except Exception as e:
         if peer not in fail_storage:
             logger.error(f"Compounder: Failed to get transaction ids of {peer}: {e}")
@@ -93,19 +84,11 @@ async def get_next_block_txids_of(peer, port, logger, semaphore, timeout=1.5):
     reconcile's probe (memserver.reconcile_next_block_set): what THAT peer would put in the next block on
     ITS tip. Short timeout — this runs inside the production slot — and a failure is silently None (the
     peer simply does not take part in this pass; the pull reconcile remains the backstop)."""
-    url_construct = f"http://{hostport(peer, port)}/next_block_txids"
     try:
         async with semaphore:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=timeout)) as session:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(url_construct, allow_redirects=False) as response:
-                    if response.status != 200:
-                        return None
-                    body = await read_capped(response, MAX_CONTROL_BODY)
-                    d = json.loads(body)
-                    if not isinstance(d, dict) or not isinstance(d.get("txids"), list):
-                        return None
-                    return peer, d
+            body = await _ok_body(peer, port, "/next_block_txids", timeout=timeout)
+        d = json.loads(body)
+        return (peer, d) if isinstance(d, dict) and isinstance(d.get("txids"), list) else None
     except Exception:
         return None
 
@@ -128,21 +111,16 @@ async def post_txs_by_id(peer, port, txids, logger, fail_storage, semaphore):
     set reconciliation, now proportional to what we're actually missing). Returns a list ([] on
     any failure)."""
     from ops import codec
-    url_construct = f"http://{hostport(peer, port)}/transactions_by_id?compress=zstd"
     try:
         async with semaphore:
             # 15 s was sized for ~KB txs. Set reconciliation is the FALLBACK that is supposed to deliver a
             # tx when push-gossip fails, so it must be able to carry the biggest legitimate tx there is: an
             # inline settle proof at ~120 MiB. With both paths timing out, a proof-carrying settle could
-            # reach a peer by neither route. read_capped already bounds the body at MAX_PEER_BODY.
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=300)) as session:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.post(url_construct, data=codec.pack(list(txids)), allow_redirects=False) as response:
-                    if response.status != 200:
-                        return []
-                    body = await read_capped(response, MAX_PEER_BODY)
-                    fetched = unpack_zstd_peer(body)
-                    return fetched if isinstance(fetched, list) else []
+            # reach a peer by neither route. The body is bounded at MAX_PEER_BODY.
+            body = await _ok_body(peer, port, "/transactions_by_id?compress=zstd", cap=MAX_PEER_BODY, timeout=300,
+                                  data=codec.pack(list(txids)))
+        fetched = unpack_zstd_peer(body)
+        return fetched if isinstance(fetched, list) else []
     except Exception as e:
         if peer not in fail_storage:
             logger.error(f"Compounder: Failed to fetch txs by id from {peer}: {e}")
@@ -156,7 +134,6 @@ async def send_transaction(peer, port, logger, fail_storage, transaction, semaph
     endpoint and silently failed.) Returns (peer, message) on success, None on failure. Shared by
     push-gossip (nado._gossip_worker)."""
     from ops import codec
-    url_construct = f"http://{hostport(peer, port)}/submit_transaction"
     _body = codec.pack(transaction)
     # TIMEOUT MUST SCALE WITH THE BODY. This was a flat total=5 s, which is fine for the ~KB txs that make
     # up all normal traffic but makes a proof-carrying settle IMPOSSIBLE to gossip: an inline settle proof
@@ -170,41 +147,28 @@ async def send_transaction(peer, port, logger, fail_storage, transaction, semaph
     _timeout = max(5.0, len(_body) / (2 << 20) + 180.0)
     try:
         async with semaphore:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=_timeout)) as session:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.post(url_construct, data=_body, allow_redirects=False) as response:
-                    body = await response.json(content_type=None)
-                    return peer, (body.get("message") if isinstance(body, dict) else body)
+            # any status: a refusal's message is an answer too
+            _, answer = await peer_http.fetch(peer, port, "/submit_transaction", cap=MAX_CONTROL_BODY, timeout=_timeout,
+                                              data=_body)
+        body = json.loads(answer)
+        return peer, (body.get("message") if isinstance(body, dict) else body)
     except Exception as e:
         if peer not in fail_storage:
-            logger.error(f"Compounder: Failed to send transaction to {url_construct}: {e}")
+            logger.error(f"Compounder: Failed to send transaction to {peer}: {e}")
             fail_storage.append(peer)
 
 async def get_status(peer, port, logger, fail_storage, semaphore, compress=None):
     """method compounded by compound_get_status_pool"""
 
-    if compress:
-        url_construct = f"http://{hostport(peer, port)}/status?compress={compress}"
-    else:
-        url_construct = f"http://{hostport(peer, port)}/status"
-
     try:
         async with semaphore:
-            
-            async with aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5)) as session:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(url_construct, allow_redirects=False) as response:
-                    body = await read_capped(response, MAX_CONTROL_BODY)   # anti-OOM: cap untrusted peer body
-                    if compress == "zstd":
-                        fetched = unpack_zstd_peer(body, cap=MAX_CONTROL_BODY)                # bomb-capped zstd(msgpack) wire
-                    else:
-                        fetched = json.loads(body.decode())
-
-                    return peer, fetched
+            body = await _ok_body(peer, port, f"/status?compress={compress}" if compress else "/status")
+        # bomb-capped zstd(msgpack) wire
+        return peer, (unpack_zstd_peer(body, cap=MAX_CONTROL_BODY) if compress == "zstd" else json.loads(body.decode()))
 
     except Exception as e:
         if peer not in fail_storage:
-            logger.error(f"Compounder: Failed to get status from {url_construct} {e}")
+            logger.error(f"Compounder: Failed to get status from {peer}: {e}")
             fail_storage.append(peer)
 
 async def compound_get_status_pool(ips, port, logger, fail_storage, semaphore, compress=None):
@@ -226,22 +190,13 @@ async def compound_get_status_pool(ips, port, logger, fail_storage, semaphore, c
 async def announce_self(peer, port, my_ip, fail_storage, semaphore):
     """method compounded by compound_announce_self"""
 
-    url_construct = (
-        f"http://{hostport(peer, port)}/announce_peer?ip={my_ip}"
-    )
-
     try:
         async with semaphore:
-            
-            async with aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5)) as session:
-                # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                async with session.get(url_construct, allow_redirects=False) as response:
-                    fetched = await response.text()
-                    return fetched
+            _, body = await peer_http.fetch(peer, port, f"/announce_peer?ip={my_ip}", cap=MAX_CONTROL_BODY)
+        return body.decode()
 
     except Exception:
         if peer not in fail_storage:
-            # logger.info(f"Failed to announce self to {url_construct} {e}")
             fail_storage.append(peer)
 
 

@@ -17,9 +17,9 @@ chain reaches by signature must be inside its validity and allowed to issue at t
   8. every consensus call site passes the block height (an omitted height means "the newest rule").
 Run: python3 tests/test_an_attestation_chain_is_refused_where_its_issuers_may_not_vouch_from_its_gate.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-chain-strict-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-chain-strict-")
 import ast, base64, calendar, datetime, hashlib, json, re, sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)

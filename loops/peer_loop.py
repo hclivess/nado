@@ -7,7 +7,7 @@ from config import test_self_port
 from ops.peer_ops import announce_me, get_list_of_peers, load_ips, check_save_peers, pool_warm_ready
 from ops.peer_ops import get_public_ips, pick_reachable_ip, update_local_ip, check_ip, subnet_diversity_ok, own_ips
 from ops.peer_ops import seed_default_peers, seed_peers, status_fields_well_typed
-from ops import self_update
+from ops import peer_http, self_update
 from protocol import CHAIN_ID, GENESIS_TIMESTAMP, BLOCK_TIME
 
 
@@ -49,6 +49,7 @@ class PeerClient(PassLoop):
         self.consensus = consensus
         self.heavy_refresh_timer = 0
         self._seed_misses = {}           # operator seed -> dials since it last answered (_restore_benched_peers)
+        self._answered_before = set()    # benched peers that had answered us: dialled again when the bench ends
         self._last_peerless_reload = 0   # backoff timer for the "no peers, reload from drive" retry (anti-spam)
 
     def _refresh_own_ip(self):
@@ -80,14 +81,12 @@ class PeerClient(PassLoop):
         done = getattr(self, "_announced_to", None)
         if done is None:
             done = self._announced_to = set()
-        import urllib.request as _rq
         for peer in list(self.memserver.peers)[:20]:
             if peer in done or peer == me:
                 continue
             done.add(peer)
             try:
-                with _rq.urlopen(f"http://{peer}:{self.memserver.port}/announce_peer?ip={me}", timeout=3) as r:  # nosec B310 # literal http:// to a peer/loopback host; redirects guarded process-wide (ops/outbound_guard.py)
-                    r.read(4096)
+                peer_http.ask(peer, self.memserver.port, f"/announce_peer?ip={me}", cap=4096, timeout=3)
             except Exception:
                 pass                                   # best effort; the next dial or gossip round retries
 
@@ -166,6 +165,8 @@ class PeerClient(PassLoop):
         ban_peer, network helpers' fail_storage) append to the live list concurrently, so it must
         never be the iteration target. An entry queued mid-flush simply survives to the next pass."""
         for entry in set(self.memserver.purge_peers_list):
+            if entry in self.consensus.status_pool and entry in self.memserver.peers:
+                self._answered_before.add(entry)       # it is dialled again when its bench ends
             self.disconnect_peer(entry)
 
             # pop(x, None) instead of check-then-pop: races with concurrent pool writers otherwise
@@ -188,7 +189,9 @@ class PeerClient(PassLoop):
         # BOOT GRACE: a fleet that (re)starts together dials peers that are not up yet; benching them for the full
         # cooldown left a node with ZERO peers for 5 minutes while its peers linked each other (loopback testnet,
         # 2026-09-02: two of four nodes never left genesis).
-        ordinary = UNREACHABLE_COOLDOWN if ms.get_uptime() >= BOOT_GRACE_S else BOOT_COOLDOWN
+        # The same with NOBODY left to dial, at any uptime: an update wave restarts the peers one after the other, and a
+        # node that stayed up benched all four in 60 s and sat alone for 4 minutes (mixed-fleet run, 2026-12-23).
+        ordinary = UNREACHABLE_COOLDOWN if ms.peers and ms.get_uptime() >= BOOT_GRACE_S else BOOT_COOLDOWN
         for peer, benched_at in ms.unreachable.copy().items():
             misses = self._seed_misses.get(peer, 0)
             if peer in seeds:
@@ -198,6 +201,15 @@ class PeerClient(PassLoop):
             elif now - benched_at <= ordinary:
                 continue
             ms.unreachable.pop(peer, None)
+            # INVARIANT: lifting the bench is not dialling. purge_peers took the peer OUT of the dial set, and until
+            # 2026-12-23 nothing here put it back: after a wave two nodes were linked only to each other and split off.
+            # Only a peer that HAS answered us goes back in: gossiped addresses that never did also sit on this bench,
+            # and re-adding those would let anyone fill the dial set.
+            if peer in self._answered_before:
+                self._answered_before.discard(peer)
+                if (peer not in ms.peers and peer not in own_ips() and len(ms.peers) < ms.peer_limit
+                        and subnet_diversity_ok(peer, ms.peers)):
+                    ms.peers.append(peer)
             if misses == 0:                            # one line per outage, not one per dial
                 self.logger.info(f"Restored {peer} to the dial set")
         # SEEDS ARE ALWAYS DIALED: clearing the bench is not enough, purge_peers also REMOVED the peer from the dial set

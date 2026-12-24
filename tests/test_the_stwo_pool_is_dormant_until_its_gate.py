@@ -13,17 +13,14 @@ STWO_POOL_HEIGHT was 269000 on gen 28 and 1 from gen 29; G9 inlined it (ExecStat
 Run: python3 tests/test_the_stwo_pool_is_dormant_until_its_gate.py
 """
 import os, sys, tempfile, types, copy
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-stwo-gate-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-stwo-gate-")
 H = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from execnode.state import ExecState
 from execnode import shielded_stwo as SP, exec_root_b2 as ER
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

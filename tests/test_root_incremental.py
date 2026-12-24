@@ -6,12 +6,11 @@ tracked sites."""
 import os
 import random
 import sys
-import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-_tmp = tempfile.mkdtemp()
-os.environ["HOME"] = _tmp
+import _harness
+_tmp = _harness.isolate("nado-test-")
 os.environ["NADO_HOME"] = _tmp
 os.environ["NADO_ROOT_INC"] = "verify"
 

@@ -10,10 +10,8 @@ reported, not fatal; and /status native.ok ignores an optional crate's state.
 Run: python3 tests/test_an_optional_crate_never_blocks_an_update.py
 """
 import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-optional-crate-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-optional-crate-")
 import stat, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -21,7 +19,6 @@ from ops import self_update as SU
 import types
 SU_LIVE = types.SimpleNamespace(_CRATES=SU._CRATES, _OPTIONAL_CRATES=SU._OPTIONAL_CRATES)   # before the test rewires them
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

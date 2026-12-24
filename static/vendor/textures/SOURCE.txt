@@ -4,8 +4,6 @@ Built by tools/land_textures.py: originals at 1k JPG, resized and re-encoded at 
 # originals (url md5)
 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg 6669cca520594bdca19f94084984ab72
 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_nor_gl_1k.jpg 1cad3fe0349a44df2d4d1c2859c79920
-https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_diff_1k.jpg 792d4f8467fe360092eee335ee60b698
-https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_nor_gl_1k.jpg 91ffa6e3a1ba8cccb714908ef50122d5
 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_diff_1k.jpg 269e69449755abd1ede473e634b670e7
 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_nor_gl_1k.jpg 3a49f27fb909b2db794f60bf1ce6659f
 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_01/cobblestone_01_diff_1k.jpg d2010396dc4aa96d54d5f76176e51eee
@@ -38,8 +36,6 @@ https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_floor/forest_floo
 # outputs (sha256  file)
 0546f2e7b803a5366415c9f1273017606fb5e0bbe265492ea120df78f1654d92  bark_col.jpg
 176e4f63bb407f7287c45cbb9e118f35a5b60bf0e814ddcd60c2a2497fc82fbf  bark_nor.jpg
-888ce7caf062712dc00b0f74e517a01e9f7dbc7582b06042d482b85f770ed7f4  birch_col.jpg
-216a17d1fd64f2b6b021981c529cb29d1faa079e368e39a4d7454abbac111b4c  birch_nor.jpg
 ec1913fe39abfd6c65119aba6a75060e80938e3522e81fce80d188b2bee0a896  brick_col.jpg
 2cbaf97793cc39450e50297512214e78708ad3845b258816712bf84268ad751e  brick_nor.jpg
 d53234d97f3db25c2b7e9abe5c453f4504282c2717ae4d71190d1a31796f91b4  cobble_col.jpg
@@ -68,6 +64,12 @@ a083ba0658e8411cb6b675e7f24ce402c59536f85d79cce4b6011fb8e93bd891  stonebrick_nor
 4fadeffeb569923d0ad36ad50e42c662bbcbf63fc1c31dd487b74e5e4489db5c  tiles_nor.jpg
 fa09a2172fc74ad12b5f212751f04490f9814bdd4506f114922a184965738d3c  forest_col.jpg
 3ce063e4d908994c4665e743f5105dfe4a6c259acda1ba2e086f283f2cc73619  forest_nor.jpg
+
+# birch (tools/land_birch.py; url sha1, sha256  file)
+Silver Birch Bark, by Rosser1954 (Roger Griffith), Wikimedia Commons, public domain
+https://upload.wikimedia.org/wikipedia/commons/f/f0/Silver_Birch_Bark.JPG sha1:2f3348ed75534194f16440fc26e5939a4522129f
+a958d4d89ddd2265d7ab79149b49f28606d7a5d3bd22f1ae834dc9595251f947  birch_col.jpg
+f68a10f67816a8942038561781818c869c794ca2ee580c94b5cda5f7a620ac5a  birch_nor.jpg
 
 # phone (512 px, made from the outputs above; sha256  file)
 b8a61d78110a6c422a21eb950181b7ab2f6f4ae7b6f745f8a80e03ce839bc34c  dirt_col_512.jpg

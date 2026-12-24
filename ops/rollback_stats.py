@@ -26,6 +26,7 @@ import threading
 import time
 
 from ops.data_ops import get_home
+from ops.files import write_json
 
 _RETENTION_DAYS = 400                    # keep over a year of history; the chart reads a window of it
 # First UTC day this node was observing. Days BEFORE it are genuinely "not measured" (the node did not
@@ -136,12 +137,7 @@ def note_observing():
             days = [k for k in data if k not in _MARKERS]
             data[_SINCE_KEY] = (min(days) if days else _day())
             data[_CHAIN_KEY] = _chain_stamp()
-            path = _stats_path()
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            tmp = f"{path}.tmp"
-            with open(tmp, "w") as f:
-                json.dump(data, f)
-            os.replace(tmp, path)
+            write_json(_stats_path(), data)
     except Exception:
         pass
 
@@ -170,12 +166,7 @@ def _persist(mutate):
         data = dict(data)
         data[_SINCE_KEY] = since
         data[_CHAIN_KEY] = _chain_stamp()
-        path = _stats_path()
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = f"{path}.tmp"
-        with open(tmp, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, path)
+        write_json(_stats_path(), data)
 
 
 def record(depth: int = 1):

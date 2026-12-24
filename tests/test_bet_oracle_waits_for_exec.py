@@ -8,14 +8,13 @@ Pins: an exec node that refuses twice then answers is waited for and the contrac
 still fails, naming the exec node as down (never a silent no-op).
 Run: python3 tests/test_bet_oracle_waits_for_exec.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-betwait-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado-test-betwait-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts")); sys.path.insert(0, ROOT)
 import bet_oracle as B
 import time
-import _harness
 _report = _harness.Report()
 check = _report.check
 

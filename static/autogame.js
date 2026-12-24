@@ -437,8 +437,7 @@ async function refreshAll() {
     // Only the RUN's phases wait for a run. This line used to be a bare `if (!chain) return false`, which
     // held every pend of a player with no march — including the page's own day-anchor upkeep — so the
     // anchor's pin never released dapp.busy("anchor"), its resolve was never sent, and a player who had not
-    // marched yet sat on "Today's road has not been pinned" in the Daily Gauntlet forever
-    // (tests/test_autogame_walk_set_out_order_march_settle_retire_and_gauntlet.mjs).
+    // marched yet sat on "Today's road has not been pinned" in the Daily Gauntlet forever.
     if (!chain) return !["begin", "plan", "advance", "commit", "retire"].includes(f.phase);
     switch (f.phase) {
       // Landed = THE run this click created is on-chain (its id rides in the pend). The fallback (a pend
@@ -1936,8 +1935,7 @@ function onDailyChange(ev) {
   if (replay) return;            // a replay owns the stage — the live Gauntlet's steps wait behind it
   // The panel reports in BOTH modes (the day-anchor upkeep's progress fires from the march too). Pointing the
   // animator at the Gauntlet from the march nulled `view` under the running attract demo, demoStep threw on
-  // view.alive, and the throw ended the animation loop — a frozen stage on a fresh player's first visit
-  // (tests/test_autogame_walk_set_out_order_march_settle_retire_and_gauntlet.mjs). The animator is the
+  // view.alive, and the throw ended the animation loop — a frozen stage on a fresh player's first visit. The animator is the
   // Gauntlet's only while the Gauntlet is on screen.
   if (mode !== "daily") { render(); return; }
   if (ev) { const evs = Array.isArray(ev) ? ev : [ev]; queue.push(...evs); sceneAddEvents(evs); }

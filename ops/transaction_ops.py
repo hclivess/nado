@@ -86,6 +86,13 @@ def construct_attestation_tx(keydict, target_epoch, target_hash, max_block):
 _ATTEST_SLASH_BASE = 1 << 40
 
 
+def _bonded_account(address: str, refusal: str) -> dict:
+    """The account of a bonded validator (at least B_MIN bonded); refuses everyone else with `refusal`."""
+    acc = get_account(address, create_on_error=False)
+    assert acc and acc.get("bonded", 0) >= B_MIN, refusal
+    return acc
+
+
 def _validate_attest_fields(data: dict, tb: int, sender: str):
     """FFG attest field rules, shared by the historical `attest` recipient and the `duty` attest
     section — byte-identical semantics (historical replay must never drift)."""
@@ -94,8 +101,7 @@ def _validate_attest_fields(data: dict, tb: int, sender: str):
     target_hash = data.get("target_hash")
     assert isinstance(epoch, int) and not isinstance(epoch, bool), "Attest target_epoch must be an int"
     assert epoch == tb // EPOCH_LENGTH, "Attest target_epoch != max_block's epoch"
-    acc = get_account(sender, create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Attester is not a bonded validator"
+    _bonded_account(sender, "Attester is not a bonded validator")
     assert not kv_ops.attestation_exists(epoch, sender), "Validator already attested this epoch"
     assert target_hash and get_block_hash_by_number(epoch * EPOCH_LENGTH) == target_hash, \
         "Attest target_hash is not the epoch checkpoint"
@@ -106,8 +112,7 @@ def _validate_commit_fields(data: dict, tb: int, sender: str):
     from ops.mining_ops import epoch_of
     E = data.get("target_epoch")
     assert isinstance(E, int) and not isinstance(E, bool) and E >= 2, "target_epoch must be an int >= 2"
-    acc = get_account(sender, create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Commit/reveal sender is not a bonded validator"
+    _bonded_account(sender, "Commit/reveal sender is not a bonded validator")
     assert epoch_of(tb) == E - 2, "Commit must target a block in epoch E-2"
     # MUST be a str: commit_put does commitment.encode() at apply-time — a non-string (int/list/dict) passes
     # this truthiness gate but raises AttributeError inside incorporate_block on every node = network halt
@@ -122,8 +127,7 @@ def _validate_reveal_fields(data: dict, tb: int, sender: str):
     from ops.mining_ops import beacon_commitment
     E = data.get("target_epoch")
     assert isinstance(E, int) and not isinstance(E, bool) and E >= 2, "target_epoch must be an int >= 2"
-    acc = get_account(sender, create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Commit/reveal sender is not a bonded validator"
+    _bonded_account(sender, "Commit/reveal sender is not a bonded validator")
     lo = (E - 1) * EPOCH_LENGTH
     hi = E * EPOCH_LENGTH - FINALITY_DEPTH - 1
     assert lo <= tb <= hi, "Reveal must land in epoch E-1's finalized window"
@@ -1383,41 +1387,21 @@ def construct_unshield_tx(keydict, amount, nonce, proof, max_block):
     return tx
 
 
-def construct_settle_tx(keydict, exec_cursor, state_root, max_block, ns=DEFAULT_NS, proof=None,
-                        proof_da=None, stwo=None):
+def construct_settle_tx(keydict, exec_cursor, state_root, max_block, ns=DEFAULT_NS, stwo=None):
     """Build a SIGNED execution-layer settlement attestation: recipient 'settle', data
-    {exec_cursor, state_root[, ns][, proof]}, fee-exempt (fee 0) in the default namespace and MIN_TX_FEE in any other
+    {exec_cursor, state_root[, ns][, stwo]}, fee-exempt (fee 0) in the default namespace and MIN_TX_FEE in any other
     (from max_block 1). Posted by a bonded validator running an
     exec node. `ns` names the rollup namespace; the default namespace is omitted from `data` so default-layer
     settle txs stay byte-identical to the pre-namespace format.
 
-    `proof` (optional) is the succinct SPARSE settlement proof:
-    {cursor, kv_pre, kv_post, rec, segments} — segments chain bound epochs over the KV half of the settled
-    root (execnode/exec_root.py); `rec` is the (unchanged) records half. When present, EVERY node verifies it
-    deterministically at block-validation and, on success, the root is settled TRUSTLESSLY (no bonded quorum
-    needed) — see validate_transaction's `settle` branch: rnode(kv_pre, rec) must equal the committed settled
-    tip (EXEC_GENESIS_ROOT for the first settlement) and rnode(kv_post, rec) must equal state_root."""
+    `stwo` (optional) is the DA commitment of an execnode/settle_b2 bundle proving the span from the justified settled
+    tip to (exec_cursor, state_root). L1 fetches and verifies it from protocol.STWO_SETTLE_HEIGHT (_stwo_settle_check)
+    and refuses the field below it. The retired `proof` and `proof_da` fields are refused by validation and cannot be
+    named here."""
     d = {"exec_cursor": int(exec_cursor), "state_root": state_root}
     if ns != DEFAULT_NS:
         d["ns"] = ns
-    if proof is not None:
-        d["proof"] = proof
-    if proof_da is not None:
-        # DA-CARRIED PROOF. The inline `proof` above is ~97 MiB at protocol strength against a ~256 KiB
-        # block and an 8 MiB submit cap, so it can never ride on chain — measured, doc/settle-proof-
-        # transport.md §1. `proof_da` is the DA commitment for exactly those proof bytes, so the proof is
-        # PUBLISHED and reconstructible by any node (da_fetch collects k-of-n verified shards and checks
-        # the commitment round-trip) instead of existing only on the prover's disk.
-        #
-        # It does NOT yet settle the root trustlessly: that needs L1 to fetch and verify during block
-        # validation inside the depth gate, which is a consensus change (§4 option 0/1). Until then the
-        # root still rides the bonded quorum and this field makes the proof AVAILABLE and independently
-        # checkable, which is the difference between a claim and evidence.
-        d["proof_da"] = proof_da
     if stwo is not None:
-        # G8: the DA commitment of an execnode/settle_b2 bundle proving the span from the justified settled tip to
-        # (exec_cursor, state_root); L1 verifies it from protocol.STWO_SETTLE_HEIGHT (_stwo_settle_check) and refuses
-        # the field below it.
         d["stwo"] = stwo
     # A NAMESPACE SETTLE PAYS (protocol.py "NO FREE REPEATABLE TRANSACTIONS"): outside the default namespace validation requires
     # fee >= MIN_TX_FEE, and this builder signed fee 0 for every namespace — so every settle an exec node posted for a
@@ -2304,8 +2288,7 @@ def _validate_duty(transaction):
     assert set(data.keys()) <= {"attest", "commit", "reveal"}, "Duty tx carries unknown sections"
     tb = transaction["max_block"]
     X = epoch_of(tb)
-    acc = get_account(transaction["sender"], create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Duty sender is not a bonded validator"
+    _bonded_account(transaction["sender"], "Duty sender is not a bonded validator")
     # A reveal-only duty opens a commitment the sender made while seated, so it needs no seat of its own.
     # INVARIANT: every other section still requires the landing epoch's seat. REVEAL_SEATLESS_HEIGHT (gen 28's gate,
     # 1 from gen 29, inlined in G9): `tb >= 1` stays — max_block is sender-chosen, and a max_block of 0 kept the seat.
@@ -2482,11 +2465,7 @@ def _validate_register(transaction, block_height):
                 # A CHIP STAYS WITH ITS LIVE IDENTITY (protocol.py). The certificate is public, so a move is only as
                 # strong as the k challengers who proved the mover's record; a live identity is never the price of a
                 # collusion. INVARIANT: an `ek` binding never leaves an identity that is live at this epoch.
-                _h = str(_cur[0])
-                _lat = kv_ops.recert_latest(_h)
-                _live = _lat >= 0 and epoch_now - _lat < kv_ops.lease_of(_h, _lat) \
-                    and _lat > kv_ops.devevict_voided(_h, epoch_now)
-                assert not _live, \
+                assert epoch_now >= kv_ops.live_until(str(_cur[0]), epoch_now), \
                     "register: this chip backs another identity that is still live — it can move once that identity " \
                     "stops renewing and its lease ends (at most 7 days)"
             if block_height >= DEVICE_SUPERSEDED_GUARD_HEIGHT and _cur and _cur[0] != transaction["sender"]:
@@ -2498,10 +2477,7 @@ def _validate_register(transaction, block_height):
                 _h = str(_cur[0])
                 _dk_h = (get_account(_h, create_on_error=False) or {}).get("devkey")
                 if isinstance(_dk_h, str) and _dk_h and _dk_h != dkey:
-                    _lat = kv_ops.recert_latest(_h)
-                    _live = _lat >= 0 and epoch_now - _lat < kv_ops.lease_of(_h, _lat) \
-                        and _lat > kv_ops.devevict_voided(_h, epoch_now)
-                    assert not _live, \
+                    assert epoch_now >= kv_ops.live_until(_h, epoch_now), \
                         "register: this device key was replaced by another one for a live identity — it backs no " \
                         "second identity while that one renews (a phone's key renews itself within about two weeks)"
             if dkey.startswith("tpm:") and block_height >= TPM_HELLO_SIGNUP_CLOSED_HEIGHT:
@@ -2633,8 +2609,7 @@ def _validate_tpm_ready(transaction, block_height):
     # nothing. Unconditional: the `>= 1` assert above already holds (gen 27's SPAM_HARDEN_HEIGHT, deleted).
     # INVARIANT: an announcement must cost the announcer stake; never let it through from an unbonded account.
     assert transaction["fee"] == 0, "tpm_ready is fee-exempt (fee must be 0)"
-    _acc = get_account(transaction["sender"], create_on_error=False)
-    assert _acc and _acc.get("bonded", 0) >= B_MIN, "only a bonded validator can volunteer as a challenger"
+    _bonded_account(transaction["sender"], "only a bonded validator can volunteer as a challenger")
 
 
 def _validate_tpm_ceremony(transaction, block_height, recipient):
@@ -2975,8 +2950,7 @@ def _validate_settle(transaction, block_height, deep):
         f"Settle exec_cursor {cursor} exceeds the current block height {block_height} — the exec layer "
         f"applies FINALIZED blocks and can never be ahead of L1 (settlement-oracle capture guard)")
     assert isinstance(root, str) and len(root) == 64 and all(c in "0123456789abcdef" for c in root), "Settle state_root must be 64-hex"
-    acc = get_account(transaction["sender"], create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "Settle sender is not a bonded validator"
+    _bonded_account(transaction["sender"], "Settle sender is not a bonded validator")
     assert not kv_ops.settlement_exists(ns, cursor, transaction["sender"]), "Validator already settled this (ns, exec_cursor)"
     # THE STWO SETTLEMENT (G8, protocol.STWO_SETTLE_HEIGHT). Its own field, never `proof` / `proof_da` (refused above).
     # INVARIANT: account_ops marks the root proven only for a settle that reached apply carrying `stwo` from the gate, and
@@ -3137,31 +3111,45 @@ def _validate_faucet(transaction):
     assert transaction["fee"] >= MIN_TX_FEE, f"Faucet donation fee below minimum {MIN_TX_FEE}"
 
 
-def _validate_bridge_withdraw(transaction, block_height):
-    # BRIDGE EXIT (Phase 2): prove the withdrawal {addr, amount, nonce} is a record of the bonded-quorum
-    # SETTLED execution-layer root (the frozen sparse scheme, execnode/exec_root.py): L1 recomputes the
-    # record's 256-bit position from the tx's public fields, folds ONE packed sparse path, composes with
-    # the claimed kv half and compares to the settled root — then checks the nullifier + escrow, releases.
-    assert transaction["amount"] == 0, "bridge_withdraw carries no L1 amount (amount is in data)"
-    assert transaction["fee"] == 0, "bridge_withdraw is fee-exempt"
+def _settled_exit(transaction, block_height, kind, *, noun, claim, verify, ns=DEFAULT_NS, where=""):
+    """The checks every exit from the execution layer shares, and the exit it names: (addr, amount, nonce). `kind` is the
+    transaction type, `noun` the word its refusals use, `claim` what is being proven, `verify` the exit_root_module
+    function that proves it. The nullifier and the pool that pays are the caller's, one per kind.
+    INVARIANT: one body for bridge_withdraw, dividend_withdraw and unshield, so a rule added for one holds for all
+    three. The mempool's retry cooldown reads these refusals: keep "is not proven against the settled execution-layer
+    root window" and "no settled execution-layer root yet"."""
+    assert transaction["amount"] == 0, f"{kind} carries no L1 amount (amount is in data)"
+    assert transaction["fee"] == 0, f"{kind} is fee-exempt"
     data = transaction.get("data") or {}
     addr, amount, nonce, proof = data.get("addr"), data.get("amount"), data.get("nonce"), data.get("proof")
-    ns = data.get("ns", DEFAULT_NS)
-    assert valid_namespace(ns), "bridge_withdraw ns must be a valid namespace id"
-    assert addr == transaction["sender"], "bridge_withdraw must be self-claimed (sender == addr)"
-    assert isinstance(amount, int) and not isinstance(amount, bool) and amount > 0, "bad withdraw amount"
+    assert addr == transaction["sender"], f"{kind} must be self-claimed (sender == addr)"
+    assert isinstance(amount, int) and not isinstance(amount, bool) and amount > 0, f"bad {noun} amount"
     exit_amount_check(amount, block_height)       # no amount + k*P aliasing (review 2026-09-24)
-    assert isinstance(nonce, str) and isinstance(proof, dict), "bad withdraw nonce/proof"
-    # WINDOWED like dividend_withdraw (same bug class): an exit proven against the newest root died
-    # at the next settle; the (ns, addr, nonce) nullifier still guarantees at-most-once release.
+    assert isinstance(nonce, str) and isinstance(proof, dict), f"bad {noun} nonce/proof"
+    # WINDOWED settlement validity (2026-08-18): a claim proven against ONLY the newest settled root died the moment the
+    # next settle landed: permanently unminable, rebuilt each epoch, a growing pool graveyard some peers held and others
+    # refused (then the dominant fork/slow-block driver). Any of the last K justified roots proves the claim; the
+    # caller's NULLIFIER still guarantees at-most-once payout. Deterministic: a pure read of on-chain attestations.
     # LONE-SETTLER DRAIN (audit 2026-09-25 HIGH): the window is only as strong as settlement_justified, whose stake
     # floor (protocol.SETTLE_FLOOR_NUM/DEN of all bonded) is what stops one fresh 10-NADO bond settling a made-up root and
     # proving this exit against it. INVARIANT: read the settled roots through recent_settled_roots only.
     from ops.settlement_ops import recent_settled_roots
-    _window = recent_settled_roots(ns, k=3)
-    assert _window, "no settled execution-layer root yet for this namespace"
-    assert any(exit_root_module(_c).verify_withdrawal(_root, addr, amount, nonce, proof) for _c, _root in _window), \
-        "withdrawal is not proven against the settled execution-layer root window"
+    window = recent_settled_roots(ns, k=3)
+    assert window, f"no settled execution-layer root yet{where}"
+    assert any(getattr(exit_root_module(c), verify)(root, addr, amount, nonce, proof) for c, root in window), \
+        f"{claim} is not proven against the settled execution-layer root window"
+    return addr, amount, nonce
+
+
+def _validate_bridge_withdraw(transaction, block_height):
+    # BRIDGE EXIT (Phase 2): prove the withdrawal {addr, amount, nonce} is a record of the bonded-quorum
+    # SETTLED execution-layer root (the frozen sparse scheme, execnode/exec_root_b2.py): L1 recomputes the
+    # record's 256-bit position from the tx's public fields, folds ONE packed sparse path, composes with
+    # the claimed kv half and compares to the settled root — then checks the nullifier + escrow, releases.
+    ns = (transaction.get("data") or {}).get("ns", DEFAULT_NS)
+    assert valid_namespace(ns), "bridge_withdraw ns must be a valid namespace id"
+    addr, amount, nonce = _settled_exit(transaction, block_height, "bridge_withdraw", noun="withdraw", claim="withdrawal",
+                                        verify="verify_withdrawal", ns=ns, where=" for this namespace")
     assert not kv_ops.bridge_nullifier_exists(ns, addr, nonce), "this withdrawal was already claimed"
     escrow = get_account(BRIDGE_ESCROW, create_on_error=False)
     assert escrow and escrow.get("balance", 0) >= amount, "bridge escrow underfunded"
@@ -3218,31 +3206,30 @@ def _validate_dividend_withdraw(transaction, block_height):
     # DIVIDEND COLLECTION (doc/presence-dividend.md): prove {addr, amount, nonce} is in the bonded-quorum
     # SETTLED execution-layer root; L1 verifies that ONE Merkle proof, checks the nullifier + pool funding,
     # then releases `amount` from the DIVIDEND_POOL to the claimant. Fee-exempt, self-claimed.
-    assert transaction["amount"] == 0, "dividend_withdraw carries no L1 amount (amount is in data)"
-    assert transaction["fee"] == 0, "dividend_withdraw is fee-exempt"
-    data = transaction.get("data") or {}
-    addr, amount, nonce, proof = data.get("addr"), data.get("amount"), data.get("nonce"), data.get("proof")
-    assert addr == transaction["sender"], "dividend_withdraw must be self-claimed (sender == addr)"
-    assert isinstance(amount, int) and not isinstance(amount, bool) and amount > 0, "bad dividend amount"
-    exit_amount_check(amount, block_height)       # no amount + k*P aliasing (review 2026-09-24)
-    assert isinstance(nonce, str) and isinstance(proof, dict), "bad dividend nonce/proof"
-    # WINDOWED settlement validity (2026-08-18): a claim proven against ONLY the newest settled
-    # root died the moment the next settle landed — permanently unminable, rebuilt each epoch, a
-    # growing pool graveyard some peers held and others refused (the dominant residual fork/slow-
-    # block driver). Any of the last K justified roots now proves the claim; the (addr, nonce)
-    # NULLIFIER below still guarantees at-most-once payout. Deterministic: the window is a pure
-    # read of on-chain attestations (see settlement_ops.recent_settled_roots).
-    # LONE-SETTLER DRAIN (audit 2026-09-25 HIGH): the window is only as strong as settlement_justified, whose stake
-    # floor (protocol.SETTLE_FLOOR_NUM/DEN of all bonded) is what stops one fresh 10-NADO bond settling a made-up root and
-    # proving this exit against it. INVARIANT: read the settled roots through recent_settled_roots only.
-    from ops.settlement_ops import recent_settled_roots
-    _window = recent_settled_roots(k=3)
-    assert _window, "no settled execution-layer root yet"
-    assert any(exit_root_module(_c).verify_dividend(_root, addr, amount, nonce, proof) for _c, _root in _window), \
-        "dividend collection is not proven against the settled execution-layer root window"
+    addr, amount, nonce = _settled_exit(transaction, block_height, "dividend_withdraw", noun="dividend",
+                                        claim="dividend collection", verify="verify_dividend")
     assert not kv_ops.dividend_nullifier_exists(addr, nonce), "this dividend was already collected"
     pool = get_account(DIVIDEND_POOL, create_on_error=False)
     assert pool and pool.get("balance", 0) >= amount, "dividend pool underfunded"
+
+
+def _treasury_spend(data):
+    """The payout a treasury_vote or treasury_execute names, checked in full: (pid, amount, expiry). INVARIANT: both
+    transactions read it here, so what was voted for and what is paid out obey one rule."""
+    from hashing import treasury_proposal_id
+    from protocol import FAUCET_ESCROW
+    spend, pid = data.get("spend") or {}, data.get("pid")
+    sr, sa, memo, snonce, sexpiry = spend.get("recipient"), spend.get("amount"), spend.get("memo", ""), spend.get("nonce"), spend.get("expiry")
+    # recipient: a normal address — or the reserved FAUCET escrow, the one treasury->reserved payout that
+    # makes sense (governance tops up the prize bank; the exec layer mirrors it like a donation).
+    assert isinstance(sr, str) and (sr == FAUCET_ESCROW or (is_address(sr)
+        and sr not in RESERVED_RECIPIENTS)), "treasury spend recipient must be a normal address or 'faucet'"
+    assert isinstance(sa, int) and not isinstance(sa, bool) and sa > 0, "treasury spend amount must be a positive int"
+    assert isinstance(snonce, str) and 0 < len(snonce) <= 64, "treasury spend nonce must be 1..64 chars"
+    assert isinstance(memo, str) and len(memo) <= 256, "treasury spend memo must be a string (<= 256 chars)"
+    assert isinstance(sexpiry, int) and not isinstance(sexpiry, bool) and sexpiry > 0, "treasury spend needs a positive int expiry block"
+    assert pid == treasury_proposal_id(sr, sa, memo, snonce, sexpiry), "pid does not match the spend content"
+    return pid, sa, sexpiry
 
 
 def _validate_treasury_vote(transaction):
@@ -3251,25 +3238,12 @@ def _validate_treasury_vote(transaction):
     # stake (bonded >= B_MIN) — the open, capital-free lane never votes on money (that would reopen the
     # Sybil faucet). The vote carries the full spend so its id is verifiable + displayable; the id binds
     # the approval to EXACTLY that payout, so a passing vote can never be redirected.
-    from hashing import treasury_proposal_id
     from protocol import TREASURY_PROPOSAL_MAX_TTL
     assert transaction["amount"] == 0, "treasury_vote must have zero amount"
     assert transaction["fee"] >= MIN_TX_FEE, f"treasury_vote fee below minimum {MIN_TX_FEE}"   # not free -> no spam faucet
     data = transaction.get("data") or {}
-    spend, pid = data.get("spend") or {}, data.get("pid")
-    sr, sa, memo, snonce, sexpiry = spend.get("recipient"), spend.get("amount"), spend.get("memo", ""), spend.get("nonce"), spend.get("expiry")
-    # recipient: a normal address — or the reserved FAUCET escrow, the one treasury->reserved payout that
-    # makes sense (governance tops up the prize bank; the exec layer mirrors it like a donation).
-    from protocol import FAUCET_ESCROW
-    assert isinstance(sr, str) and (sr == FAUCET_ESCROW or (is_address(sr)
-        and sr not in RESERVED_RECIPIENTS)), "treasury spend recipient must be a normal address or 'faucet'"
-    assert isinstance(sa, int) and not isinstance(sa, bool) and sa > 0, "treasury spend amount must be a positive int"
-    assert isinstance(snonce, str) and 0 < len(snonce) <= 64, "treasury spend nonce must be 1..64 chars"
-    assert isinstance(memo, str) and len(memo) <= 256, "treasury spend memo must be a string (<= 256 chars)"
-    assert isinstance(sexpiry, int) and not isinstance(sexpiry, bool) and sexpiry > 0, "treasury spend needs a positive int expiry block"
-    assert pid == treasury_proposal_id(sr, sa, memo, snonce, sexpiry), "pid does not match the spend content"
-    acc = get_account(transaction["sender"], create_on_error=False)
-    assert acc and acc.get("bonded", 0) >= B_MIN, "treasury_vote sender is not a bonded validator"
+    pid, _, sexpiry = _treasury_spend(data)
+    acc = _bonded_account(transaction["sender"], "treasury_vote sender is not a bonded validator")
     assert acc.get("balance", 0) >= transaction["fee"], "treasury_vote sender cannot afford the fee"
     # the proposal's expiry must be in the future (you can't vote on an already-expired proposal) and no more
     # than TREASURY_PROPOSAL_MAX_TTL out — bounds stale execution + the size of the live proposal set.
@@ -3287,24 +3261,13 @@ def _validate_treasury_execute(transaction):
     # trigger it. Carries a FEE (so an execute-flood — each forces an O(accounts) registry scan — isn't free).
     # Gated on: the 2/3 bonded quorum, a per-proposal cap vs the CURRENT treasury balance, funding, and a
     # one-shot nullifier. CHEAP checks run FIRST; the registry-scanning quorum check runs LAST.
-    from hashing import treasury_proposal_id
     from ops.settlement_ops import treasury_justified
     from ops.account_ops import get_bonded_registry
     from ops.mining_ops import epoch_of
     from protocol import TREASURY_ADDRESS, TREASURY_MAX_SPEND_BPS, BPS_DENOM
     assert transaction["amount"] == 0, "treasury_execute carries no L1 amount (amount is in data)"
     assert transaction["fee"] >= MIN_TX_FEE, f"treasury_execute fee below minimum {MIN_TX_FEE}"
-    data = transaction.get("data") or {}
-    spend, pid = data.get("spend") or {}, data.get("pid")
-    sr, sa, memo, snonce, sexpiry = spend.get("recipient"), spend.get("amount"), spend.get("memo", ""), spend.get("nonce"), spend.get("expiry")
-    # same recipient rule as treasury_vote: normal address, or the FAUCET escrow (prize-bank top-up).
-    from protocol import FAUCET_ESCROW
-    assert isinstance(sr, str) and (sr == FAUCET_ESCROW or (is_address(sr)
-        and sr not in RESERVED_RECIPIENTS)), "treasury spend recipient must be a normal address or 'faucet'"
-    assert isinstance(sa, int) and not isinstance(sa, bool) and sa > 0, "bad treasury spend amount"
-    assert isinstance(snonce, str) and 0 < len(snonce) <= 64 and isinstance(memo, str) and len(memo) <= 256, "bad treasury spend nonce/memo"
-    assert isinstance(sexpiry, int) and not isinstance(sexpiry, bool) and sexpiry > 0, "treasury spend needs a positive int expiry block"
-    assert pid == treasury_proposal_id(sr, sa, memo, snonce, sexpiry), "pid does not match the spend content"
+    pid, sa, sexpiry = _treasury_spend(transaction.get("data") or {})
     assert not kv_ops.treasury_executed_exists(pid), "this proposal was already executed"
     assert transaction["max_block"] <= sexpiry, "this proposal has expired (past its bound expiry block)"
     sender_acc = get_account(transaction["sender"], create_on_error=False)
@@ -3386,24 +3349,8 @@ def _validate_shield(transaction, block_height):
 
 def _validate_unshield(transaction, block_height):
     # UNSHIELD EXIT: prove {addr, amount, nonce} is in the bonded-quorum SETTLED exec root; release escrow.
-    assert transaction["amount"] == 0, "unshield carries no L1 amount (amount is in data)"
-    assert transaction["fee"] == 0, "unshield is fee-exempt"
-    data = transaction.get("data") or {}
-    addr, amount, nonce, proof = data.get("addr"), data.get("amount"), data.get("nonce"), data.get("proof")
-    assert addr == transaction["sender"], "unshield must be self-claimed (sender == addr)"
-    assert isinstance(amount, int) and not isinstance(amount, bool) and amount > 0, "bad unshield amount"
-    exit_amount_check(amount, block_height)       # no amount + k*P aliasing (review 2026-09-24)
-    assert isinstance(nonce, str) and isinstance(proof, dict), "bad unshield nonce/proof"
-    # WINDOWED like the other settlement-proven claims (same bug class); the (addr, nonce)
-    # nullifier still guarantees at-most-once release.
-    # LONE-SETTLER DRAIN (audit 2026-09-25 HIGH): the window is only as strong as settlement_justified, whose stake
-    # floor (protocol.SETTLE_FLOOR_NUM/DEN of all bonded) is what stops one fresh 10-NADO bond settling a made-up root and
-    # proving this exit against it. INVARIANT: read the settled roots through recent_settled_roots only.
-    from ops.settlement_ops import recent_settled_roots
-    _window = recent_settled_roots(k=3)
-    assert _window, "no settled execution-layer root yet"
-    assert any(exit_root_module(_c).verify_unshield(_root, addr, amount, nonce, proof) for _c, _root in _window), \
-        "unshield is not proven against the settled execution-layer root window"
+    addr, amount, nonce = _settled_exit(transaction, block_height, "unshield", noun="unshield", claim="unshield",
+                                        verify="verify_unshield")
     assert not kv_ops.shield_nullifier_exists(addr, nonce), "this unshield was already claimed"
     escrow = get_account(SHIELD_ESCROW, create_on_error=False)
     assert escrow and escrow.get("balance", 0) >= amount, "shield escrow underfunded"

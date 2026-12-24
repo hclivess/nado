@@ -20,10 +20,8 @@ every refusal here happens before the verifier, and the library path points nowh
 Run: python3 tests/test_a_stwo_spend_names_digests_in_one_spelling_and_a_refused_one_moves_nothing.py
 """
 import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-stwo-spelling-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-stwo-spelling-")
 os.environ["NADO_STWO_JS_LIB"] = os.path.join(os.environ["HOME"], "no-such-libnado_stwo_js.so")
 import sys, copy, json
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -33,7 +31,6 @@ from execnode import shielded_stwo as SP
 from execnode import stwo_js_native as SJ
 from execnode.native_guard import NativeMissing
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

@@ -13,11 +13,9 @@ prints the usage and exits 0 without creating anything under HOME (no env was op
 
 Run: python3 tests/test_the_carry_refuses_before_it_writes_and_help_opens_nothing.py
 """
-import os, sys, tempfile, subprocess
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carryorder-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys, subprocess
+import _harness
+_harness.isolate("nado-test-carryorder-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = 0
 

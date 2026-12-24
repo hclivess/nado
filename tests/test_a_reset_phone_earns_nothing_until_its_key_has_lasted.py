@@ -17,11 +17,9 @@ with its fidelity, but weighs 0 in the open draw and the dividend until the SAME
   8. the gate is generation-keyed and in the ledger.
 Run: python3 tests/test_a_reset_phone_earns_nothing_until_its_key_has_lasted.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-key-season-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-key-season-")
 import hashlib, json, logging, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -33,7 +31,6 @@ create_indexers()
 import protocol as P
 from ops import kv_ops, account_ops, dividend_ops, mining_ops
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

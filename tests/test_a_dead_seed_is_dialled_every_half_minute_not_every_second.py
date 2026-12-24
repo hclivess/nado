@@ -5,9 +5,9 @@ exempt from every cooldown. loops/peer_loop.PeerClient._restore_benched_peers no
 
 Run: python3 tests/test_a_dead_seed_is_dialled_every_half_minute_not_every_second.py
 """
-import atexit, os, shutil, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-seed-redial-")
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado-seed-redial-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import loops.peer_loop as pl                                                     # noqa: E402
 
@@ -34,6 +34,7 @@ class Log:
 
 class Mem:
     ip = ME
+    peer_limit = 24
     def __init__(self): self.peers, self.unreachable = [SEED, PLAIN], {}
     def get_uptime(self): return 10_000
 
@@ -44,6 +45,7 @@ class Cons:
 
 c = pl.PeerClient.__new__(pl.PeerClient)
 c.memserver, c.consensus, c.logger, c._seed_misses = Mem(), Cons(), Log(), {}
+c._answered_before = set()
 
 
 def run(seconds, dead):

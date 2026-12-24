@@ -8,15 +8,14 @@ unkeyed (a second enrolment of one chip applies today, so keying it would change
 
 Run: python3 tests/test_tpm_enrol_in_block_unique.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-enrol-unique-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-enrol-unique-")
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from ops import transaction_ops as T
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

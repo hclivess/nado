@@ -20,11 +20,10 @@ validate_transaction and auth_ops.apply_auth_tx. Pins:
 
 Run: python3 tests/test_the_wallets_multisig_and_auth_txs_of_every_scheme_validate_in_the_node.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-walletsigkeys-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import shutil
+import _harness
+_harness.isolate("nado-test-walletsigkeys-")
 os.environ["NADO_AUTH_FORCE"] = "1"
 import copy, json, logging, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

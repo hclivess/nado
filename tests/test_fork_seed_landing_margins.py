@@ -10,6 +10,8 @@ before gossip delivered it anywhere. Three classes, two mechanisms, pinned here:
 Run: python3 tests/test_fork_seed_landing_margins.py
 """
 import _harness
+_harness.own_tmp("nado-test-")
+import _harness
 import os
 import re
 import subprocess
@@ -79,8 +81,11 @@ def t_settle_targets_give_propagation_headroom():
     s = open(os.path.join(ROOT, "execnode", "execnode.py"), encoding="utf8").read()
     bad = re.findall(r'block_number"\]\)\s*\+\s*[2-9]\b', s)
     assert not bad, f"a settle target aims < 12 blocks ahead again: {bad}"
-    assert s.count('block_number"]) + 12') >= 3, "the widened targets are gone"
-    assert "else 12)" in s, "the no-proof fallback margin regressed"
+    # three submission sites, one of them with the proof margin (which the pattern above cannot see, so read its value)
+    assert s.count('block_number"]) + 12') == 2, "the widened targets are gone"
+    assert s.count('block_number"]) + (SETTLE_PROOF_TX_MARGIN if stwo_c else 12)') == 1, "the proof/no-proof margin regressed"
+    margin = int(re.search(r"^SETTLE_PROOF_TX_MARGIN\s*=\s*(\d+)", s, re.M).group(1))
+    assert margin >= 12, f"a proof-carrying settle aims {margin} blocks ahead"
 
 
 def t_duty_margin_is_widened_but_still_clamped():

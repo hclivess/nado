@@ -18,12 +18,9 @@ Pins (real aiohttp handlers on a local test server, a relay whose rate limit ref
   2. a body that IS decoded is decoded off the event loop (asyncio.to_thread, like relay.relay itself).
 Run: python3 tests/test_the_stwo_relay_refuses_a_flood_before_it_decodes_the_body.py
 """
-import os, sys, tempfile, shutil, asyncio, json as _json
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-relay-flood-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import os, sys, asyncio, json as _json
+import _harness
+_T = _harness.isolate("nado-test-stwo-relay-flood-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from aiohttp import web

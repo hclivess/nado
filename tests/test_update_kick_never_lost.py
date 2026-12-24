@@ -10,14 +10,13 @@ route their result through it.
 
 Run: python3 tests/test_update_kick_never_lost.py
 """
-import os, sys, tempfile, time, threading
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-kick-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, time, threading
+import _harness
+_harness.isolate("nado-test-kick-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from ops import self_update as SU
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

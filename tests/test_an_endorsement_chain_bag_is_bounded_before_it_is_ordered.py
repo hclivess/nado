@@ -12,9 +12,9 @@ REAL functions, taken from nado.py's source (importing nado would open the live 
   5. the handler sends every bag through _ek_bag, and orders and verifies only in a thread (asyncio.to_thread).
 Run: python3 tests/test_an_endorsement_chain_bag_is_bounded_before_it_is_ordered.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ek-bag-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-ek-bag-")
 import ast, re, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

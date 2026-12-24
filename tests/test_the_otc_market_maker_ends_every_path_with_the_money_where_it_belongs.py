@@ -1,4 +1,6 @@
-import os, sys, tempfile; os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-otcmm-")   # BEFORE any nado import
+import os, sys, tempfile
+import _harness
+_harness.isolate("nado-test-otcmm-")   # BEFORE any nado import
 """Every path of scripts/otc_mm.py step() against a simulated chain: what it sends, and that each path ends with the money
 where it belongs. No network, no keys: PRIV is a temp dir and every chain read/write is a stub.
 

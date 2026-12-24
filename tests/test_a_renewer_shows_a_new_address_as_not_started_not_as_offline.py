@@ -13,16 +13,15 @@ alphanet-14 as valid. Pinned:
   4. both accept only the 50-hex address.
 Run: python3 tests/test_a_renewer_shows_a_new_address_as_not_started_not_as_offline.py
 """
-import os, pwd, tempfile
+import os, pwd
 # the ACCOUNT's home, not $HOME: scripts/run_tests.sh and the pre-push hook run every test under a throwaway HOME, where
 # expanduser("~") finds no rustup toolchain (pre-push refused 2026-12-18 "rustup could not choose a version of cargo")
 _REAL_HOME = pwd.getpwuid(os.getuid()).pw_dir
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-renewer-new-address-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-renewer-new-address-")
 import re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

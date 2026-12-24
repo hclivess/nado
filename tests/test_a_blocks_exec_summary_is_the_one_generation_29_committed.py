@@ -25,18 +25,14 @@ import copy
 import json
 import os
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-exec-summary-g29-")      # NEVER the live node's home (rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")   # ASSIGN: CWD-relative otherwise
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-exec-summary-g29-")   # NEVER the live node's home (rule 4)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import protocol
 from execnode import calls_commit as CC, records_effects as RE, runtimes
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

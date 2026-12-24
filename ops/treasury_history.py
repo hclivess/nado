@@ -26,10 +26,10 @@ genesis reroll makes the previous chain's payouts meaningless, and mixing them i
 totals is exactly the bug that had the wallet showing a 7-day mining chart on an hour-old chain.
 """
 import json
-import os
 import threading
 
 from ops.data_ops import get_home
+from ops.files import write_json
 
 # Blocks one pass may catch up. A node returning from a long outage walks forward over several passes
 # instead of blocking the sampler thread for minutes on one giant scan.
@@ -73,12 +73,7 @@ def _load() -> dict:
 
 def _save(d: dict):
     d["chain"] = _chain_stamp()
-    p = _path()
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    tmp = f"{p}.tmp"
-    with open(tmp, "w") as f:
-        json.dump(d, f)
-    os.replace(tmp, p)      # atomic: a crash mid-write must never leave a half-file the next load rejects
+    write_json(_path(), d)
 
 
 def _payout_of(tx, height):

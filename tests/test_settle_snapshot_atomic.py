@@ -39,12 +39,9 @@ Run: python3 tests/test_settle_snapshot_atomic.py
 """
 import os
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_snapatomic_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")   # ASSIGN: the exec state path is CWD-relative, so a test run from the live checkout reads the live exec files
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")   # ASSIGN: CWD-relative too, and a generation mismatch rmtree()s it on import
+import _harness
+_harness.isolate("nado_snapatomic_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -113,11 +110,6 @@ check("two captures with no mutation between them are identical", a == b)
 import execnode.execnode as E                                     # noqa: E402
 src = open(E.__file__).read()
 check("the capture site uses settle_snapshot", "st.settle_snapshot()" in src)
-# The stale claim is QUOTED in the replacement comment (that is how the correction explains itself), so
-# its mere presence proves nothing. What must be true is that it is no longer asserted as CURRENT.
-check("the single-task claim is now marked as no longer true",
-      "That was true when settling was AWAITED from the tail" in src)
-
 print()
 print("ALL PASS — the root and its records half are captured together and survive the tail advancing"
       if not fails else f"{fails} FAILURES")

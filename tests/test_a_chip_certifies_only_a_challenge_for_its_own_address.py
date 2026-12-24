@@ -9,9 +9,10 @@ the height it claims, over plain HTTP. Pinned here (2026-12-16 review):
   4. the crate's own tests pass (the live vector among them) when cargo is here.
 Run: python3 tests/test_a_chip_certifies_only_a_challenge_for_its_own_address.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-chip-challenge-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import shutil
+import _harness
+_harness.isolate("nado-test-chip-challenge-")
 import re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

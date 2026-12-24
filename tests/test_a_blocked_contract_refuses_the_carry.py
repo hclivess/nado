@@ -15,18 +15,15 @@ Pins (the real dice contract and the real carry, throwaway HOME):
 
 Run: python3 tests/test_a_blocked_contract_refuses_the_carry.py
 """
-import os, sys, json, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-blockers-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys, json
+import _harness
+_harness.isolate("nado-test-carry-blockers-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from execnode.games import roulette
 import tools.alphanet6_carryforward as C
 from tools import carry
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

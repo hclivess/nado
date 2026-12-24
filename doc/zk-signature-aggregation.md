@@ -100,7 +100,7 @@ replaying the authenticated I/O log to recompute the post-state root with **no r
 
 That is the asymmetry ZK exists for: re-running ten thousand contract calls is genuinely expensive; checking
 a proof that they ran correctly is not. The
-shielded pool (`execnode/stark/joinsplit2.py`) is the other legitimate use, for a different reason — its
+shielded pool (then `execnode/stark/joinsplit2.py`) is the other legitimate use, for a different reason — its
 inputs are hidden by construction, so there is no cheaper alternative for it to compete against.
 
 **The rule this episode is evidence for: prove what is expensive to REDO; do not prove what is cheap to

@@ -12,14 +12,13 @@ of a browser module that a test cannot import.
 
 Run: python3 tests/test_the_stwo_spend_key_has_its_own_domain.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-stwo-nsk-domain-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-stwo-nsk-domain-")
 import re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(ROOT, "static", "interface.js"), encoding="utf-8").read()
-import _harness
 _report = _harness.Report()
 check = _report.check
 

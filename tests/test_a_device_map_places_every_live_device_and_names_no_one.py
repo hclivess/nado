@@ -17,10 +17,10 @@ device layer drawn from it. What must hold:
      very convoluted". Checked on the real renderGeoMap, run under node against a stub DOM.
 Run: python3 tests/test_a_device_map_places_every_live_device_and_names_no_one.py
 """
-import os, sys, tempfile
+import os, sys
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_devmap_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado_devmap_")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 

@@ -14,11 +14,10 @@ paths so nothing on this host is touched:
 
 Run: python3 tests/test_restart_bridge_starts_enabled_units.py
 """
-import os, re, subprocess, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-bridge-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import os, re, subprocess, sys
 import _harness
+_harness.isolate("nado-test-bridge-")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _report = _harness.Report()
 check = _report.check
 

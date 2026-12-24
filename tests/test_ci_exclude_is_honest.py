@@ -8,6 +8,8 @@ with its reason instead of hiding it; and the workflow's native job runs exactly
 
 Run: python3 tests/test_ci_exclude_is_honest.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import os, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

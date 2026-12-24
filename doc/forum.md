@@ -58,7 +58,7 @@ The wallet keys live in the interface's `localStorage` on **get.nadochain.com**;
 
 ## 4. Wallet-native auth — **prototyped and proven**
 
-Flow (already validated end-to-end against the real ML-DSA stack — see `scratchpad/forum_auth_poc.py`):
+Flow (already validated end-to-end against the real ML-DSA stack):
 
 As built (`forum/server.py`), login is the interface-SSO handoff of §3 option 2:
 

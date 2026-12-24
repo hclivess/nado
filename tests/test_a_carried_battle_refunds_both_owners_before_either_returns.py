@@ -14,10 +14,8 @@ Pins, on the REAL pets contract (throwaway HOME, the carry's own exec_genesis_do
 Run: python3 tests/test_a_carried_battle_refunds_both_owners_before_either_returns.py
 """
 import os, sys, json, tempfile, time
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-zkaddrs-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-carry-zkaddrs-")
 H = os.environ["HOME"]
 GEN_FILE = os.path.join(H, "exec_genesis.json")
 os.environ["NADO_EXEC_GENESIS"] = GEN_FILE
@@ -30,7 +28,6 @@ from execnode import exec_genesis as EG
 import protocol
 import tools.alphanet6_carryforward as C
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

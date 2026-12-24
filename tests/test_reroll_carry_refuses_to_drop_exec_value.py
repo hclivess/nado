@@ -15,14 +15,13 @@ so its notes are no longer a refusal — but pool_value it does not explain stil
 
 Run: python3 tests/test_reroll_carry_refuses_to_drop_exec_value.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-drop-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado-test-carry-drop-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from tools.alphanet6_carryforward import exec_value_the_carry_would_drop as drop
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

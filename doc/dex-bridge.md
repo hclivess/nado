@@ -625,9 +625,9 @@ reconciler (doc/jobs.md). Its state shows in `/status` → `jobs`.
 | **4 (daemon done 2026-08-26)** | `scripts/otc_watchtower.py` SHIPPED — expire sweep (escrow always drains home, zero-escrow opens skipped) + BTC secret-scan settle relay (finds a revealed preimage in any claim witness and re-posts settle; payment goes to the recorded party, never the tower) + secrets-file settle; contract discovered by method shape, dry-run default, --submit/--loop for the daemon. On-chain BOUNTIES for towers remain phase 5 (§8) | `tests/test_otc_watchtower.py` (8/8) + live dry-run |
 | **5 (bounties done 2026-08-26; rest future)** | `boost(o)` bounties SHIPPED (§8) — the watchtower sweeps paying work first. §9.1 collateral was shipped and then WITHDRAWN 2026-08-28 (unobservable performance made the forfeit free money for takers — see §9.1). The L3 gossip discovery relay is DROPPED as unnecessary — §5's whole argument is that the on-chain book IS the discovery layer, and it is live. Still future: a dedicated `bridge.nadochain.com` Swap dApp (cosmetic). ETH-leg automation is done: HtlcEth is live on Ethereum mainnet (§6.5) | bounty section of `tests/test_otc_order_book_contract.py` (83/83) |
 
-**File map (to build):** `execnode/games/otc.py` (+ `tests/test_otc_order_book_contract.py` as its source of
+**File map (as planned; it was built, except the bridge page):** `execnode/games/otc.py` (+ `tests/test_otc_order_book_contract.py` as its source of
 truth), a cross-chain tab inside the existing `static/dex.{html,js}` exchange dApp (one venue: AMM + book, on the shared `nadodapp.js` SDK), `scripts/otc_watchtower.py`,
-`website/nginx-bridge.nadochain.com.conf`, a card in `website/games.html`/the app catalog, and this doc.
+`website/nginx-bridge.nadochain.com.conf`, a card in `website/apps.html`, the app catalog, and this doc.
 
 ---
 

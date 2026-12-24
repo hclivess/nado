@@ -17,7 +17,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const mat = page.slice(page.indexOf("async function bakeForest()"), page.indexOf("function forestDone("));
 const after = mat.slice(mat.indexOf("ensureSeen();"));
-ok(/const m = new THREE\.MeshLambertNodeMaterial\(\{ alphaTest: 0\.4 \}\)/.test(after) && !/MeshStandardNodeMaterial/.test(after),
+ok(/const m = new THREE\.MeshLambertNodeMaterial\(\{ alphaTest: FAR_CUT \}\)/.test(after) && !/MeshStandardNodeMaterial/.test(after),
   "1. the far cards' material is diffuse only (Lambert): no specular veil");
 ok(/else m\.positionNode = TSL\.positionLocal\.add\(off\.mul\(show\)\)/.test(after) && /m\.colorNode = shadeByClouds\(underShade\)/.test(after)
   && /m\.opacityNode = s\.a;/.test(after) && /m\.maskShadowNode = s\.a\.greaterThan\(0\.4\)/.test(after) && /matForest = farTreeMaterial\(tex, false\); matForestFar = farTreeMaterial\(tex, true\);/.test(after),

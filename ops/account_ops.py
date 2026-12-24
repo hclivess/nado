@@ -330,35 +330,23 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
             change_balance(address=sender, amount=-fee, logger=logger, revert=revert)
         return
 
-    # --- BRIDGE DEPOSIT (Phase 2): move amount+fee from sender, LOCK `amount` in the escrow, burn the fee.
-    # The execution node reads this deposit from the ordered stream and credits the sender exec-side. ---
-    if recipient == "bridge":
-        from protocol import DEFAULT_NS
-        change_balance(address=sender, amount=-(amount + fee), logger=logger, revert=revert)
-        change_balance(address=BRIDGE_ESCROW, amount=amount, logger=logger, revert=revert)
-        # Credit the per-namespace escrow ledger under DEFAULT_NS — the namespace the exec node actually
-        # credits the depositor in (execnode._apply_block always calls default_state.credit_deposit). This is
-        # the exit cap: only the default rollup's settled root can release these coins, so a lone validator's
-        # fabricated root in any OTHER namespace releases 0 (revert un-credits). Multi-rollup deposits await
-        # ns-aware exec crediting + a settlement quorum floor.
-        if revert:
-            kv_ops.bridge_escrow_ns_sub(DEFAULT_NS, amount)
-        else:
-            kv_ops.bridge_escrow_ns_add(DEFAULT_NS, amount)
-        return
-
-    # --- FAUCET DONATION (doc/faucet.md): lock `amount` in the faucet escrow, burn the fee. The exec
-    # layer reads this from the ordered stream and credits the faucet CONTRACT's balance. ---
-    if recipient == "faucet":
+    # --- BRIDGE DEPOSIT (Phase 2) and FAUCET DONATION (doc/faucet.md): move amount+fee from sender, LOCK `amount` in
+    # the bridge escrow, burn the fee. The execution node reads both from the ordered stream and credits the sender, or
+    # the faucet CONTRACT, exec-side. ---
+    if recipient in ("bridge", "faucet"):
         # ESCROW MUST MATCH THE REDEMPTION PATH. The exec layer credits a faucet donation into the BRIDGE
         # ledger (execnode._apply_block -> default_state.credit_deposit("faucet", …) -> state.bridge), and a
         # prize winner exits it with bridge_withdraw, which debits BRIDGE_ESCROW + bridgeescrow:DEFAULT_NS.
         # Locking the donation in FAUCET_ESCROW therefore created a spendable claim against BRIDGE_ESCROW
         # while the donated coin sat in an account with NO release path anywhere in the tree — every faucet
-        # payout was silently funded by the bridge depositors. Lock it where it is redeemed instead, and
-        # mirror the per-namespace escrow accounting the bridge branch above does, or the exit's
-        # bridge_escrow_ns cap would under-count and reject legitimate faucet-funded prizes.
-        from protocol import DEFAULT_NS   # local like the bridge branch above (which makes it function-local)
+        # payout was silently funded by the bridge depositors. INVARIANT: both kinds lock HERE, where they are redeemed.
+        #
+        # Credit the per-namespace escrow ledger under DEFAULT_NS — the namespace the exec node actually
+        # credits the depositor in (execnode._apply_block always calls default_state.credit_deposit). This is
+        # the exit cap: only the default rollup's settled root can release these coins, so a lone validator's
+        # fabricated root in any OTHER namespace releases 0 (revert un-credits). Multi-rollup deposits await
+        # ns-aware exec crediting + a settlement quorum floor.
+        from protocol import DEFAULT_NS
         change_balance(address=sender, amount=-(amount + fee), logger=logger, revert=revert)
         change_balance(address=BRIDGE_ESCROW, amount=amount, logger=logger, revert=revert)
         if revert:
@@ -436,29 +424,22 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
 
     # --- HTLC CLAIM (fee-exempt): the claimant revealed the preimage (validation verified sha256==hashlock,
     # status open, not expired, sender==claimant). Release escrow -> claimant and record the preimage
-    # (publishing it is what lets the counterparty claim the mirrored lock on the other chain). ---
-    if recipient == "htlc_claim":
-        data = transaction.get("data") or {}
-        doc = kv_ops.htlc_get(data["htlc_id"])
-        amt = int(doc["amount"])
-        change_balance(address=HTLC_ESCROW, amount=-amt, logger=logger, revert=revert)
-        change_balance(address=doc["claimant"], amount=amt, logger=logger, revert=revert)
-        if revert:
-            doc["status"] = "open"; doc.pop("preimage", None)
-        else:
-            doc["status"] = "claimed"; doc["preimage"] = data["preimage"]
-        kv_ops.htlc_put(data["htlc_id"], doc)
-        return
-
+    # (publishing it is what lets the counterparty claim the mirrored lock on the other chain).
     # --- HTLC REFUND (fee-exempt): after `expiry`, the original sender reclaims an UNCLAIMED lock.
     # Validation verified status open, height >= expiry, and sender == the lock's sender. ---
-    if recipient == "htlc_refund":
+    if recipient in ("htlc_claim", "htlc_refund"):
+        claim = recipient == "htlc_claim"
         data = transaction.get("data") or {}
         doc = kv_ops.htlc_get(data["htlc_id"])
         amt = int(doc["amount"])
         change_balance(address=HTLC_ESCROW, amount=-amt, logger=logger, revert=revert)
-        change_balance(address=doc["sender"], amount=amt, logger=logger, revert=revert)
-        doc["status"] = "open" if revert else "refunded"
+        change_balance(address=doc["claimant" if claim else "sender"], amount=amt, logger=logger, revert=revert)
+        if revert:
+            doc["status"] = "open"; doc.pop("preimage", None)
+        elif claim:
+            doc["status"] = "claimed"; doc["preimage"] = data["preimage"]
+        else:
+            doc["status"] = "refunded"
         kv_ops.htlc_put(data["htlc_id"], doc)
         return
 
@@ -917,12 +898,9 @@ def get_open_registry(current_epoch: int):
         members = kv_ops.recert_addresses_after(current_epoch - LEASE_EPOCHS_MAX)
         for address, account in kv_ops.get_accounts_many(members).items():
             if account and account.get("registered", 0) == 1:
-                latest = kv_ops.recert_latest(address)
-                if latest < 0 or current_epoch - latest >= kv_ops.lease_of(address, latest):
-                    continue
-                # EVICTED (DEVICE_REBIND_INSTANT_HEIGHT): the device that vouched for this lease moved on; only a recert
+                # inside its lease, and not EVICTED: when the device that vouched for this lease moved on, only a recert
                 # NEWER than the voided one counts (same rule as dividend_ops.present_at_epoch — one truth, two readers)
-                if kv_ops.recert_latest(address) <= kv_ops.devevict_voided(address, current_epoch):
+                if current_epoch >= kv_ops.live_until(address, current_epoch):
                     continue
                 # `bonded` rides along: it fed gen 25's open-lane exclusion of stakers (deleted after the betanet-8 reroll,
                 # protocol.py "THE SAVINGS LANE IS PLAIN STAKE"); the entry shape is left as it was. The registry itself
@@ -933,7 +911,7 @@ def get_open_registry(current_epoch: int):
                 # (mining_ops.open_weight, /get_open_weights). The SAME protocol.key_seasoning that
                 # dividend_ops.weights_at_epoch replays for any past epoch. Only set when true, so the entry shape every
                 # other reader sees is unchanged.
-                if key_seasoning(account.get("keystarts"), latest, current_epoch):
+                if key_seasoning(account.get("keystarts"), kv_ops.recert_latest(address), current_epoch):
                     registry[address]["seasoning"] = True
         return registry
     if kv_ops.in_write_txn():

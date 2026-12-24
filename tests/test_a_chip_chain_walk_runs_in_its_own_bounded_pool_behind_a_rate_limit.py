@@ -9,9 +9,9 @@ on (2026-12-17 audit). Pinned here, from the source:
   3. at most _AIA_MAX_INFLIGHT walks are admitted, and the count is released in a finally.
 Run: python3 tests/test_a_chip_chain_walk_runs_in_its_own_bounded_pool_behind_a_rate_limit.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-aia-pool-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-aia-pool-")
 import re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

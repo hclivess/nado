@@ -20,9 +20,9 @@ refillable, withdrawn by the owner at any time; "once per identity, ever"; "refs
 
 Run: python3 tests/test_the_referral_tree_halves_up_the_chain_and_a_sticker_pays_once_per_identity.py
 """
-import os, sys, tempfile, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_reftree_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, logging
+import _harness
+_harness.isolate("nado_reftree_")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):
@@ -47,7 +47,6 @@ EG = GATE // P.EPOCH_LENGTH              # the gate epoch
 assert P.CHAIN_GENERATION != 29 or GATE == 487500, "the live gate value moved"
 assert GATE % P.EPOCH_LENGTH == 0, "the gate is an epoch boundary"
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

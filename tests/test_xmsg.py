@@ -8,8 +8,8 @@ inbox commitment.
 Run: python3 tests/test_xmsg.py
 """
 import os, sys, tempfile, traceback, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_xmsg_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import _harness
+_harness.isolate("nado_xmsg_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)
@@ -24,7 +24,6 @@ from ops.settlement_ops import latest_settled
 from ops.key_ops import generate_keys
 from execnode.state import ExecState
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 def raises(fn):

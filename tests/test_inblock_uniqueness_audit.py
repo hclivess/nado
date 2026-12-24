@@ -5,9 +5,9 @@ Closes: K-withdraw bond drain / slash-escape / chain-halt, duplicate-slash over-
 heartbeat/reveal DUPSORT desync forks — by deduping at block assembly, rejecting duplicates in
 verify_block, and rejecting a cross-block second heartbeat (per address,epoch) / reveal (per secret).
 """
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_uniq_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback
+import _harness
+_harness.isolate("nado_uniq_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
@@ -26,7 +26,6 @@ from ops.transaction_ops import (reserved_uniqueness_key, dedupe_reserved, asser
 from signatures import generate_keydict, sign, unhex
 from protocol import CHAIN_ID, EPOCH_LENGTH, B_MIN
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

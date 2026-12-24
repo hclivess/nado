@@ -11,8 +11,9 @@ throwaway database:
   6. the MCP's nado_propose refuses what the board would refuse, and whatever it hands out the board accepts.
 Run: python3 tests/test_the_proposals_board_takes_only_a_proposal_with_its_sections.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-proposal-rules-")
+import os
+import _harness
+_harness.isolate("nado-test-proposal-rules-")
 os.environ["FORUM_DB"] = os.path.join(os.environ["HOME"], "forum.db")
 os.environ["FORUM_SECRET_FILE"] = os.path.join(os.environ["HOME"], "forum.secret")
 import sys, json, asyncio, sqlite3

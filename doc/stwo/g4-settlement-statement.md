@@ -13,8 +13,8 @@ L1 (`ops/transaction_ops.py` `_validate_settle`, proof branch) checks, in order:
 - the cursor and the tip: the proof's cursor is the tx's; a namespace's first settlement comes from the quorum; the
   claimed pre root composes to the settled tip and the claimed post root to the tx's `state_root`;
 - chain reads: every BHASH/BEACON value in the proof's io equals the finalized chain
-  (`settle_chain_reads_check`; pinned by `tests/test_a_settle_proof_cannot_swap_a_chain_read.py` since 2026-10-20 — the
-  suite had no negative test of it before);
+  (`settle_chain_reads_check`; pinned until G9 by `tests/test_a_settle_proof_cannot_swap_a_chain_read.py`, deleted with that verifier; the Stwo
+  one is pinned by the span test);
 - records-frozen spans may not cross an epoch boundary and may not PAY;
 - calldata: the span's segments partition (tip, cursor], and each segment's calls commitment equals the fold of the
   per-block call leaves L1 persisted at incorporate time (`calls_commit.verify_calls_bound_to_summaries`);

@@ -1,5 +1,6 @@
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-")   # BEFORE anything else (CLAUDE.md rule 4); no node import here
+import os
+import _harness
+_harness.isolate("nado-test-")   # BEFORE anything else (CLAUDE.md rule 4); no node import here
 """Three findings of the 2026-12-19 review of the attestation apps, pinned at their source:
 
 1. A desktop notification carries no markup: a body can hold a relay's words, and a freedesktop server may render

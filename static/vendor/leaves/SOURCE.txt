@@ -1,9 +1,13 @@
-Land's leaf clusters: ambientCG (https://ambientcg.com), CC0 1.0 Universal (public domain).
-Built by tools/land_leaves.py from LeafSet009 (https://ambientcg.com/get?file=LeafSet009_1K-JPG.zip): its leaves cut out by their opacity and laid into clusters.
+Land's leaf atlas: photo scans, CC0 1.0 Universal (public domain), from ambientCG (https://ambientcg.com) and
+Poly Haven (https://polyhaven.com). Built by tools/land_leaves.py: the leaves and sprays cut out by their opacity.
+LeafSet009 (https://ambientcg.com/get?file=LeafSet009_1K-JPG.zip): the broadleaf and birch tiles.
+fir_tree_01 twig (https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/): the conifer tile.
 
 # originals (file md5)
 LeafSet009_1K-JPG_Color.jpg c3826e2e9ce3b796c7ec98cc26e0c16f
 LeafSet009_1K-JPG_Opacity.jpg f4400911df2f5f9c1a1cb23fe75c888f
+fir_tree_01_twig_diff_2k.png bd7f5c680f105a4c78a64fe8722f3aba
+fir_tree_01_twig_alpha_2k.png 1d93929d869e5539ec245ae3eddb7243
 
 # outputs (file sha256)
-leaves.png e97f4108c651931e244f62b1fcf4888faaad4fab24f07d4cda860a2ef896fab2
+leaves.png 8e77cb30e0ae610ae077b3c5a8912c865b1a245edac2ecd3163ea20aeb86a93c

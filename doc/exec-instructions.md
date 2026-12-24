@@ -142,7 +142,7 @@ insufficient bridge balance for `value`.
 {"op":"call","contract":"<cid hex>","method":"open","args":[7,<commit int>],"value":100000}
 ```
 
-**VM value opcodes** (`execnode/vm.py`, `stackvm` runtime) — the primitives a contract uses to interact with
+**VM value opcodes** (of the removed `stackvm` runtime, `execnode/vm.py`) — the primitives a contract uses to interact with
 escrow: `VALUE` pushes the NADO escrowed with THIS call; `PAY` pops `amount` then `to` and schedules a payout
 of `amount` raw NADO from the contract's escrow to `to` (max 16 payouts/call; `amount == 0` skipped; `to` must
 be a non-empty string); `CURSOR` pushes the current L1 block height (for deadlines). `MSTORE` stores an int

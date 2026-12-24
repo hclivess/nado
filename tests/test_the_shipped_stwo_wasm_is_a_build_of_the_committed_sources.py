@@ -13,11 +13,10 @@ To re-ship after a change under native/stwo_js:  python3 tests/_stwo_js_build.py
 
 Run: python3 tests/test_the_shipped_stwo_wasm_is_a_build_of_the_committed_sources.py
 """
-import os, sys, tempfile, hashlib
+import os, sys, hashlib
 _REAL_HOME = os.path.expanduser("~")
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-wasm-ship-")
-os.environ["HOME"] = _T
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import _harness
+_T = _harness.isolate("nado-test-stwo-wasm-ship-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._stwo_js_build import Env, SHIPPED_WASM, wasm_sources_digest
 

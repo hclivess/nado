@@ -9,15 +9,14 @@ life of the chain in a file of its own, seeded from the samples on disk, appende
 
 Run: python3 tests/test_dex_prices_in_node.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-dexprices-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-dexprices-")
 import sys, re, json
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from ops import dex_prices as D
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

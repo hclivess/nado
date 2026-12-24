@@ -3,12 +3,12 @@ import os
 import time
 
 from ops import codec
-import aiohttp
 from .account_ops import get_bonded_registry, get_open_registry, fetch_totals, get_account
-from config import get_timestamp_seconds, get_config, hostport
+from config import get_timestamp_seconds, get_config
 from .data_ops import average, get_home, is_hex_hash
+from .files import write_json
 from hashing import blake2b_hash_link, blake2b_hash
-from signatures import sign as _sign_message, verify as _verify_message, unhex as _unhex, verify_with_key as _verify_with_key
+from signatures import sign as _sign_message, unhex as _unhex, verify_with_key as _verify_with_key
 from .address_ops import make_address
 from . import kv_ops
 from . import segment_store
@@ -962,7 +962,6 @@ def _update_block_ends(updates: dict, logger):
     by the core thread (genesis/snapshot/incorporate/rollback), so an atomic replace is safe
     and needs no readback. Bounded retries, then raise rather than hang."""
     path = f"{get_home()}/index/block_ends.dat"
-    tmp = f"{path}.tmp"
     last_error = None
     for _ in range(30):
         try:
@@ -971,11 +970,7 @@ def _update_block_ends(updates: dict, logger):
                 with open(path, "r") as infile:
                     current = json.load(infile)
             current.update(updates)
-            with open(tmp, "w") as outfile:
-                json.dump(current, outfile)
-                outfile.flush()
-                os.fsync(outfile.fileno())
-            os.replace(tmp, path)
+            write_json(path, current, durable=True)
             return current
         except Exception as e:
             last_error = e
@@ -1268,65 +1263,6 @@ def verify_block_signature(block) -> bool:
     return _verify_with_key(signed=signature, public_key=pubkey, message=block_signature_message(block))
 
 
-# --- authorization evidence: the node-side halves the pure commitment module cannot have -------------
-# mldsa_block_auth is deliberately state-free (it must be importable by a prover, a browser miner, and the
-# test suite without a database). Resolution and proof verification are the two things that genuinely need
-# the node, so they live here and are passed IN.
-
-def resolve_sender_pubkey(sender):
-    """The sender's on-chain public key under PUBKEY-ONCE — the verifier's OWN resolution, which is what
-    makes detached evidence unforgeable: an envelope that could name its own key would verify against
-    itself. None when the address has not yet published a key (its first tx must carry one, and that tx's
-    signature is checked natively from the tx body)."""
-    try:
-        from ops.account_ops import get_account
-        acc = get_account(sender, create_on_error=False)
-        return (acc or {}).get("public_key") or None
-    except Exception:
-        return None
-
-
-def verify_auth_proof(circuit_id, proof, statement):
-    """Verify an AGGREGATE authorization proof against the verifier-derived statement.
-
-    `statement` is built by mldsa_block_auth from OUR recomputed (auth_root, auth_count, height, parent) —
-    never from the envelope. Returns False on anything unexpected: an envelope that cannot be verified is
-    not evidence, and a block that ships one is making a claim it cannot back."""
-    # THE AGGREGATE PATH IS GONE. An aggregate STARK envelope is never accepted; a block that ships one is
-    # making a claim nothing here can check, so this is False unconditionally.
-    #
-    # It was removed because the economics never worked, and the measurements are worth keeping: ONE
-    # ML-DSA-44 signature verifies natively in 120 us and occupies 2420 bytes. Proving even the BUTTERFLY
-    # half of one signature's w' cost 7.11 min, produced a 1.87 MB proof, and took 6.98 s to verify -- ~770x
-    # the size and ~58,000x the verify time of the thing it replaces. Aggregation can only win by
-    # amortising over a batch, and break-even needed ~116 signatures for size and ~12 for verify while the
-    # trace-row budget capped a batch near 7. ZK pays where CHECKING is much cheaper than DOING; verifying a
-    # signature is already cheap, so there was nothing to save.
-    #
-    # The state proof is the right shape and already exists: settlement_proofs proves a whole epoch as ONE
-    # zkVM trace and L1 verifies it in ~0.3 s INDEPENDENT of the call count, replacing re-execution, which
-    # genuinely is expensive.
-    return False
-
-
-def check_block_auth_evidence(block):
-    """(ok, reason) for a block's DETACHED authorization envelope, or (True, ...) when it ships none.
-
-    The one node-side entry point: it recomputes the commitment, resolves keys itself, and verifies either
-    raw signatures or an aggregate proof. Absent envelope -> the per-tx signatures validated natively ARE
-    the evidence, which is what every block ships today."""
-    from ops import mldsa_block_auth as _auth
-    ev = block.get("block_auth_evidence")
-    if ev is None:
-        return True, "no detached envelope (per-tx signatures are the evidence)"
-    return _auth.evidence_ok(
-        ev, block,
-        resolve_pubkey=resolve_sender_pubkey,
-        verify_sig=lambda sig, pk, txid, alg=None: bool(pk) and bool(
-            _verify_message(signed=sig, public_key=pk, message=_unhex(txid), alg=alg)),
-        verify_proof=verify_auth_proof)
-
-
 async def knows_block(target_peer, port, hash, number, logger):
     """TRI-STATE: is OUR block at height `number` on the peer's canonical chain?
 
@@ -1345,18 +1281,15 @@ async def knows_block(target_peer, port, hash, number, logger):
     healthy). Absence of information is never evidence of divergence — the same rule the exec layer's
     finality-revert probe enforces, for the same reason (2026-08-03). Truthiness-only callers are
     unaffected (None is falsy, the conservative read for donor qualification)."""
+    from ops import peer_http   # local import: keep net_ops off block_ops' import-time graph
     try:
-        url_construct = f"http://{hostport(target_peer, port)}/get_block?number={int(number)}"
-
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-            async with session.get(url_construct, allow_redirects=False) as response:
-                if response.status != 200:
-                    return None
-                data = await response.json(content_type=None)
-                if not isinstance(data, dict) or not data.get("block_hash"):
-                    return None
-                return True if data.get("block_hash") == hash else False
+        code, body = await peer_http.fetch(target_peer, port, f"/get_block?number={int(number)}", cap=_SYNC_WIRE_CAP)
+        if code != 200:
+            return None
+        data = json.loads(body)
+        if not isinstance(data, dict) or not data.get("block_hash"):
+            return None
+        return data.get("block_hash") == hash
 
     except Exception as e:
         logger.error(f"Failed to check block {hash} (height {number}) from {target_peer}: {e}")
@@ -1369,21 +1302,14 @@ async def get_blocks_after(target_peer, from_hash, logger, count=50, compress="z
     frame into gigabytes. Falsy on any failure (non-200, timeout, bad payload) — the caller moves
     on to another peer. connect stays tight (a dead peer fails in 5s) while total allows a full
     SYNC_BATCH_MAX batch to transfer on a slow link."""
-    from ops.net_ops import read_capped   # local import: keep net_ops off block_ops' import-time graph
+    from ops import peer_http   # local import: keep net_ops off block_ops' import-time graph
     try:
-        url_construct = f"http://{hostport(target_peer, get_config()['port'])}/get_blocks_after?hash={from_hash}&count={count}&compress={compress}"
-
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60, connect=5)) as session:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-            async with session.get(url_construct, allow_redirects=False) as response:
-                code = response.status
-
-                if code == 200 and compress == "zstd":
-                    return _unpack_wire(await read_capped(response, _SYNC_WIRE_CAP))
-                elif code == 200:
-                    return json.loads((await read_capped(response, _SYNC_WIRE_CAP)).decode())["blocks_after"]
-                else:
-                    return False
+        code, body = await peer_http.fetch(
+            target_peer, get_config()["port"], f"/get_blocks_after?hash={from_hash}&count={count}&compress={compress}",
+            cap=_SYNC_WIRE_CAP, timeout=60, connect=5)
+        if code != 200:
+            return False
+        return _unpack_wire(body) if compress == "zstd" else json.loads(body.decode())["blocks_after"]
 
     except Exception as e:
         logger.error(f"Failed to get blocks after {from_hash} from {target_peer}: {e}")

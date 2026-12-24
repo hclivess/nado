@@ -9,9 +9,9 @@ source (importing nado would open the live database), writing into a temp HOME:
   3. a chain of many small certificates keeps no bodies either.
 Run: python3 tests/test_a_refused_ek_sample_never_stores_an_oversized_body.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-refused-ek-bytes-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-refused-ek-bytes-")
 import ast, json, logging, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

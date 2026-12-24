@@ -10,9 +10,9 @@ review). Checked with the REAL _aia_urls from nado.py's source (importing nado w
   4. the walk stops parsing certificates once its fetch budget is spent.
 Run: python3 tests/test_a_certificates_aia_addresses_are_read_in_linear_time.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-aia-linear-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-aia-linear-")
 import ast, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 passed = failed = 0

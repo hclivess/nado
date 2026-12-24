@@ -16,9 +16,9 @@ The pre-gate half (below 160020 an absent identity replayed as a newcomer) is re
 
 Run: python3 tests/test_an_identity_absent_at_the_reroll_keeps_its_carried_fidelity.py
 """
-import json, logging, os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-carry-absent-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import json, logging, os, sys
+import _harness
+_harness.isolate("nado-test-carry-absent-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import protocol as P
@@ -37,7 +37,6 @@ from ops import account_ops as A, dividend_ops as D
 D._CARRIED[0] = D._CARRIED_ABSENT[0] = None
 log = logging.getLogger("t")
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

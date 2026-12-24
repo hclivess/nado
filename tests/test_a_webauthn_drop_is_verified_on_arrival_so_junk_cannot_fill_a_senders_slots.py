@@ -11,11 +11,11 @@ Pinned here, with the REAL native kernel and a synthetic apple chain under a tes
   5. the HTTP handler runs the (now blocking) drop in a thread, never on the event loop.
 Run: python3 tests/test_a_webauthn_drop_is_verified_on_arrival_so_junk_cannot_fill_a_senders_slots.py
 """
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-wa-drop-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+import _harness
+_harness.isolate("nado-test-wa-drop-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _os.environ["HOME"], ignore_errors=True)
 import base64, hashlib, os, re, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

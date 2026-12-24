@@ -349,7 +349,13 @@ const shadowTex = [];                                        // every material's
 // its own green, at LEAF_THROUGH of what a front-lit leaf reflects (2–5 % against 10 %). The first leaf cards were lit
 // by their normals alone and a crown's far side was black. The sun's direction and light are uniforms set by sky().
 const LEAF_THROUGH = 0.35;
-const leafSun = { dir: TSL.uniform(new THREE.Vector3(0, 1, 0)), rgb: TSL.uniform(new THREE.Vector3()) };   // toward the sun (world); its colour × intensity
+// THE SUN SCATTERED INSIDE A CROWN (2026-12-23): a leaf in its crown's shadow is lit by more than the sky — the leaves round
+// it scatter and pass on the sun that strikes them. Without it a shaded leaf had the sky's fill alone, which the tone
+// curve's toe takes to zero: 12-14 % of the meadow photo's leaf area was under 6 of 255 (black holes in bushes and crowns)
+// where both reference pictures have 0.4-1 %. LEAF_SCATTER is that light as a share of the sun's own, set by that
+// measure; from every side alike, under the cloud shadow as the rest, and gone with the sun at night.
+const LEAF_SCATTER = 0.1;
+const leafSun = { dir: TSL.uniform(new THREE.Vector3(0, 1, 0)), rgb: TSL.uniform(new THREE.Vector3()), scatter: TSL.uniform(LEAF_SCATTER) };   // toward the sun (world); its colour × intensity; the crown's scattered share
 let shadowRT = null, shadowScene = null, shadowU = null, shadowCentre = null, shadowAt = 0, shadowMaps = 0;
 /** A lit material's colour under the cloud shadow at the fragment: positionWorld is eye-relative and the map was
  *  rendered about shadowCentre (the ground under the player), so the fragment's place in the map's frame is
@@ -1464,6 +1470,7 @@ function seenShow() {
 }
 /** The far trees' pictures: every (species, height) of land-forest SLOTS, its own land-trees model seen from the side
  *  under an even sky, drawn once into a render target and read back into the atlas texture. */
+const FAR_CUT = 0.4;                                       // a far card's alpha cut, held at every mip level
 async function bakeForest() {
   // the scanned leaves first (paintLeaves), so the far cards are pictures of the crowns a player walks up to — at most 8 s
   if (matLeaves && matLeaves.userData.ready) await Promise.race([matLeaves.userData.ready, new Promise((r) => setTimeout(r, 8000))]);
@@ -1473,10 +1480,10 @@ async function bakeForest() {
   // (1.5, was 2.6: the far card is lit AGAIN in the scene — the picture is close to the leaves' own colour, not a sunlit
   // photograph of them; at 2.6 the far forest read pale lime, measured 64, 96, 61 against the reference's 44, 56, 30)
   sc.add(new THREE.HemisphereLight(0xffffff, 0x8c8c84, 1.5));
-  // bark in its texture's own mean colour (measured, linear: bark_col 0.126 0.104 0.063, birch_col 0.056 0.037 0.025) —
+  // bark in its texture's own mean colour (measured, linear: bark_col 0.126 0.104 0.063, birch_col 0.340 0.318 0.278) —
   // the scans load after this runs, and a far trunk is a few pixels wide
   const flat = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
-  flat.colorNode = TSL.mix(TSL.vec3(0.126, 0.104, 0.063), TSL.vec3(0.056, 0.037, 0.025), TSL.attribute("tile", "float")).mul(TSL.attribute("color", "vec3"));
+  flat.colorNode = TSL.mix(TSL.vec3(0.126, 0.104, 0.063), TSL.vec3(0.340, 0.318, 0.278), TSL.attribute("tile", "float")).mul(TSL.attribute("color", "vec3"));
   const made = [];
   Forest.SLOTS.forEach(([kind, height], i) => {
     const m = treeModel(kind, height, 7919 + height * 131 + kind.length, 2);      // the mesher's far model, variant 0 (placeTree)
@@ -1500,7 +1507,11 @@ async function bakeForest() {
   mk.position.set((cols - 0.5) * wide, (rows - 0.5) * tall, 0); sc.add(mk); made.push(mk.geometry);
   const was = new THREE.Color(); renderer.getClearColor(was); const wasA = renderer.getClearAlpha();
   renderer.setClearColor(0x1c2a10, 0);                     // (leaf-dark, clear: what the edges of a crown blend toward in the small mips)
+  // (the far picture is lit again in the scene: the crown's scattered sun is not baked into it, or a page opened by day had
+  // brighter far woods than one opened at night)
+  leafSun.scatter.value = 0;
   renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.setRenderTarget(null);
+  leafSun.scatter.value = LEAF_SCATTER;
   renderer.setClearColor(was, wasA);
   const raw = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, pw, ph), px = new Uint8Array(pw * ph * 4);
   const mag = (row) => { const o = (row * pw + Math.round(pw * (cols - 0.5) / cols)) * 4; return raw[o] > 200 && raw[o + 1] < 60 && raw[o + 2] > 200; };
@@ -1510,7 +1521,8 @@ async function bakeForest() {
   for (let y = y0; y < ph; y++) px.fill(0, (y * pw + x0) * 4, (y + 1) * pw * 4);       // the marker's slot back to clear
   for (const g of made) g.dispose(); rt.dispose(); flat.dispose();
   const tex = new THREE.DataTexture(px, pw, ph, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.colorSpace = THREE.NoColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
+  tex.colorSpace = THREE.NoColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.mipmaps = Forest.alphaMips(px, pw, ph, cols, rows, FAR_CUT, false); tex.generateMipmaps = false; tex.needsUpdate = true;   // (never the GPU's own mips: see alphaMips)
   ensureSeen();
   matForest = farTreeMaterial(tex, false); matForestFar = farTreeMaterial(tex, true);
 }
@@ -1522,7 +1534,7 @@ function farTreeMaterial(tex, bill) {
   // measured (65, 79, 56), saturation 16, the blue the veil's, against the reference's (46, 58, 36), 24. Diffuse only
   // (Lambert), the same picture measured (47, 64, 36), saturation 28, at the same held moment. (Not the Fresnel of
   // edge-on cards: the eye meets the crown normals at a median |N·V| of 0.53 — a sheen of 6 % against 4 % face on.)
-  const m = new THREE.MeshLambertNodeMaterial({ alphaTest: 0.4 }), s = TSL.texture(tex, TSL.uv());
+  const m = new THREE.MeshLambertNodeMaterial({ alphaTest: FAR_CUT }), s = TSL.texture(tex, TSL.uv());
   const show = seenShow();
   const off = TSL.attribute("off", "vec3");
   let overRoot;
@@ -1884,8 +1896,7 @@ async function refreshTitles() {
     // refresh (each 30 s, and after every wallet return) left a round trip in which the HUD still said "Your plot" but
     // Sell / Invite / Anchor found no title and told the owner to sign in or that the plot was someone else's (the land
     // walk, 2026-12-19: a Sell click landed in that gap and did nothing but "Sign in to gather and build").
-    // INVARIANT: no await between emptying `mine` and refilling it
-    // (tests/test_land_walk_invite_sell_reprice_and_take_a_plot_off_sale.mjs).
+    // INVARIANT: no await between emptying `mine` and refilling it.
     const me = net.me || dapp.me, now = new Set();
     if (me) {
       const h = await getAssets("/exec/assets?holder=" + encodeURIComponent(me));
@@ -2109,7 +2120,9 @@ function connect() {
     } else if (m.t === "ignite") {
       if (m.error) notify(m.error);
     } else if (m.t === "chest") {
-      if (chest && m.plot === chest.plot && String(m.box) === String(chest.box)) { chest.items = m.items || {}; renderChest(); }
+      // A REFUSAL CARRIES NO ITEMS, AND IS NOT AN EMPTY CHEST (2026-12-23): `m.items || {}` drew a full chest as "empty" beside
+      // "out of reach". What was last known stays shown; a chest never read yet keeps its "…".
+      if (chest && !m.error && m.plot === chest.plot && String(m.box) === String(chest.box)) { chest.items = m.items || {}; renderChest(); }
       if (m.error) notify(m.error);
     } else if (m.t === "chat") {
       // a speaker by their chosen name (#179), else by the start of their address as before
@@ -5133,6 +5146,9 @@ function grassMeshes(gr) {
     matGrass = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, alphaTest: 0.5 });
     const card = TSL.texture(cardTex, TSL.uv());
     matGrass.colorNode = shadeByClouds(card.rgb.mul(TSL.instanceColor));            // the painted blades in the clump's own tint
+    // …and a blade in shade gets the sun its neighbours scatter, as a crown's leaf does (LEAF_SCATTER): with the sky's fill alone
+    // 12 % of the ground's green in the town photo was under 6 of 255, where the reference pictures have 0-0.3 % (2026-12-23)
+    matGrass.emissiveNode = shadeByClouds(card.rgb.mul(TSL.instanceColor).mul(leafSun.rgb).mul(leafSun.scatter));
     matGrass.maskShadowNode = card.a.greaterThan(0.5);     // a blade's shadow, not its card's (see matForest)
     matGrass.opacityNode = card.a;
     matGrass.positionNode = swayed;
@@ -5168,7 +5184,7 @@ function grassMeshes(gr) {
 }
 
 // ---- the forest's materials (static/land-trees.js builds the models in the mesher worker) -----------------------------
-// LEAVES: a painted atlas, 2 x 2 tiles — broadleaf cluster, birch cluster, needle spray, palm frond (land-trees.js
+// LEAVES: an atlas painted here and then replaced by scans (below), 2 x 2 tiles — broadleaf cluster, birch cluster, needle spray, palm frond (land-trees.js
 // LEAF_TILE). Colour and coverage are painted on two separate opaque canvases and joined into one RGBA texture: a canvas
 // stores colour PREMULTIPLIED, so its transparent pixels are black, and every mip level would blend black into the leaf
 // edges (dark-rimmed cards at a distance). Here the space between leaves carries the leaves' own mean green.
@@ -5179,6 +5195,7 @@ function paintLeaves() {
   const bg = ["#3d5a24", "#5a7330", "#22402a", "#5b7a2c"];
   for (let t = 0; t < 4; t++) { col.fillStyle = bg[t]; col.fillRect((t & 1) * T, (t >> 1) * T, T, T); }
   msk.fillStyle = "#000"; msk.fillRect(0, 0, S, S);
+  const TWIG = "#24351e";                                    // brown #4a3826 divided by LEAF_WARM: painted brown, a twig rendered bright red (2026-12-23)
   let seed = 11;
   const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   // one shape onto both canvases: its colour on one, white coverage on the other
@@ -5196,7 +5213,7 @@ function paintLeaves() {
   const line = (x0, y0, x1, y1, w, c) => both((g) => { g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }, c, c);
   const hsl = (h, s, l) => `hsl(${h},${s}%,${l}%)`;
   // 0: broadleaf — twigs from the middle, then leaves, densest at the heart
-  for (let k = 0; k < 7; k++) { const a = R() * 6.28; line(256, 256, 256 + Math.cos(a) * 190, 256 + Math.sin(a) * 190, 4, "#4a3826"); }
+  for (let k = 0; k < 7; k++) { const a = R() * 6.28; line(256, 256, 256 + Math.cos(a) * 190, 256 + Math.sin(a) * 190, 4, TWIG); }
   for (let k = 0; k < 120; k++) {
     // DEEPER GREEN (the Chlorophyll shot's forest measures rgb 44, 56, 30; ours read lime under the sun and the light through
     // the leaf — lightness was 30-44 %, saturation 42-60 %): darker, a touch less saturated, the hue a little bluer
@@ -5204,7 +5221,7 @@ function paintLeaves() {
     leaf(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, R() * 6.28, 50 + R() * 34, 16 + R() * 10, hsl(100 + R() * 22, 36 + R() * 16, l), hsl(95, 36, l + 10));
   }
   // 1: birch — smaller, rounder, lighter leaves on fine twigs
-  for (let k = 0; k < 9; k++) { const a = R() * 6.28; line(768, 256, 768 + Math.cos(a) * 200, 256 + Math.sin(a) * 200, 2, "#5a4a3a"); }
+  for (let k = 0; k < 9; k++) { const a = R() * 6.28; line(768, 256, 768 + Math.cos(a) * 200, 256 + Math.sin(a) * 200, 2, TWIG); }
   for (let k = 0; k < 170; k++) {
     const a = R() * 6.28, r = Math.sqrt(R()) * 210, l = 28 + R() * 12;        // (was 34-48 %: a birch is lighter than an oak, but not lime)
     leaf(768 + Math.cos(a) * r, 256 + Math.sin(a) * r, R() * 6.28, 30 + R() * 16, 15 + R() * 6, hsl(80 + R() * 20, 50 + R() * 15, l), hsl(75, 45, l + 10));
@@ -5218,12 +5235,12 @@ function paintLeaves() {
   // near the twig a little longer, the inner ones darker (shade inside the spray) — and the same cards make a dark cone
   // (inside its own tile: the longest side shoots' needles reach past x = 512, onto the palm's)
   for (const g of [col, msk]) { g.save(); g.beginPath(); g.rect(6, 518, 500, 500); g.clip(); }
-  line(256, 520, 256, 1012, 7, "#4a3626");
+  line(256, 520, 256, 1012, 7, TWIG);
   for (let y = 530; y < 1004; y += 14) {
     const f = (y - 520) / 492, env = Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.05 + 0.06)), 0.6);
     for (const sg of [-1, 1]) {
       const a = (0.8 + R() * 0.35) * sg, ln = 225 * env * (0.75 + R() * 0.3), dx = Math.sin(a), dy = Math.cos(a) * 0.8;
-      line(256, y, 256 + dx * ln, y + dy * ln, 3, "#3e3222");
+      line(256, y, 256 + dx * ln, y + dy * ln, 3, TWIG);
       for (let s = 3; s < ln; s += 4.5) {
         const px = 256 + dx * s, py = y + dy * s, tl = 20 * (1 + R() * 0.6) * (1 - 0.45 * s / ln) * (1 + 0.6 * Math.max(0, 1 - s / 90));
         const l = 11 + 13 * (s / ln) + R() * 6;
@@ -5236,7 +5253,7 @@ function paintLeaves() {
   }
   for (const g of [col, msk]) g.restore();
   // 3: palm frond — the rachis down the middle, long tapering leaflets swept toward the tip
-  line(768, 512, 768, 1024, 7, "#8a8a4a");
+  line(768, 512, 768, 1024, 7, "#49843d");
   for (let y = 520; y < 1020; y += 8) {
     const f = (y - 512) / 512, env = Math.pow(Math.sin(Math.PI * Math.min(1, f + 0.04)), 0.55);
     for (const sg of [-1, 1]) {
@@ -5247,30 +5264,30 @@ function paintLeaves() {
   const c = col.getImageData(0, 0, S, S).data, m = msk.getImageData(0, 0, S, S).data, out = new Uint8Array(S * S * 4);
   for (let i = 0; i < S * S; i++) { out[i * 4] = c[i * 4]; out[i * 4 + 1] = c[i * 4 + 1]; out[i * 4 + 2] = c[i * 4 + 2]; out[i * 4 + 3] = m[i * 4]; }
   const tex = new THREE.DataTexture(out, S, S, THREE.RGBAFormat);   // row 0 = v 0: canvas top is each tile's v = 0
-  tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false;
   tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4;
-  tex.needsUpdate = true;
+  const done = () => { tex.mipmaps = Forest.alphaMips(out, S, S, 2, 2, LEAF_CUT, true); tex.needsUpdate = true; };   // (never the GPU's own mips: see alphaMips)
   // PHOTO-SCANNED LEAVES, NOT PAINTED SHAPES (operator 2026-11-25: "trees liok like 2002 garbage", "yours looks like some
-  // fucking Nintendo ripoff. the reference looks real"): the broadleaf and birch tiles (the atlas's top row) are replaced by
-  // clusters of scanned leaves — ambientCG LeafSet009, CC0, built by tools/land_leaves.py into static/vendor/leaves/ —
-  // when they load; until then (or if they fail) the painted ones above stand. userData.ready settles either way, and the
-  // far forest's bake (bakeForest) waits on it, so the far cards are pictures of the scanned crowns too.
-  tex.userData.ready = new Promise((done) => {
+  // fucking Nintendo ripoff. the reference looks real"): the broadleaf, birch and conifer tiles are replaced by scanned leaves
+  // and fir sprays (CC0, built by tools/land_leaves.py: three 512 px tiles in a row) when they load; if they fail the painted
+  // ones above stand. userData.ready settles either way, and the far forest's bake (bakeForest) waits on it, so the far
+  // cards are pictures of the scanned crowns too.
+  tex.userData.ready = new Promise((settle) => {
     const img = new Image();
     img.onload = () => {
+      let ok = false;
       try {
-        const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height;
-        const g = cv.getContext("2d"); g.drawImage(img, 0, 0);
-        const d = g.getImageData(0, 0, Math.min(S, img.width), Math.min(T, img.height)).data, w = Math.min(S, img.width);
-        for (let y = 0; y < Math.min(T, img.height); y++) for (let x = 0; x < w; x++) {
-          const i = (y * S + x) * 4, j = (y * w + x) * 4;
-          out[i] = d[j]; out[i + 1] = d[j + 1]; out[i + 2] = d[j + 2]; out[i + 3] = d[j + 3];
+        const cv = document.createElement("canvas"); cv.width = 3 * T; cv.height = T;
+        const g = cv.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
+        for (let t = 0; t < 3; t++) {
+          const d = g.getImageData(t * T, 0, T, T).data;
+          for (let y = 0; y < T; y++) out.set(d.subarray(y * T * 4, (y + 1) * T * 4), (((t >> 1) * T + y) * S + (t & 1) * T) * 4);
         }
-        tex.needsUpdate = true;
-        done(true);
-      } catch (e) { done(false); }
+        ok = true;
+      } catch (e) { /* a canvas the browser will not read back: the painted leaves stand */ }
+      done(); settle(ok);
     };
-    img.onerror = () => done(false);
+    img.onerror = () => { done(); settle(false); };
     img.src = "/static/vendor/leaves/leaves.png";
   });
   return tex;
@@ -5305,6 +5322,8 @@ function waterMaterial() {
 // red/green 0.79 (shot 0.83), p90 96, hue spread 10.7 — one tone, as before)
 // (LEAF_LIT 1.8, later that day: the near oak p90 106 (shot 105), p50 51 (66), red/green 0.80; and the far wood, baked through
 // this material, (50, 64, 28) — p50 45 against the shot's 44, red/green 0.79 against 0.79; still more saturated, 0.71/0.58)
+const LEAF_CUT = 0.42;                                     // a leaf card's alpha cut, held at every mip level
+const EDGE_ON = [0.12, 0.35];                                // a leaf card this edge-on to the eye (the sine of the angle) is gone / is whole
 const LEAF_LIT = 1.8, LEAF_WARM = [3.8, 1.1, 1.5];                         // a crown's leaves against their painted colour (see treeMaterials)
 function treeMaterials() {
   const wind = TSL.attribute("wind", "vec4"), t = TSL.time, ph = wind.w;
@@ -5314,7 +5333,11 @@ function treeMaterials() {
   const lin = (name) => { const x = loadTex(name); x.colorSpace = THREE.NoColorSpace; return x; };
   const uv = TSL.uv(), birch = TSL.attribute("tile", "float");
   const bark = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
-  bark.colorNode = shadeByClouds(TSL.mix(TSL.texture(loadTex("bark_col"), uv).rgb, TSL.texture(loadTex("birch_col"), uv).rgb, birch).mul(TSL.attribute("color", "vec3")));
+  const wood = TSL.mix(TSL.texture(loadTex("bark_col"), uv).rgb, TSL.texture(loadTex("birch_col"), uv).rgb, birch).mul(TSL.attribute("color", "vec3"));
+  bark.colorNode = shadeByClouds(wood);
+  // a trunk stands in the same scattered sun as its leaves (LEAF_SCATTER): with the sky alone the town photo's shaded trunks
+  // averaged 11, 8, 6 of 255 — black poles, no bark to be seen (2026-12-23)
+  bark.emissiveNode = shadeByClouds(wood.mul(leafSun.rgb).mul(leafSun.scatter));
   bark.normalNode = TSL.normalMap(TSL.mix(TSL.texture(lin("bark_nor"), uv), TSL.texture(lin("birch_nor"), uv), birch));
   bark.positionNode = sway;
   const leafTex = paintLeaves(), s = TSL.texture(leafTex, uv);
@@ -5323,7 +5346,7 @@ function treeMaterials() {
   // white sheen that read as dry paper leaves, beige once the leaves were warmed toward the shot's olive; the atlas itself
   // has no pale leaf (its broadleaf tile's brightest tenth is lightness 86). Diffuse only, as the far crowns already are
   // ("A FAR CROWN IS MATTE"): a leaf's own sheen is not what a crown is seen by from a walk away.
-  const leaves = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.42 });
+  const leaves = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide, alphaTest: LEAF_CUT });
   leaves.userData.ready = leafTex.userData.ready;           // the scanned clusters in (or failed): bakeForest waits on it
   // x LEAF_LIT (2026-11-25): beside the Chlorophyll shot's near wood (50, 63, 37) the vale's wood of near models measured
   // (30, 57, 21) and (27, 47, 10) — its own colour, with clouds and sun shadows off alike; at 1.35, (36, 69, 22) / (32, 55, 11),
@@ -5333,8 +5356,15 @@ function treeMaterials() {
   // crownShade), 0.50 and a light spread 57 -> 65 (the shot's 81), no top washed out. The far cards are baked through this
   // material: matForest divides LEAF_WARM back out, so the far woods keep the colour they were measured to.
   leaves.colorNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(LEAF_LIT).mul(TSL.vec3(...LEAF_WARM)));
-  leaves.opacityNode = s.a;
-  leaves.maskShadowNode = s.a.greaterThan(0.42);             // the shadow of the leaves, not of their cards (see matForest)
+  // A CARD SEEN EDGE-ON IS NOT DRAWN (2026-12-23, the meadow photo: a bush's and a crown's cards turned side-on to the eye
+  // showed their leaves squashed to slivers, long streaks among the round leaves): a broadleaf's card fades out as it turns
+  // edge-on, gone under about 13 degrees; the cards crossing it carry the crown. By the card's OWN plane (from the screen's
+  // derivatives): its shading normal is bent outward and says nothing of how it is turned. NOT a conifer's sprays (the
+  // atlas's lower row): they lie along bare branches, and hiding them leaves poles. Its shadow keeps the whole card.
+  const plane = TSL.cross(TSL.dFdx(TSL.positionView), TSL.dFdy(TSL.positionView)).normalize();
+  const facing = TSL.abs(plane.dot(TSL.positionView.normalize())), spray = TSL.step(0.5, uv.y);
+  leaves.opacityNode = s.a.mul(TSL.max(spray, TSL.smoothstep(EDGE_ON[0], EDGE_ON[1], facing)));
+  leaves.maskShadowNode = s.a.greaterThan(LEAF_CUT);         // the shadow of the leaves, not of their cards (see matForest)
   // lit through (LEAF_THROUGH): the sun's light through the card, DIFFUSELY — a leaf scatters what it lets through, so a
   // leaf lit on its far side glows on the side the viewer sees from any angle: the sun's strike on the side away from the
   // viewer (the cards are two-sided: the normal the viewer faces is the front's, flipped on a back face), in the leaf's
@@ -5354,7 +5384,7 @@ function treeMaterials() {
   // it — the crown read as yellow flakes on green, every front-lit card a different colour from the backlit ones; one
   // leaf, one colour, whichever side the sun is on. Rendered with the light through off, the flakes were the front-lit
   // cards and the green body the light through alone)
-  leaves.emissiveNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(...LEAF_WARM)).mul(leafSun.rgb).mul(through.mul(LEAF_THROUGH)));
+  leaves.emissiveNode = shadeByClouds(s.rgb.mul(TSL.attribute("color", "vec3")).mul(TSL.vec3(...LEAF_WARM)).mul(leafSun.rgb).mul(through.mul(LEAF_THROUGH).add(leafSun.scatter)));   // + the crown's own scattered sun (LEAF_SCATTER): never the sky's fill alone, or a shaded leaf is black
   // leaves flutter on top of the sway: a quick small motion along each card's normal
   const flutter = TSL.sin(t.mul(9).add(ph.mul(3)).add(TSL.positionLocal.x.mul(4)).add(TSL.positionLocal.z.mul(3))).mul(wind.xyz.length().mul(0.22));
   leaves.positionNode = sway.add(TSL.attribute("normal", "vec3").mul(flutter));

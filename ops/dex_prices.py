@@ -32,6 +32,8 @@ import statistics
 import time
 import urllib.request
 
+from ops.files import write_json
+
 _HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(_HERE, "static", "market", "prices.json")
 DEX_JS = os.path.join(_HERE, "static", "dex.js")
@@ -328,11 +330,7 @@ def refresh_ref(doc, now, fetch=_get_json):
 
 
 def _write(path, doc):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(doc, f, separators=(",", ":"))
-    os.replace(tmp, path)                             # atomic: a reader never sees a half-written file
+    write_json(path, doc, separators=(",", ":"))
 
 
 def sample_once(chain_id):

@@ -14,13 +14,12 @@ card), and the "Renew by itself" offer was a line of inline links with no badge 
 The rendered result was walked on the live page at 412 px (Android and Windows user agents), no page error.
 Run: python3 tests/test_an_app_download_is_a_badge_per_system_with_its_logo.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-dl-badge-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-dl-badge-")
 import json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

@@ -1,5 +1,6 @@
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-forum-legacy-")          # BEFORE any nado import (CLAUDE.md rule 4)
+import os
+import _harness
+_harness.isolate("nado-forum-legacy-")   # BEFORE any nado import (CLAUDE.md rule 4)
 os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec-state")
 os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec-da")
 os.environ["FORUM_DB"] = os.path.join(os.environ["HOME"], "forum.db")

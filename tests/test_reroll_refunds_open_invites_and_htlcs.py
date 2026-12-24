@@ -22,10 +22,8 @@ Pins:
 Run: python3 tests/test_reroll_refunds_open_invites_and_htlcs.py
 """
 import os, sys, json, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_carry_escrow_")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado_carry_escrow_")
 H = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -60,7 +58,6 @@ import subprocess
 from tools.alphanet6_carryforward import carried_invites, open_escrow_refunds
 from ops.transaction_ops import invite_id_of
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

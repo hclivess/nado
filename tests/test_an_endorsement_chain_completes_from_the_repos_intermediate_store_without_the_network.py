@@ -16,8 +16,8 @@ database) and the real kernel (ops.attest_native.verify_ek):
 Run: python3 tests/test_an_endorsement_chain_completes_from_the_repos_intermediate_store_without_the_network.py
 """
 import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-ek-store-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-ek-store-")
 import ast, base64, calendar, datetime, hashlib, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

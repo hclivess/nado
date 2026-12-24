@@ -213,7 +213,7 @@ try {
   const page = (await import("node:fs")).readFileSync(join(ROOT, "static", "land.js"), "utf8");
   ok(/const SHADOW_Q = \[null, \{ map: 1024, cascades: 2, far: 90 \}, \{ map: 2048, cascades: 3, far: 200 \}, \{ map: 4096, cascades: 3, far: 320 \}\];/.test(page) && /csm = new CSMShadowNode\(sun, \{ cascades: q\.cascades, maxFar: q\.far, mode: "practical", lightMargin: 200 \}\);/.test(page) && /sun\.shadow\.shadowNode = csm;/.test(page),
     "the sun's shadow is cascaded by preset (2 cascades to 90 m, 3 to 200 m, 3 to 320 m)");
-  ok(/f\.mesh\.castShadow = farCast\(f\);/.test(page) && /farCast = \(f\) => !f\.bill && SET\.shadows >= 2/.test(page) && /m\.maskShadowNode = s\.a\.greaterThan\(0\.4\);/.test(page) && /leaves\.maskShadowNode = s\.a\.greaterThan\(0\.42\);/.test(page) && /matGrass\.maskShadowNode = card\.a\.greaterThan\(0\.5\);/.test(page),
+  ok(/f\.mesh\.castShadow = farCast\(f\);/.test(page) && /farCast = \(f\) => !f\.bill && SET\.shadows >= 2/.test(page) && /m\.maskShadowNode = s\.a\.greaterThan\(0\.4\);/.test(page) && /leaves\.maskShadowNode = s\.a\.greaterThan\(LEAF_CUT\);/.test(page) && /const LEAF_CUT = 0\.42;/.test(page) && /matGrass\.maskShadowNode = card\.a\.greaterThan\(0\.5\);/.test(page),
     "the far trees within the shadows' reach cast (the one-card trees stand beyond it, #150), and the far trees', the leaves' and the grass's shadows are their cards' cut-outs, not their rectangles");
   ok(/function shadowStrength\(v\)/.test(page) && /for \(const l of csm\.lights\) l\.shadow\.intensity = v;/.test(page) && /shadowStrength\(SET\.clouds \? cloudLitNow : 1\);/.test(page),
     "the sun's cast shadows fade under a cloud, on every cascade");

@@ -10,9 +10,10 @@ So one rule set, pinned here across the faces:
   4. the crate's own tests (rhythm points, backoff, one renewal per epoch) pass when cargo is here.
 Run: python3 tests/test_every_renewer_renews_on_a_tap_on_its_rhythm_and_tries_again.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-renewers-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import shutil
+import _harness
+_harness.isolate("nado-test-renewers-")
 import json, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

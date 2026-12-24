@@ -212,18 +212,26 @@ try {
   const use = async () => { for (let t = 0; t < 8; t++) { await evl(B, "document.getElementById('tUse').click(), true"); if (await until(B, `!document.getElementById('${panel}').classList.contains('hidden')`, 2000)) return; } };
   const tap = (sel) => evl(B, `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
 
-  // 2. fill the chests
+  // THE SERVER HAS READ THE CHEST before anything is moved (2026-12-23): `stand` puts the player there at once, and on a page
+  // slowed by a loaded machine the server still had them elsewhere — the first move was refused, the one ten seconds later was
+  // not. A refused chest keeps its "…", so it is asked again until it is read; a player walks there and never sees this.
+  const read = async () => { for (let t = 0; t < 15; t++) { if (await until(B, "!document.getElementById('chestGrid').textContent.split('In your bag')[0].includes('…')", 2000)) return true; await use(); } console.log("  the chest was never read: " + await evl(B, "document.getElementById('chestGrid').textContent.slice(0, 200)")); return false; };
+
+  // 2. fill the chests (a move is waited for as long as a loaded machine may take: one that lands is seen at once)
+  const MOVED = 60000;
   await lookAt(chestA); await use();
+  ok(await read(), "the server lets the player at the smelter's chest");
   ok(await until(B, "!document.getElementById('chestPanel').classList.contains('hidden') && !!document.querySelector('[data-putall=\"ironore\"]')", 15000), "Use opens the smelter's chest, with an All button for the ore");
   await tap('[data-putall="ironore"]');
-  ok(await until(B, "!!document.querySelector('[data-takeall=\"ironore\"]')", 10000), "All moves the iron ore in");
+  ok(await until(B, "!!document.querySelector('[data-takeall=\"ironore\"]')", MOVED), "All moves the iron ore in");
   await tap('[data-putall="charcoal"]');
-  ok(await until(B, "!!document.querySelector('[data-takeall=\"charcoal\"]')", 10000), "…and the charcoal");
+  ok(await until(B, "!!document.querySelector('[data-takeall=\"charcoal\"]')", MOVED), "…and the charcoal");
   await tap("#chestClose");
   await lookAt(chestB); await use();
+  ok(await read(), "…and at the generator's chest");
   ok(await until(B, "!document.getElementById('chestPanel').classList.contains('hidden') && !!document.querySelector('[data-put=\"coal\"]')", 15000), "Use opens the generator's chest");
   await tap('[data-put="coal"]');
-  ok(await until(B, "/Coal/.test(document.getElementById('chestGrid').textContent.split('In your bag')[0])", 10000), "…and the coal goes in");
+  ok(await until(B, "/Coal/.test(document.getElementById('chestGrid').textContent.split('In your bag')[0])", MOVED), "…and the coal goes in: " + (await evl(B, "document.getElementById('chestGrid').textContent")).slice(0, 160));
   await tap("#chestClose");
 
   // 3. choose iron

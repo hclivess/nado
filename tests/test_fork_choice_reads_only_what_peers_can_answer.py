@@ -2,12 +2,10 @@
 may serve us, which tip is heaviest, when a differing majority is only lag."""
 import _harness
 HOME = _harness.isolate("nado-test-forkchoice-")
-import io
 import json
 import logging
 import os
 import types
-import urllib.request
 
 from loops import consensus_loop as CL
 from ops import fork_resolution as FR, peer_ops as PO
@@ -66,15 +64,15 @@ T.check("an empty or half-filled pool has no majority and reads as full agreemen
 T.check("a full pool is graded against its majority", CL.get_pool_percentage({"a": "x", "b": "y"}, "x") == 50)
 
 # ---- what one peer tells us directly ----------------------------------------------------------------------------------
-real = urllib.request.urlopen
+real = PO.peer_http.ask
 
 
 def answer(body):
-    def fake(url, timeout=None):
+    def fake(*a, **k):
         if isinstance(body, Exception):
             raise body
-        return io.BytesIO(body if isinstance(body, bytes) else json.dumps(body).encode())
-    urllib.request.urlopen = fake
+        return body if isinstance(body, bytes) else json.dumps(body).encode()
+    PO.peer_http.ask = fake
 
 
 try:
@@ -89,7 +87,7 @@ try:
         answer(body); got.append(PO.peer_tip_weight("1.2.3.4"))
     T.check("a missing, negative or malformed weight is None, so it never reads as heavier", got == [7] + [None] * 5, got)
 finally:
-    urllib.request.urlopen = real
+    PO.peer_http.ask = real
 
 
 # ---- the heaviest tip -------------------------------------------------------------------------------------------------

@@ -13,11 +13,9 @@ the sidecar is written before the LMDB copy.
 
 Run: python3 tests/test_the_attest_memo_survives_a_dead_fork_purge.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-attest-memo-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-attest-memo-")
 import inspect
 import json
 import sys

@@ -1,6 +1,6 @@
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_s42_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback
+import _harness
+_harness.isolate("nado_s42_")
 os.makedirs(os.path.expanduser("~/nado/logs"), exist_ok=True)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -13,7 +13,6 @@ def blake2b_seed(i):
     """deterministic per-index 'random' beacon (no Math.random / time)"""
     return blake2b_hash(["seed", i])
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

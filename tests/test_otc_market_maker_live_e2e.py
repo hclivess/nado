@@ -1,4 +1,6 @@
-import os, sys, tempfile; os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-otcmm-e2e-")   # BEFORE any nado import
+import os, sys
+import _harness
+_harness.isolate("nado-test-otcmm-e2e-")   # BEFORE any nado import
 """LIVE — END-TO-END run of scripts/otc_mm.py on mainnet (operator-approved 2026-11-04): one tiny ASK (0.1 NADO for 0.0002 ETH) posted
 by the market maker and taken by a throwaway taker, playing the taker exactly as static/dex.js does. The RUNNING watcher
 (otc_mm.py watch) must do the maker's half on its own: lock, bind, see the ETH, claim it. Every hop is read back from

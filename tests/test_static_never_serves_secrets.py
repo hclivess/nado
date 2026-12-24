@@ -8,6 +8,8 @@ the helpers and every ordinary asset are still served; and static_handler checks
 The function is lifted from nado.py's source: importing nado.py opens the node's database.
 Run: python3 tests/test_static_never_serves_secrets.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import ast, os, re, stat, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

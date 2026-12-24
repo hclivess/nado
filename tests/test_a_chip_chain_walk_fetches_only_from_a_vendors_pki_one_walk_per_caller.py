@@ -1,5 +1,6 @@
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-")   # BEFORE anything else (CLAUDE.md rule 4); nado is not imported
+import os
+import _harness
+_harness.isolate("nado-test-")   # BEFORE anything else (CLAUDE.md rule 4); nado is not imported
 """The chain walk /tpm_enrol_id runs follows URLs printed in a certificate the CALLER made. Two holes (2026-12-19
 review): any public host:port was fetched, so one address posting ~7 junk chains a minute, each naming a host that
 drips one byte every 5 s, held all four walk slots and every honest chain that needed completing was refused; and

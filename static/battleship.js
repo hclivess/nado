@@ -374,7 +374,7 @@ async function refreshAll() {
   // INVARIANT: judge the in-flight action against THIS refresh's read, never the previous one. It used to run
   // before the read, against the last refresh's lastSto: once the tip had moved two blocks the action was retired
   // as "unseen" and its click guard was kept for the full 2 min, so Open a battle answered "confirming on-chain…"
-  // and sent nothing for two minutes after any game was opened (tests/test_battleship_walk_every_action_from_a_click.mjs).
+  // and sent nothing for two minutes after any game was opened.
   dapp.settleInflight((f) => {
     const g = gameFrom(lastSto || {}, f.game);
     return f.phase === "open" ? g.exists : f.phase === "join" ? g.nn === 2
@@ -564,8 +564,7 @@ async function boot() {
   orderCards(["activeGame", "setup", "lobby", "practice", "scorecard", "walletcard", "bankroll"]);
   // INVARIANT: read the shared link's ?game= BEFORE the first render(). render() calls reflectUrl("game", activeGame),
   // which with activeGame still null DELETES ?game= from the address bar — read afterwards, every shared battleship
-  // link opened a blank setup card instead of the game it named (found by the browser walk,
-  // tests/test_battleship_walk_every_action_from_a_click.mjs).
+  // link opened a blank setup card instead of the game it named (found by a browser walk).
   const q = new URLSearchParams(location.search).get("game");
   if (q) activeGame = parseInt(q, 10);
   render();                                     // draw the fleet-placement UI immediately (needs no crypto/network)

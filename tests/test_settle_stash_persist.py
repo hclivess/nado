@@ -38,6 +38,8 @@ SRC_PATH = os.path.join(ROOT, "execnode", "execnode.py")
 SRC = open(SRC_PATH).read()
 
 import _harness
+HOME = _harness.isolate("nado-test-stash-")                 # the helpers import ops.files
+from ops.files import replace_file                          # noqa: E402
 _report = _harness.Report()
 check = _report.run
 
@@ -50,7 +52,7 @@ def _load_helpers(state_path):
     also means these checks exercise the SHIPPED text, not a copy that can drift."""
     start = SRC.index("_STASH_SEP = ")
     end = SRC.index("# NAMESPACES this node maintains")
-    ns = {"os": os, "json": json, "STATE_PATH": state_path, "NAMESPACES": ["default", "toy"],
+    ns = {"os": os, "json": json, "replace_file": replace_file, "STATE_PATH": state_path, "NAMESPACES": ["default", "toy"],
           "_settled_snapshots": {}, "_settled_history": {}, "_SETTLED_HISTORY_KEEP": 3}
     exec(compile(SRC[start:end], SRC_PATH, "exec"), ns)
     return ns

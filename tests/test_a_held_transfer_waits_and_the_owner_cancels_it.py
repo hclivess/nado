@@ -17,11 +17,9 @@ return exactly (the land() helper of test_auth_consensus). Under BOTH rule sets:
 
 Run: python3 tests/test_a_held_transfer_waits_and_the_owner_cancels_it.py
 """
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-hold-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys, traceback
+import _harness
+_harness.isolate("nado-test-hold-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 fails = 0

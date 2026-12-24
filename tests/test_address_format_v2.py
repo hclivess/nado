@@ -19,16 +19,16 @@ Pins:
 
 Run: python3 tests/test_address_format_v2.py
 """
-import os, re, subprocess, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-addrv2-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, re, subprocess, sys
+import shutil
+import _harness
+_harness.isolate("nado-test-addrv2-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import protocol as P
 from ops import address_ops as A
 from hashing import blake2b_hash
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

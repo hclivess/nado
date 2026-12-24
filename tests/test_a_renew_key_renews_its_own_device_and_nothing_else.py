@@ -20,11 +20,11 @@ apply and an exact revert. Under BOTH rule sets:
         4. the owner's own key keeps signing everything as before.
 Run: NADO_TESTNET=1 NADO_ALLOW_PYTHON_KERNELS=1 python3 tests/test_a_renew_key_renews_its_own_device_and_nothing_else.py
 """
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): the fixtures module isolates again on import
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-renew-key-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): the fixtures module isolates again on import
+import _harness
+_harness.isolate("nado-renew-key-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _os.environ["HOME"], ignore_errors=True)
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_every_identity_class_can_renew as RC        # noqa: E402  fixtures only: its walks run under __main__

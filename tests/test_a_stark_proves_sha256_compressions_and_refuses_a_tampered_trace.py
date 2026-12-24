@@ -23,14 +23,11 @@ Run: python3 tests/test_a_stark_proves_sha256_compressions_and_refuses_a_tampere
 """
 import os
 import sys
-import tempfile
 
 _REAL_HOME = os.path.expanduser("~")          # the rustup / cargo homes, read BEFORE the throwaway HOME below
-_T = tempfile.mkdtemp(prefix="nado-test-sigproof-sha-")
-os.environ["HOME"] = _T
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import _harness
+_T = _harness.isolate("nado-test-sigproof-sha-")
 os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests._sigproof_build import cargo_test, passed

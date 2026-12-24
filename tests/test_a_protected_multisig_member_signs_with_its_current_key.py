@@ -17,11 +17,9 @@ under both rule sets:
 
 Run: python3 tests/test_a_protected_multisig_member_signs_with_its_current_key.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-msigmember-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import _harness
+_harness.isolate("nado-test-msigmember-")
 os.environ["NADO_AUTH_FORCE"] = "1"
 import copy, json, logging, secrets, types
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

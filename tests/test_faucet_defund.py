@@ -2,6 +2,8 @@
 """faucet.defund(amount): the operator takes back only what the operator put in — never treasury money.
 
 Offline ExecState, real assembled contract. Run: HOME=$(mktemp -d) python3 tests/test_faucet_defund.py"""
+import _harness
+_harness.own_tmp("nado-test-")
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode.state import ExecState                     # noqa: E402

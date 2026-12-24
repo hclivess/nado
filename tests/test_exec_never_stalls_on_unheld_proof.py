@@ -28,10 +28,8 @@ Run: python3 tests/test_exec_never_stalls_on_unheld_proof.py
 import os
 import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-da-deadline-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")   # ASSIGN: CWD-relative, see test_tests_never_touch_live_exec_state
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")               # ASSIGN: CWD-relative too
+import _harness
+_harness.isolate("nado-test-da-deadline-")
 os.environ.setdefault("NADO_ALLOW_PYTHON_KERNELS", "1")
 import sys, json, time, asyncio, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -41,7 +39,6 @@ from execnode.state import ExecState
 from execnode import execnode as EN
 from ops.da_store import DaStore
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

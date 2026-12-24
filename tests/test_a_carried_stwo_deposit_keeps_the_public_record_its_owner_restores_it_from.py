@@ -18,14 +18,11 @@ phrase.mjs, check 4). Pins, on the real carry helpers, the real genesis loader a
      them without addr, and [] when the document is for another generation.
 Run: python3 tests/test_a_carried_stwo_deposit_keeps_the_public_record_its_owner_restores_it_from.py
 """
-import os, sys, json, tempfile, asyncio
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-carried-deps-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
+import os, sys, json, asyncio
+import _harness
+_T = _harness.isolate("nado-test-stwo-carried-deps-")
 GEN_FILE = os.path.join(_T, "exec_genesis.json")
 os.environ["NADO_EXEC_GENESIS"] = GEN_FILE
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import protocol as P

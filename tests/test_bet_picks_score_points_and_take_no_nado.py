@@ -6,15 +6,12 @@ or not anybody picked it; and no path that takes or pays NADO.
 Run: python3 tests/test_bet_picks_score_points_and_take_no_nado.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-bet-picks-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-bet-picks-")
 import sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode.state import ExecState
 from execnode.games import bet as B
-import _harness
 
 T = _harness.Report()
 A, C, D, R1, R2, R3 = "ndoAAA", "ndoCCC", "ndoDDD", "ndoRES1", "ndoRES2", "ndoRES3"

@@ -7,8 +7,9 @@ three relays here runs the real MessagePool admission and the real ops.message_g
   - a relay that refuses an envelope (a bad signature, no PoW) forwards nothing;
   - nado.py wires it: POST /message enqueues only newly_admitted envelopes and a worker drains the queue.
 """
-import os as _os, tempfile as _tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-_os.environ["HOME"] = _tempfile.mkdtemp(prefix="nado-test-")
+import os as _os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+import _harness
+_harness.isolate("nado-test-")
 _os.environ["NADO_EXEC_STATE"] = _os.path.join(_os.environ["HOME"], "exec_state.json")
 _os.environ["NADO_EXEC_DA"] = _os.path.join(_os.environ["HOME"], "exec_da")
 import asyncio, os, sys
@@ -87,6 +88,6 @@ post_message = src[src.index("async def post_message"):src.index("async def get_
 check("POST /message enqueues an envelope for gossip only when newly_admitted",
       "if newly_admitted(ok, why):" in post_message and "memserver.enqueue_message_gossip(env, exclude_ip=ip)" in post_message)
 check("a worker drains the message gossip queue into peers' /message",
-      'target=_message_gossip_worker' in src and '/message", data=codec.pack(env)' in src)
+      'target=_message_gossip_worker' in src and '"/message", cap=' in src)
 print("ALL PASS" if not FAILS else f"{len(FAILS)} FAILURES")
 raise SystemExit(1 if FAILS else 0)

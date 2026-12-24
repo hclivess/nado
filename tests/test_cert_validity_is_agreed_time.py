@@ -24,11 +24,8 @@ disagreement under the old clock went with it.) Pins:
 Run: python3 tests/test_cert_validity_is_agreed_time.py
 """
 import os
-import tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-cert-clock-")      # BEFORE any nado import (CLAUDE.md rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-cert-clock-")   # BEFORE any nado import (CLAUDE.md rule 4)
 import base64
 import hashlib
 import sys

@@ -6,9 +6,9 @@ Unbond-delay unit checks (BOND_UNLOCK_DELAY enforcement).
 - `withdraw` releases bonded -> spendable balance only at/after the matured release_block.
 - one pending unbond per address; revert-symmetric.
 """
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_unbond_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback
+import _harness
+_harness.isolate("nado_unbond_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
@@ -26,7 +26,6 @@ from ops.transaction_ops import create_txid, validate_transaction
 from signatures import generate_keydict, sign, unhex
 from protocol import B_MIN, BOND_UNLOCK_DELAY, CHAIN_ID
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

@@ -740,8 +740,7 @@ header.app .site-link:hover { text-decoration:underline; }
     margin-right: 4px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }   /* an unread message, folded into More */
   body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   /* THE GUIDE STANDS ABOVE THE TAB BAR (the operator, 2026-12-17: "he's covering the bottom menu"): at bottom 16px Nado
-     sat on More, the tab with Messages and Settings in it. INVARIANT: lifted by the tab bar's height, safe area included
-     (tests/test_the_guide_shows_a_newcomer_around.mjs measures the two boxes apart at phone width). */
+     sat on More, the tab with Messages and Settings in it. INVARIANT: lifted by the tab bar's height, safe area included. */
   .tabbar.guide-spot { position: fixed; }   /* the spotlight's position:relative would drop the bar into the page */
   body:has(.tabbar:not(.hidden)) .guide { bottom: calc(74px + env(safe-area-inset-bottom)); }
 }

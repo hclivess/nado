@@ -13,13 +13,12 @@ right, and the market maker had posted nothing anyone could take. Pinned:
   4. the rule text in dex.js is the one this test runs — editing it fails here until the market maker is re-checked.
 Run: python3 tests/test_a_market_maker_ask_is_fillable_under_both_clocks.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-mm-clocks-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-mm-clocks-")
 import importlib.util, json, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

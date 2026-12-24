@@ -1,5 +1,7 @@
 """config.get_config is memoized per file version: a rewrite (update_config's atomic rename, or an in-place
 edit) is seen on the next call, and callers always get their own copy."""
+import _harness
+_harness.own_tmp("nado-test-")
 import json
 import os
 import sys

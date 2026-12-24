@@ -14,9 +14,10 @@ notification badges". Pinned here against the node's own rules and the app's shi
   6. every new word is in all 17 languages with its placeholders, and the generator maps each placeholder.
 Run: python3 tests/test_the_android_app_plans_its_renewals.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-android-plan-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import shutil
+import _harness
+_harness.isolate("nado-test-android-plan-")
 import json, pwd, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

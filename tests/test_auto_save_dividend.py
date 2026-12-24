@@ -15,9 +15,9 @@ mined baseline, so the baseline never advances over coins `produced` did not cou
 leaves the remainder claimable; and the wallet mirrors all of it.
 Run: python3 tests/test_auto_save_dividend.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_autosave_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys
+import _harness
+_harness.isolate("nado_autosave_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import loops.validator_duties as CL

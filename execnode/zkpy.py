@@ -182,23 +182,17 @@ def _mat(self, m):
             d = m.alloc.take(); m.emit(f"mov {_r(d)} {_r(r)}"); r = d; owned = True
         m.emit(f"lo32 {_r(r)}"); return r, True
     if k == "notb":
-        r, owned = self.a[0].materialize(m)
-        if not owned:
-            d = m.alloc.take(); m.emit(f"mov {_r(d)} {_r(r)}"); r = d; owned = True
+        r, _ = _own(self.a[0], m)
         m.emit(f"notb {_r(r)}"); return r, True
     if k in ("add", "sub", "mul"):
-        la, lo = self.a[0].materialize(m)
-        if not lo:                              # binary ops write the DEST in place — own a copy of a pinned lhs
-            d = m.alloc.take(); m.emit(f"mov {_r(d)} {_r(la)}"); la, lo = d, True
+        la, _ = _own(self.a[0], m)               # the op writes its dest in place
         rb, ro = self.a[1].materialize(m)
         m.emit(f"{k} {_r(la)} {_r(rb)}")
         if ro:
             m.alloc.give(rb)
         return la, True
     if k in ("div", "mod"):
-        la, lo = self.a[0].materialize(m)
-        if not lo:
-            d = m.alloc.take(); m.emit(f"mov {_r(d)} {_r(la)}"); la, lo = d, True
+        la, _ = _own(self.a[0], m)               # the op writes its dest in place
         rb, ro = self.a[1].materialize(m)
         if k == "div":
             m.emit(f"divmod {_r(la)} {_r(rb)}")      # quotient stays in la; remainder -> r7
@@ -215,9 +209,7 @@ def _mat(self, m):
         # are now conservative). Out of range is not a wrong answer, it is
         # an UNPROVABLE trace, so the caller must `require` those bounds — this wrapper cannot check them,
         # since all three operands are runtime values.
-        la, lo = self.a[0].materialize(m)
-        if not lo:                              # mul writes the dest in place — own a copy of a pinned lhs
-            d = m.alloc.take(); m.emit(f"mov {_r(d)} {_r(la)}"); la, lo = d, True
+        la, _ = _own(self.a[0], m)               # the op writes its dest in place
         rb, ro = self.a[1].materialize(m)
         m.emit(f"mul {_r(la)} {_r(rb)}")
         if ro:

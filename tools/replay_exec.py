@@ -28,6 +28,9 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from scripts.temp_home import temp_dir  # noqa: E402
+
 LIVE = "/srv/nado-home/nado"
 
 
@@ -67,7 +70,7 @@ def cmd_replay(tree, blocks_path, accrual_path, out, upto, work):
     tree = os.path.realpath(tree)
     if tree == LIVE or tree.startswith(LIVE + os.sep):
         sys.exit("refusing to run code from the live checkout: replay a worktree")
-    work = work or tempfile.mkdtemp(prefix="nado-replay-exec-")
+    work = work or temp_dir("nado-replay-exec-")
     os.makedirs(work, exist_ok=True)
     home = tempfile.mkdtemp(prefix="home-", dir=work)
     env = {k: v for k, v in os.environ.items() if not k.startswith("NADO_")}

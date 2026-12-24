@@ -17,9 +17,9 @@ then on the weights (dividend_ops.referral_split, the one function every weight 
 
 Run: python3 tests/test_referral_slice_is_farm_neutral.py
 """
-import os, sys, tempfile, logging, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_referral_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, logging, traceback
+import _harness
+_harness.isolate("nado_referral_")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):
@@ -47,7 +47,6 @@ SCALE, SHARE, WIN = P.REFERRAL_SCALE, P.REFERRAL_SHARE, P.REFERRAL_EPOCHS
 DA.device_binding_key = lambda dev, *_a, **_k: dev["k"]
 DA.credential_public_key = lambda dev: None
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

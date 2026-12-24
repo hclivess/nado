@@ -13,10 +13,10 @@ proving (the real proof-verify end-to-end is tests/test_settle_with_proof.py t10
 
 Run: python3 tests/test_settle_trustless_flag.py
 """
-import os, sys, tempfile, logging
+import os, sys, logging
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_trustless_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import _harness
+_harness.isolate("nado_trustless_")
 os.environ.setdefault("NADO_TESTNET", "1")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):

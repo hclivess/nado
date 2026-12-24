@@ -7,9 +7,9 @@ seconds, so no node came back to a mesh with an elder to warm its pool from, and
 
 Run: python3 tests/test_update_wave_jitter.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_jitter_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado_jitter_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from ops import self_update as su

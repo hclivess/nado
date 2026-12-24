@@ -17,10 +17,8 @@ Driven through the real contract on ExecState, against a Python model of the cle
 Run: python3 tests/test_amm_swaps_clear_in_batches_at_one_price_and_honour_every_limit.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-amm-batches-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-amm-batches-")
 import random
 import sys
 
@@ -30,7 +28,6 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 from execnode.state import ExecState, asset_id
 from execnode.games import dex as D
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

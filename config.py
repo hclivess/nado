@@ -6,6 +6,7 @@ import time
 from hashing import create_nonce
 from protocol import AUTO_BOND_DEFAULT_PERCENT
 from ops.data_ops import get_home
+from ops.files import write_json
 
 
 def _config_path():
@@ -204,10 +205,7 @@ def update_config(new_config: dict, config_path: str = None):
     # write-to-temp + rename: get_config() is read uncached from other threads (peer table, HTTP
     # handlers), and a plain truncate-and-rewrite exposed a partial file to them for the duration of
     # the dump — one JSONDecodeError aborted a whole peer pass. Rename is atomic on POSIX.
-    tmp = f"{config_path}.tmp"
-    with open(tmp, "w") as outfile:
-        json.dump(config, outfile)
-    os.replace(tmp, config_path)
+    write_json(config_path, config)
 
 
 # Bumped when a DEFAULT changes in a way an already-written config would otherwise pin forever.

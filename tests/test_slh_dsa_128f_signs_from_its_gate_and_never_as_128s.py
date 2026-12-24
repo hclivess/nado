@@ -17,11 +17,9 @@ the SAME length as 128s's, so a bare key no longer names one scheme. Pinned here
 
 Run: python3 tests/test_slh_dsa_128f_signs_from_its_gate_and_never_as_128s.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-slh128f-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import _harness
+_harness.isolate("nado-test-slh128f-")
 os.environ["NADO_AUTH_FORCE"] = "1"
 import logging, secrets
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

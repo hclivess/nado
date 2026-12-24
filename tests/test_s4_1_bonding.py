@@ -1,6 +1,6 @@
-import os, sys, tempfile, traceback
-home = tempfile.mkdtemp(prefix="nado_s41_")
-os.environ["HOME"] = home
+import os, sys, traceback
+import _harness
+home = _harness.isolate("nado_s41_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{home}/nado/{d}", exist_ok=True)

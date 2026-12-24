@@ -14,10 +14,11 @@ The fold's forgery suite (another statement digest refused, etc.) is
 tests/test_a_folded_stwo_settle_verifies_one_shared_stark_and_refuses_every_forgery.py.
 Run: python3 tests/test_a_vm_statement_enters_the_fold_transcript_as_its_digest.py
 """
-import os, tempfile
+import os
 REAL_HOME = os.environ.get("HOME", "/root")
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-vm-digest-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import shutil
+import _harness
+_harness.isolate("nado-test-vm-digest-")
 import re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))

@@ -3,7 +3,6 @@ not share OUR block 0 must carry NO veto over the depth-finality floor — fork 
 adopt blocks that cannot link to our genesis. Three un-purged reroll stragglers advertising the
 old chain's ~9M weight froze betanet-4's floor at 0 from block 1."""
 import _harness
-import os
 
 _SRC = _harness.core_source()
 

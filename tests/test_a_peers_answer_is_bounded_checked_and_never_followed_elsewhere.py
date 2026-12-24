@@ -81,7 +81,7 @@ cls = [c for c in vars(PL).values() if isinstance(c, type) and "purge_peers" in 
 n = cls.__new__(cls)
 POOLS = ("status_pool", "transaction_hash_pool", "block_hash_pool", "upcoming_block_hash_pool")
 n.consensus = SimpleNamespace(**{p: {"a": 1, "b": 2, "c": 3} for p in POOLS})
-n.memserver = SimpleNamespace(purge_peers_list=["a", "b", "a"])
+n.memserver = SimpleNamespace(peers=[], purge_peers_list=["a", "b", "a"])
 dropped = []
 
 

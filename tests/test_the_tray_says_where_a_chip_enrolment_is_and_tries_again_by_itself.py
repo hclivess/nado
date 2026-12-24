@@ -10,9 +10,10 @@ app", "make it a nice user experience", and in the thread "a better auto retry".
   4. every word is in all 17 languages with its placeholders.
 Run: python3 tests/test_the_tray_says_where_a_chip_enrolment_is_and_tries_again_by_itself.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-tray-chip-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import shutil
+import _harness
+_harness.isolate("nado-test-tray-chip-")
 import json, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

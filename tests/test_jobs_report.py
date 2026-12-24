@@ -10,13 +10,12 @@ unit outside this node's roles is not judged at all.
 
 Run: python3 tests/test_jobs_report.py
 """
-import os, sys, tempfile, time
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-jobs-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, time
+import _harness
+_harness.isolate("nado-test-jobs-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops import jobs as J
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

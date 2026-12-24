@@ -7,10 +7,9 @@ two namespaces side by side; one walk counts the electorate once; and history be
 
 Run: python3 tests/test_the_settled_tip_walk_counts_the_electorate_once_and_reads_only_the_cursors_it_needs.py
 """
-import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os  # ISOLATION FIRST (CLAUDE.md rule 4): never the live node's HOME or exec files
+import _harness
+_harness.isolate("nado-test-")
 import random
 import sys
 

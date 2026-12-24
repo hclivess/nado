@@ -7,6 +7,8 @@ gate, and consensus meta (incl. finalized_height) is restored on import.
 
 Run: python3 tests/test_snapshot_nullifiers.py
 """
+import _harness
+_harness.own_tmp("nado-test-")
 import os, sys, tempfile, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

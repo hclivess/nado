@@ -15,9 +15,9 @@ identities. Pinned under BOTH rule sets:
   4. the gate is generation-keyed, in the ledger and doc/reroll.md, and exported to the wallet.
 Run: python3 tests/test_a_phone_signs_up_with_the_nado_app_and_the_passkey_only_renews.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-app-signup-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-app-signup-")
 import json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -31,7 +31,6 @@ import protocol as P
 P.ANDROID_RKP_CHAIN_HEIGHT = 1 << 62
 from ops import transaction_ops as T, kv_ops, device_attest as DA, block_ops
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

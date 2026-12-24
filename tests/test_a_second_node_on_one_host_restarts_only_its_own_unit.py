@@ -12,12 +12,9 @@ flag on every update: the relay bounced, the second node kept old code. Pins:
 
 Run: python3 tests/test_a_second_node_on_one_host_restarts_only_its_own_unit.py
 """
-import os, sys, tempfile
-_T = tempfile.mkdtemp(prefix="nado-test-instance-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import os, sys
+import _harness
+_T = _harness.isolate("nado-test-instance-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 

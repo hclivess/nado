@@ -17,17 +17,14 @@ Pins, with a fake root-owned unit file, a fake systemctl on PATH and a stand-in 
 
 Run: python3 tests/test_exec_supervisor.py
 """
-import os, sys, tempfile, time, subprocess
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-execsup-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, time, subprocess
+import _harness
+_harness.isolate("nado-test-execsup-")
 H = os.environ["HOME"]
-os.environ["NADO_EXEC_STATE"] = os.path.join(H, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(H, "exec_da")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from ops import exec_supervisor as S
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

@@ -13,11 +13,9 @@ keeps its whole address in brackets (split(":")[0] used to cut 2001:b07:... to "
 
 Run: python3 tests/test_an_exec_node_asks_its_peers_for_a_da_blob.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-dasources-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os, sys
+import _harness
+_harness.isolate("nado-test-dasources-")
 os.environ["NADO_L1_URL"] = "http://127.0.0.1:59173"   # a port nothing listens on: the stub session answers, never a live node
 os.environ["NADO_EXEC_GENESIS"] = os.path.join(os.environ["HOME"], "no_exec_genesis.json")   # not the tree's carried contracts
 import asyncio

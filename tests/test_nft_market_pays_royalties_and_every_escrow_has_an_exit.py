@@ -20,17 +20,14 @@ What a marketplace can get wrong and lose money by, each pinned below:
 Run: python3 tests/test_nft_market_pays_royalties_and_every_escrow_has_an_exit.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-nft-market-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-nft-market-")
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode.state import ExecState, asset_id
 from execnode.games import nft as N
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

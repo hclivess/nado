@@ -312,6 +312,27 @@ _EPOCH_PREFIXED_DBS = frozenset(("reveals", "attestations", "recert_by_epoch"))
 _plain_leaf_cache = {}
 
 
+def _root_floor(txn, dbs):
+    """The epoch below which windowed rows leave the root, or None while the chain is younger than the window. The
+    reference is the highest committed epochw:<E> row. INVARIANT: the full walk and the incremental root both take the
+    floor from here, so they cannot disagree on which rows count."""
+    # keys only (the values are the big ones); the epoch is DECIMAL, so key order is not numeric order: scan the range
+    ref = None
+    with txn.cursor(db=dbs["meta"]) as cur:
+        if cur.set_range(_EPOCHW_PREFIX):
+            for k in cur.iternext(keys=True, values=False):
+                k = bytes(k)
+                if not k.startswith(_EPOCHW_PREFIX):
+                    break
+                try:
+                    e = int(k[len(_EPOCHW_PREFIX):])
+                except ValueError:
+                    continue
+                if ref is None or e > ref:
+                    ref = e
+    return None if (ref is None or ref < ROOT_RETENTION_EPOCHS) else ref - ROOT_RETENTION_EPOCHS
+
+
 def _walk_root_rows(home=None, snapshot=None):
     """Yield the consensus-root rows as (db, key_bytes, value_buffer) in CANONICAL order, materialising
     only what survives the filter. Byte-for-byte the row set of _root_triples(read_state(home)) — the
@@ -333,22 +354,7 @@ def _walk_root_rows(home=None, snapshot=None):
     dbs = kv_ops.db_handles(home)
     names = [n for n in kv_ops.SNAPSHOT_DBS if n not in ROOT_EXCLUDED_DBS]
     with (contextlib.nullcontext(snapshot) if snapshot is not None else env.begin(write=False, buffers=True)) as txn:
-        # Reference epoch first: the max committed epochw:<E> row (keys only — the values are the big ones).
-        # `epochw:` keys are DECIMAL, so lexicographic order is not numeric order: scan the prefix range.
-        ref = None
-        with txn.cursor(db=dbs["meta"]) as cur:
-            if cur.set_range(_EPOCHW_PREFIX):
-                for k in cur.iternext(keys=True, values=False):
-                    k = bytes(k)
-                    if not k.startswith(_EPOCHW_PREFIX):
-                        break
-                    try:
-                        e = int(k[len(_EPOCHW_PREFIX):])
-                    except ValueError:
-                        continue
-                    if ref is None or e > ref:
-                        ref = e
-        floor = None if (ref is None or ref < ROOT_RETENTION_EPOCHS) else ref - ROOT_RETENTION_EPOCHS
+        floor = _root_floor(txn, dbs)
         for name in names:
             windowed_db = floor is not None and name in ROOT_WINDOWED_DBS
             windowed_meta = floor is not None and name == "meta"
@@ -468,24 +474,6 @@ def _on_commit_touched(touched, dropped, gen):
 kv_ops.register_root_listener(_on_commit_touched)
 
 
-def _inc_floor(txn, dbs):
-    """(reference epoch, retention floor) exactly as _walk_root_rows derives them."""
-    ref = None
-    with txn.cursor(db=dbs["meta"]) as cur:
-        if cur.set_range(_EPOCHW_PREFIX):
-            for k in cur.iternext(keys=True, values=False):
-                k = bytes(k)
-                if not k.startswith(_EPOCHW_PREFIX):
-                    break
-                try:
-                    e = int(k[len(_EPOCHW_PREFIX):])
-                except ValueError:
-                    continue
-                if ref is None or e > ref:
-                    ref = e
-    return None if (ref is None or ref < ROOT_RETENTION_EPOCHS) else ref - ROOT_RETENTION_EPOCHS
-
-
 def _inc_digest(name, k, v):
     """leaf digest through the SAME caches _root_from_walk uses (v: bytes)."""
     if name in kv_ops.DUP_DBS:
@@ -552,7 +540,7 @@ def _inc_rebuild(home):
     env = kv_ops.get_env(home)
     dbs = kv_ops.db_handles(home)
     with env.begin(write=False, buffers=True) as txn:
-        floor = _inc_floor(txn, dbs)
+        floor = _root_floor(txn, dbs)
     for name, k, v in _walk_root_rows(home):
         d = _inc_digest(name, k, bytes(v))
         kl = keys[name]
@@ -1238,18 +1226,13 @@ def agree_snapshot(statuses, min_peers=SNAPSHOT_MIN_PEERS, threshold=0.8, seed_i
 
 async def fetch_block(target, port, block_hash, timeout=15):
     """fetch a single block dict from a peer by hash, or None"""
-    import aiohttp
-    from ops.net_ops import read_capped, unpack_zstd_peer, MAX_PEER_BODY
-    from config import hostport
-    url = f"http://{hostport(target, port)}/get_block?hash={block_hash}&compress=zstd"
+    from ops import peer_http
+    from ops.net_ops import unpack_zstd_peer, MAX_PEER_BODY
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=timeout)) as session:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-            async with session.get(url, allow_redirects=False) as r:
-                if r.status != 200:
-                    return None
-                block = unpack_zstd_peer(await read_capped(r, MAX_PEER_BODY))   # bomb-capped zstd wire
-                return block if isinstance(block, dict) else None
+        code, body = await peer_http.fetch(target, port, f"/get_block?hash={block_hash}&compress=zstd", cap=MAX_PEER_BODY,
+                                           timeout=timeout)
+        block = unpack_zstd_peer(body) if code == 200 else None   # bomb-capped zstd wire
+        return block if isinstance(block, dict) else None
     except Exception:
         return None
 
@@ -1257,66 +1240,64 @@ async def fetch_block(target, port, block_hash, timeout=15):
 async def fetch_snapshot(target, port, logger=None, concurrency=8, timeout=120):
     """download a peer's snapshot manifest then all chunks in parallel.
     Returns (manifest, chunk_bytes_list) or (None, None) on failure."""
-    import aiohttp
-    from ops.net_ops import read_capped, unpack_zstd_peer, MAX_PEER_BODY, MAX_SNAPSHOT_TOTAL, MAX_SNAPSHOT_ACCOUNTS
-    from config import hostport
-    base = f"http://{hostport(target, port)}"
+    from ops import peer_http
+    from ops.net_ops import unpack_zstd_peer, MAX_PEER_BODY, MAX_SNAPSHOT_TOTAL, MAX_SNAPSHOT_ACCOUNTS
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=timeout)) as session:
-            # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-            async with session.get(f"{base}/get_snapshot_manifest?compress=zstd", allow_redirects=False) as r:
-                if r.status != 200:
-                    _log(logger, "info", f"No snapshot manifest from {target} (HTTP {r.status})")
-                    return None, None
-                manifest = unpack_zstd_peer(await read_capped(r, MAX_PEER_BODY))
+        code, body = await peer_http.fetch(target, port, "/get_snapshot_manifest?compress=zstd", cap=MAX_PEER_BODY,
+                                           timeout=timeout)
+        if code != 200:
+            _log(logger, "info", f"No snapshot manifest from {target} (HTTP {code})")
+            return None, None
+        manifest = unpack_zstd_peer(body)
 
-            # VALIDATE the manifest BEFORE allocating anything sized by its (untrusted) fields. A lone donor
-            # under weak-subjectivity could otherwise advertise a huge chunk_count/entry_count and OOM us
-            # before the per-chunk sha256 / state_root checks (which only run later, in import_snapshot) fire.
-            # The manifest body is already byte-capped above; verify its self-hash so the chunk meta (bytes,
-            # rows) is trustworthy, then bound the totals we are about to allocate/download.
-            if not isinstance(manifest, dict) or manifest.get("snapshot_hash") != manifest_hash(manifest):
-                _log(logger, "warning", f"Snapshot manifest from {target} failed self-hash — rejecting")
-                return None, None
-            chunk_meta = manifest.get("chunks")
-            # entry_count = number of (db, key, value) state triples; each chunk's "rows" must sum to it.
-            # (The full-consensus-state snapshot supersedes the old accounts-only "account_count" field.)
-            cc, ec = manifest.get("chunk_count"), manifest.get("entry_count")
-            # chunk_count / chunks[] are NOT covered by manifest_hash (only state_root+state_digest+
-            # entry_count pin the payload bytes), so a source echoing the honest snapshot_hash can still
-            # serve an arbitrary chunk array. Require every chunk to carry >=1 row: with sum(rows)==ec that
-            # forces cc <= ec <= MAX_SNAPSHOT_ACCOUNTS, so a padded chunk_count (e.g. 4M empty chunks → OOM
-            # on `[None]*cc` + gather) cannot get past this gate before allocation.
-            if not (isinstance(chunk_meta, list) and isinstance(cc, int) and cc == len(chunk_meta)
-                    and isinstance(ec, int) and 0 <= ec <= MAX_SNAPSHOT_ACCOUNTS
-                    and all(int(m.get("rows", 0)) > 0 for m in chunk_meta)
-                    and sum(int(m.get("rows", 0)) for m in chunk_meta) == ec):
-                _log(logger, "warning", f"Snapshot manifest from {target} has inconsistent counts — rejecting")
-                return None, None
-            total = sum(int(m.get("bytes", 0)) for m in chunk_meta)
-            if not (0 <= total <= MAX_SNAPSHOT_TOTAL):
-                _log(logger, "warning", f"Snapshot from {target} exceeds size ceiling ({total} bytes) — rejecting")
-                return None, None
+        # VALIDATE the manifest BEFORE allocating anything sized by its (untrusted) fields. A lone donor
+        # under weak-subjectivity could otherwise advertise a huge chunk_count/entry_count and OOM us
+        # before the per-chunk sha256 / state_root checks (which only run later, in import_snapshot) fire.
+        # The manifest body is already byte-capped above; verify its self-hash so the chunk meta (bytes,
+        # rows) is trustworthy, then bound the totals we are about to allocate/download.
+        if not isinstance(manifest, dict) or manifest.get("snapshot_hash") != manifest_hash(manifest):
+            _log(logger, "warning", f"Snapshot manifest from {target} failed self-hash — rejecting")
+            return None, None
+        chunk_meta = manifest.get("chunks")
+        # entry_count = number of (db, key, value) state triples; each chunk's "rows" must sum to it.
+        # (The full-consensus-state snapshot supersedes the old accounts-only "account_count" field.)
+        cc, ec = manifest.get("chunk_count"), manifest.get("entry_count")
+        # chunk_count / chunks[] are NOT covered by manifest_hash (only state_root+state_digest+
+        # entry_count pin the payload bytes), so a source echoing the honest snapshot_hash can still
+        # serve an arbitrary chunk array. Require every chunk to carry >=1 row: with sum(rows)==ec that
+        # forces cc <= ec <= MAX_SNAPSHOT_ACCOUNTS, so a padded chunk_count (e.g. 4M empty chunks → OOM
+        # on `[None]*cc` + gather) cannot get past this gate before allocation.
+        if not (isinstance(chunk_meta, list) and isinstance(cc, int) and cc == len(chunk_meta)
+                and isinstance(ec, int) and 0 <= ec <= MAX_SNAPSHOT_ACCOUNTS
+                and all(int(m.get("rows", 0)) > 0 for m in chunk_meta)
+                and sum(int(m.get("rows", 0)) for m in chunk_meta) == ec):
+            _log(logger, "warning", f"Snapshot manifest from {target} has inconsistent counts — rejecting")
+            return None, None
+        total = sum(int(m.get("bytes", 0)) for m in chunk_meta)
+        if not (0 <= total <= MAX_SNAPSHOT_TOTAL):
+            _log(logger, "warning", f"Snapshot from {target} exceeds size ceiling ({total} bytes) — rejecting")
+            return None, None
 
-            chunks = [None] * cc
-            height = manifest["snapshot_height"]     # pin chunks to the manifest we just fetched
-            sem = __import__("asyncio").Semaphore(concurrency)
+        chunks = [None] * cc
+        height = manifest["snapshot_height"]     # pin chunks to the manifest we just fetched
+        sem = __import__("asyncio").Semaphore(concurrency)
 
-            async def _one(cid):
-                """fetch chunk `cid` under the concurrency semaphore, read-capped to chunk_meta[cid]['bytes']
-                (trusted because the manifest passed its self-hash) — the donor can't over-feed us"""
-                async with sem:
-                    # allow_redirects=False: a peer's 302 to 127.0.0.1 would be a loopback-authorized GET here (ops/outbound_guard.py)
-                    async with session.get(f"{base}/get_snapshot_chunk?id={cid}&height={height}", allow_redirects=False) as cr:
-                        if cr.status != 200:
-                            raise IOError(f"chunk {cid} HTTP {cr.status}")
-                        # chunk_meta[cid]['bytes'] is NOT self-hash-covered, but the per-read cap + the total
-                        # bytes ceiling (<= MAX_SNAPSHOT_TOTAL, checked above) still bound what the donor feeds
-                        # us; the imported state is re-derived and root-checked regardless.
-                        chunks[cid] = await read_capped(cr, int(chunk_meta[cid].get("bytes", 0)))
+        async def _one(cid):
+            """fetch chunk `cid` under the concurrency semaphore, read-capped to chunk_meta[cid]['bytes']
+            (trusted because the manifest passed its self-hash) — the donor can't over-feed us"""
+            async with sem:
+                code, body = await peer_http.fetch(
+                    target, port, f"/get_snapshot_chunk?id={cid}&height={height}", timeout=timeout,
+                    # chunk_meta[cid]['bytes'] is NOT self-hash-covered, but the per-read cap + the total
+                    # bytes ceiling (<= MAX_SNAPSHOT_TOTAL, checked above) still bound what the donor feeds
+                    # us; the imported state is re-derived and root-checked regardless.
+                    cap=int(chunk_meta[cid].get("bytes", 0)))
+                if code != 200:
+                    raise IOError(f"chunk {cid} HTTP {code}")
+                chunks[cid] = body
 
-            await __import__("asyncio").gather(*(_one(i) for i in range(cc)))
-            return manifest, chunks
+        await __import__("asyncio").gather(*(_one(i) for i in range(cc)))
+        return manifest, chunks
     except Exception as e:
         _log(logger, "error", f"Failed to fetch snapshot from {target}: {e}")
         return None, None

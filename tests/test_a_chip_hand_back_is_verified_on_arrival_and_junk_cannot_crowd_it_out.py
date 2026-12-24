@@ -11,9 +11,9 @@ real chip hand-back for its whole window (2026-12-16 review). Pinned here:
   4. the endpoints both reach this one store.
 Run: python3 tests/test_a_chip_hand_back_is_verified_on_arrival_and_junk_cannot_crowd_it_out.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-handback-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-handback-")
 import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)

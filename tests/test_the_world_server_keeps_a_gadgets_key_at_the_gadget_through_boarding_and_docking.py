@@ -14,8 +14,8 @@ is_gadget / gadget_key / World.bind / World.bind_craft / board / dock / boxes:
 Run: python3 tests/test_the_world_server_keeps_a_gadgets_key_at_the_gadget_through_boarding_and_docking.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-gadget-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-gadget-")
 import asyncio, importlib.util, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,7 +27,6 @@ from signatures import generate_keydict
 from execnode.games import land as L
 spec = importlib.util.spec_from_file_location("land_server", os.path.join(ROOT, "scripts", "land_server.py"))
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
-import _harness
 _report = _harness.Report()
 check = _report.check
 

@@ -13,9 +13,9 @@ Pins, on real tables (throwaway HOME) with a bonded validator:
 
 Run: python3 tests/test_namespace_settle_pays.py
 """
-import os, sys, tempfile, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-nssettle-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, logging
+import _harness
+_harness.isolate("nado-test-nssettle-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 for d in ("index", "blocks", "logs", "peers"):
@@ -29,7 +29,6 @@ from ops.key_ops import generate_keys
 from ops import kv_ops
 
 logger = logging.getLogger("nssettle"); logger.addHandler(logging.NullHandler())
-import _harness
 _report = _harness.Report()
 check = _report.check
 

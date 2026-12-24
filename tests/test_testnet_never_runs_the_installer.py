@@ -13,15 +13,14 @@ every test under NADO_TESTNET and tests/test_self_update_stale_native.py exercis
 
 Run: python3 tests/test_testnet_never_runs_the_installer.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-noheal-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado-test-noheal-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import subprocess
 from ops import self_update as SU
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

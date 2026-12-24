@@ -15,14 +15,13 @@ the backstop voids only a market of ours that is still open after its real kicko
 kickoff with chainNow().
 Run: python3 tests/test_the_bet_board_lists_real_fixtures_and_closes_betting_before_kickoff.py
 """
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-betclock-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+import _harness
+_harness.isolate("nado-test-betclock-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts")); sys.path.insert(0, ROOT)
 import bet_oracle as B
 import calendar, re, time
-import _harness
 _report = _harness.Report()
 check = _report.check
 

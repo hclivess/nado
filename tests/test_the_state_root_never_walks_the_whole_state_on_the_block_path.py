@@ -4,13 +4,13 @@ one inline walk before the root is used again. (2026-12-22: those walks had grow
 relay's core thread.)"""
 import os
 import sys
-import tempfile
 import threading
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-root-walk-")
+import _harness
+_harness.isolate("nado-root-walk-")
 os.environ.pop("NADO_ROOT_INC", None)
 
 from ops import kv_ops, snapshot_ops as so   # noqa: E402

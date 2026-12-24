@@ -22,13 +22,10 @@ blob can first land, not at cursor + 1.
 SKIPs without node or a stable cargo (the verifier).
 Run: python3 tests/test_a_relay_never_pays_for_a_spend_whose_anchor_expires_before_it_can_land.py
 """
-import os, sys, tempfile, json, secrets, shutil, hashlib, asyncio
+import os, sys, json, secrets, shutil, hashlib, asyncio
 _REAL_HOME = os.path.expanduser("~")
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-relay-anchor-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import _harness
+_T = _harness.isolate("nado-test-stwo-relay-anchor-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._stwo_js_build import Env, wallet_prove
 

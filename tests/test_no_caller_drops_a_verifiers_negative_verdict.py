@@ -15,7 +15,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERIFIER = re.compile(r"verif(y|ied)|check_sig|check_block_auth|evidence_ok|cert_verdict")
+VERIFIER = re.compile(r"verif(y|ied)|check_sig|cert_verdict")
 
 # A bare call is right only for these: they raise on a refusal, or (the undo shadow) they are a logged diagnostic.
 RAISES = {"verify_register_device", "verify_register_device_ek", "verify_register_assertion", "undo_shadow_verify"}

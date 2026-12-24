@@ -19,7 +19,6 @@ written) (`ops/address_ops.py`), and **every** authorization path re-derives tha
 | transaction (`validate_origin`, `ops/transaction_ops.py`) | `proof_sender(pubkey, sender)` — the key must hash to the sender — then ML-DSA verify over the txid |
 | block winner signature (`verify_block_signature`, `ops/block_ops.py`) | `proof_sender(pubkey, block_creator)` |
 | attestation / duty / reveal / slash / treasury txs | the same `validate_origin` |
-| detached auth evidence (`resolve_sender_pubkey`) | the pubkey stored on the account doc by PUBKEY-ONCE |
 
 PUBKEY-ONCE stores the full public key on the account doc at the address's first transaction
 (`public_key`, revert-journaled in `pubkey_revert`); later transactions may omit it and the node

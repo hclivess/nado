@@ -13,9 +13,10 @@ Three findings of the 2026-12-18 app review, pinned:
      escape-laden string do not; run_auto refuses before dialling) pass when cargo is here.
 Run: python3 tests/test_the_chip_helper_refuses_a_malformed_vouch_and_never_panics_on_a_short_chip_reply.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-chip-vouch-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import shutil
+import _harness
+_harness.isolate("nado-test-chip-vouch-")
 import re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

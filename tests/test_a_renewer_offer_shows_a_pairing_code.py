@@ -13,15 +13,14 @@ stranger's phone, or give the stranger's key a renewer's place (the oldest renew
      paste button — and an address the owner turned down is not offered again on the next focus.
 Run: python3 tests/test_a_renewer_offer_shows_a_pairing_code.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-pair-code-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-pair-code-")
 import json, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 from ops.auth_ops import blake2b_hash
-import _harness
 _report = _harness.Report()
 check = _report.check
 

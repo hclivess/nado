@@ -19,16 +19,16 @@ job deploy/units/nado-settle-shadow.service runs it that way every 30 minutes.
 """
 import os
 import sys
-import tempfile
 
 _REAL_HOME = os.path.expanduser("~")    # BEFORE the reassignment below: the toolchain and the build cache live there
 # NEVER the live node's state (CLAUDE.md rule 4): HOME and both exec paths are assigned before any node import, so the
 # imports below open throwaway directories; the snapshots are read by path, as files.
-_TMP = tempfile.mkdtemp(prefix="nado-settle-shadow-")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from scripts.temp_home import temp_dir                             # noqa: E402
+_TMP = temp_dir("nado-settle-shadow-")
 os.environ["HOME"] = _TMP
 os.environ["NADO_EXEC_STATE"] = os.path.join(_TMP, "exec_state.json")
 os.environ["NADO_EXEC_DA"] = os.path.join(_TMP, "exec_da")
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import argparse  # noqa: E402
 import glob  # noqa: E402
@@ -151,7 +151,4 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    finally:
-        shutil.rmtree(_TMP, ignore_errors=True)
+    main()

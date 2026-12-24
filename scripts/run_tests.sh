@@ -86,8 +86,23 @@ test_zkvm_runtime 65
 # LIVE tests talk to the node this checkout runs (tests/test_tests_are_isolated.py keeps this list and the tree in
 # step): test_otc_swap_e2e POSTS real transactions with the operator's keys. Never batched — run one by hand, knowingly.
 LIVE="test_otc_swap_e2e test_nft_market_live_e2e test_otc_market_maker_live_e2e"
+# A test cut off by its timeout never reaches its cleanup, and the browser it started in a group of its own ran on: one such
+# drew a Land page at 100 % CPU for 84 minutes (2026-12-23). Whatever still carries the test's home is ended with it.
+# $1 is a test's home: matched as the WHOLE of HOME, or as a path below it, never as a prefix (home-test_a is also the start
+# of home-test_a_b, which may still be running). An interrupted run passes each of its homes in turn.
+end_left() {
+  local p; for p in $({ grep -lszxF -- "HOME=$1" /proc/[0-9]*/environ; grep -lsaF -- "$1/" /proc/[0-9]*/cmdline; } | cut -d/ -f3 | sort -u); do
+    kill -9 "$p" 2>/dev/null; done; return 0
+}
+export -f end_left
+# A browser installed as a snap sees a /tmp of its own: the profile it is told to keep in the test's home lands in
+# $SNAP_TMP/snap.<name>/tmp/…, which removing the home never touched. 247 profiles and 21 run directories, about 10 GB,
+# had gathered there (2026-12-23). $1 is a home or a whole run's directory, and goes from both places.
+SNAP_TMP=${NADO_SNAP_TMP:-/tmp/snap-private-tmp}
+drop() { local d; rm -rf "${1:?}"; for d in "$SNAP_TMP"/snap.*/"${1#/}"; do [ -d "$d" ] && rm -rf "$d"; done; return 0; }
+export SNAP_TMP; export -f drop
 run_one() {
-  t=$1; tmo=$2; n=$(basename "$t"); n=${n%.py}; n=${n%.mjs}; n=${n%.js}; h="$OUT/home-$n"; mkdir -p "$h"
+  t=$1; tmo=$2; n=$(basename "$t"); n=${n%.py}; n=${n%.mjs}; n=${n%.js}; h="$OUT/home-$n"
   case " $LIVE " in *" $n "*) printf "%-8s rc=%-3s fails=%-2s skips=%-2s %s\n" "LIVE" "-" "-" "-" "$n (skipped: talks to the live node)"; return;; esac
   if [ -n "${NADO_TEST_EXCLUDE:-}" ]; then
     why=$(awk -v n="$n" '$1 == n { $1 = ""; sub(/^ +/, ""); print; exit }' "$NADO_TEST_EXCLUDE")
@@ -100,14 +115,17 @@ run_one() {
   esac
   flags="NADO_ALLOW_PYTHON_KERNELS=1"; case " $NATIVE_ONLY " in *" $n "*) flags="";; esac
   # TMPDIR=$h: every tempfile.mkdtemp() a test makes (105 sites beyond the HOME line, 2026-09-22) lands
-  # under its own home instead of /tmp, so one rm of $OUT below is the whole cleanup. 8,000 unprefixed
+  # under its own home instead of /tmp, and that home goes the moment the test ends. 8,000 unprefixed
   # tmpXXXXXXXX directories were found in /tmp that day, almost all from these tests.
-  s0=$(date +%s)
+  mkdir -p "$h"; s0=$(date +%s)
   # The Rust toolchain lives in the REAL home, which a test no longer sees: name it, or cargo looks for it in the
   # throwaway HOME (or in /root, which a CI runner may not read) and eight crate tests fail for that alone (2026-12-22).
   rust=""; [ -d "${RUSTUP_HOME:-$HOME/.rustup}" ] && rust="RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup} CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}"
   env -i PATH="$PATH" HOME="$h" TMPDIR="$h" NADO_TESTNET=1 $rust $flags timeout "$tmo" "${run[@]}" > "$OUT/$n.log" 2>&1
   rc=$?; secs=$(( $(date +%s) - s0 ))
+  # HERE, not at the end of a green run: one failing test used to keep all ~950 homes, up to 6.3 GB a run (2026-12-23)
+  end_left "$h"
+  drop "$h"
   fails=$(grep -c '^FAIL' "$OUT/$n.log"); skips=$(grep -c '^SKIP' "$OUT/$n.log")
   st=OK; [ "$rc" = 124 ] && st=TIMEOUT; { [ "$rc" != 0 ] || [ "$fails" != 0 ]; } && [ "$st" = OK ] && st=FAIL
   # a TIMEOUT is recorded at the timeout it hit (a lower bound), so the next run's 3x gives it room
@@ -125,7 +143,9 @@ save_times() {
     | awk -F'\t' 'NF >= 2 { last[$1] = $0 } END { for (k in last) print last[k] }' | sort > "$TIMES.tmp.$$" \
     && mv "$TIMES.tmp.$$" "$TIMES"
 }
-trap save_times EXIT
+# the homes of tests an interrupt cut short go too; the logs stay
+trap 'save_times; for h in "$OUT"/home-*; do end_left "$h"; done; rm -rf "${OUT:?}"/home-*; for d in "$SNAP_TMP"/snap.*/"${OUT#/}"; do [ -d "$d" ] && rm -rf "$d"; done; rmdir "$OUT" 2>/dev/null' EXIT   # (rmdir: a run that logged nothing keeps no directory; one with logs keeps them)
+trap 'exit 130' INT TERM
 
 # THE PLAN: "<estimate> <timeout> <tier> <source> <path>" per test, longest first
 plan=$(
@@ -163,12 +183,12 @@ if [ "$nskip" != 0 ]; then
   done
 fi
 bad=$(grep -c -E '^(FAIL|TIMEOUT)' "$OUT/summary.txt")
-# A GREEN RUN LEAVES NOTHING BEHIND: the homes, the temp dirs and the logs go together. A run with a
-# failure keeps $OUT, because then the logs are the point.
+# A GREEN RUN LEAVES NOTHING BEHIND. A run with a failure keeps the LOGS in $OUT, never a home; logs older than three days go.
+find /tmp -maxdepth 1 -name 'nado-tests.*' -user "$(id -un)" -mtime +3 -exec rm -rf {} + 2>/dev/null
 if [ "$bad" = 0 ]; then
   save_times; trap - EXIT
   echo "---- $(grep -c '^OK' "$OUT/summary.txt") ok, 0 failed; all green, $OUT removed"
-  rm -rf "$OUT"
+  drop "$OUT"
   exit 0
 fi
 echo "---- failed or timed out:"; grep -E '^(FAIL|TIMEOUT)' "$OUT/summary.txt" | sed 's/^/  /'

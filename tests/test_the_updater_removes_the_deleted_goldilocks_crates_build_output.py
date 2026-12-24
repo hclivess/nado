@@ -13,17 +13,14 @@ so every fleet node kept the compiled Goldilocks libraries (the relay: ~1.1 MB).
 Run: python3 tests/test_the_updater_removes_the_deleted_goldilocks_crates_build_output.py
 """
 import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-retired-build-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import _harness
+_harness.isolate("nado-test-retired-build-")
 import subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from ops import self_update as SU
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

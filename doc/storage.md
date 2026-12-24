@@ -82,7 +82,7 @@ field order), every revert returns a document **byte-identical** to its pre-appl
 - `rollback_one_block` → raises `MissingParentError` when the parent block is missing (e.g. a
   snapshot-bootstrapped node rolling back past its checkpoint), and `FinalityViolation` when the
   reorg would cross the enforced finality floor; `core_loop` catches both and resyncs forward.
-- Peer files written atomically (`peer_ops._atomic_write_json`) so a crash mid-write can't
+- Peer files written atomically (`ops/files.py`) so a crash mid-write can't
   leave a corrupt peer file.
 
 ## Snapshot sync

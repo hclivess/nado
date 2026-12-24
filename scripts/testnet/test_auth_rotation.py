@@ -19,7 +19,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 
@@ -30,6 +29,7 @@ sys.path.insert(0, HERE)
 os.environ["NADO_AUTH_FORCE"] = "1"
 
 import run_testnet as RT                                            # noqa: E402
+from scripts.temp_home import temp_dir                             # noqa: E402
 # Our own PORT: the production node on this box listens on 0.0.0.0:9173, so every 127.0.0.x:9173 is
 # "already in use" and a child node would exit at startup. The IPs stay the harness's 127.0.0.x — that is the
 # range NADO_TESTNET relaxes check_ip for; any other loopback range leaves the nodes unmeshed at genesis.
@@ -134,7 +134,7 @@ def main():
     global ACCT
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 3
     run_seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 600
-    workdir = tempfile.mkdtemp(prefix="nado_authnet_")
+    workdir = temp_dir("nado_authnet_")
     print(f"[auth-testnet] {n} nodes, budget {run_seconds}s, workdir {workdir}", flush=True)
     keys = [generate_keydict() for _ in range(n)]
     bond_manifest = sorted(({"address": kd["address"], "bonded": B_MIN} for kd in keys), key=lambda e: e["address"])
@@ -157,6 +157,7 @@ def main():
         logf = open(os.path.join(homes[i], "node.log"), "a")
         return subprocess.Popen([sys.executable, "nado.py"], cwd=REPO, env=env, stdout=logf, stderr=subprocess.STDOUT)
 
+    passed = False
     procs = [launch(i) for i in range(n)]
     t0 = time.time()
     try:
@@ -290,13 +291,10 @@ def main():
                     print("".join(open(os.path.join(homes[i], "node.log")).readlines()[-25:]), flush=True)
                 except Exception as e:
                     print(f"(no log: {e})", flush=True)
-        return 0 if fails == 0 else 2
+        passed = fails == 0
+        return 0 if passed else 2
     finally:
-        for p in procs:
-            try:
-                p.terminate()
-            except Exception:
-                pass
+        RT.teardown(procs, workdir, passed)
 
 
 if __name__ == "__main__":

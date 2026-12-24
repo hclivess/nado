@@ -61,7 +61,7 @@ someone clicked.. since they have to vouch their real device, this cannot be sca
   paid (that is the device-cost floor, doc/device-attestation.md), but at most the day's budget, and only for real devices.
 - Endpoints (posts.nadochain.com; `/r/` also on nadochain.com): `GET /r/<n>`, `GET /posts/info` (the pool = the faucet,
   the rewards), `GET /posts/stats?address=` (the link's number, clicks this week, newcomers, earned), `GET /posts/leaderboard[?week=]`.
-- Tests: `tests/test_invite_and_earn_pays_each_newcomer_once_from_the_faucet.py`, `tests/invite_earn_ui_e2e.mjs`.
+- Tests: `tests/test_invite_and_earn_pays_each_newcomer_once_from_the_faucet.py`.
 
 ## The rules (consensus)
 

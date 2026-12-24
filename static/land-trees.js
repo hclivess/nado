@@ -40,9 +40,35 @@ const clampR = (p) => { const r = Math.hypot(p[0], p[1]); return r <= reachNow ?
 
 function part() { return { pos: [], nor: [], uv: [], tile: [], col: [], wind: [], n: 0, idx: [] }; }
 
-/** A tapered tube along `pts` ([[x,y,z], ...]) with radii `rad`; sway(i) is the wind weight of ring i. */
-function tube(b, pts, rad, sides, sway, tile, tint) {
+/** ROOTS (#211, 2026-12-23, photographed at the shore): below 1.5 m a trunk was ONE straight cone with a round foot, a post
+ *  stood on the ground. A real one runs out into a few uneven ridges that go down into the soil. Three and five waves round
+ *  the stem, so no two ridges match; `turn` sets where they stand. Returns the share the girth grows by at angle `ang`. */
+const ROOT_RINGS = [-0.45, -0.2, 0, 0.12, 0.26, 0.45, 0.7, 1.0], ROOT_TOP = 1.1, ROOT_SPREAD = 0.42, ROOT_SIDES = 12, ROOT_DEEP = 0.7;
+const ridge = (ang, turn) => Math.max(0, 0.6 * Math.cos(3 * ang + turn) + 0.4 * Math.cos(5 * ang + 2.3 * turn));
+/** The trunk's rings with the ones its roots need added between them, the girth between two rings on their straight line. */
+function rootRings(pts, rad) {
+  const P = [pts[0]], Q = [rad[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], c = pts[i];
+    for (const z of ROOT_RINGS) if (z > a[2] + 0.05 && z < c[2] - 0.05) {
+      const t = (z - a[2]) / (c[2] - a[2]);
+      P.push(add(a, mul(sub(c, a), t))); Q.push(rad[i - 1] + (rad[i] - rad[i - 1]) * t);
+    }
+    P.push(c); Q.push(rad[i]);
+  }
+  return [P, Q];
+}
+
+/** A tapered tube along `pts` ([[x,y,z], ...]) with radii `rad`; sway(i) is the wind weight of ring i. `swell(i, ang)`: the
+ *  share ring i's girth grows by at that angle (a trunk's roots). */
+function tube(b, pts, rad, sides, sway, tile, tint, swell = null) {
   const base = b.n;
+  // ONE count of bark pictures round the whole stem, and a whole one (#211, photographed 2026-12-23): counted ring by ring,
+  // it changed where the girth did and dragged the bark sideways between those two rings; a half picture left a seam. The
+  // girth read is the one 1.8 m along, above a trunk's roots; a shorter stem's is its foot
+  let along = 0, k = 0;
+  while (k + 1 < pts.length && along < 1.8) { k++; along += Math.hypot(...sub(pts[k], pts[k - 1])); }
+  const round = tile === 1 ? 2 : Math.max(1, Math.round(rad[along < 1.8 ? 0 : k] * 4));
   let len = 0;
   for (let i = 0; i < pts.length; i++) {
     if (i) len += Math.hypot(...sub(pts[i], pts[i - 1]));
@@ -50,10 +76,14 @@ function tube(b, pts, rad, sides, sway, tile, tint) {
     let a = norm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), c = cross(d, a);
     for (let s = 0; s <= sides; s++) {
       const ang = (s / sides) * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang);
-      const nrm = add(mul(a, ca), mul(c, sa));
-      const p = add(pts[i], mul(nrm, rad[i]));
+      const out = add(mul(a, ca), mul(c, sa)), g = swell ? 1 + swell(i, ang) : 1;
+      const p = add(pts[i], mul(out, rad[i] * g));
+      // a ridge's flanks face sideways: without this the roots are lit as the round trunk is and do not show
+      const nrm = swell ? norm(sub(out, mul(add(mul(a, -sa), mul(c, ca)), (swell(i, ang + 0.05) - swell(i, ang - 0.05)) / (0.1 * g)))) : out;
       b.pos.push(p[0], p[1], p[2]); b.nor.push(nrm[0], nrm[1], nrm[2]);
-      b.uv.push((s / sides) * Math.max(1, Math.round(rad[i] * 8)) * 0.5, len / 1.6);   // bark at about its true scale
+      // bark at about its true scale. A birch's own (tile 1, 2026-12-23): two pictures round the stem and one every 0.8 m, so
+      // its slits are a hand long and its patches meet at the seam — at the oak's half picture a slit ran half round the trunk
+      b.uv.push((s / sides) * round, len / (tile === 1 ? 0.8 : 1.6));
       b.tile.push(tile); b.col.push(tint[0], tint[1], tint[2]);
       b.wind.push(sway(i), 0, 0, 0);
       b.n++;
@@ -181,10 +211,20 @@ function grownModel(kind, H0, R, lod) {
     // root, fading out by a tenth of the tree's height — and its first ring sits a hand under the surface
     // (over a tenth of the DRAWN height, and no wider than at the ground: drawn taller than its cells (#210) the first
     // ring sits 0.47 m under the surface, and the unclamped term kept swelling below it — a 1 m trunk base)
-    const radii = s.depth === 0 ? s.radii.map((r, i) => r * (1 + 0.5 * Math.min(1, Math.max(0, 1 - s.pts[i][2] / (0.1 * top))) ** 2)) : s.radii;
-    const pts = s.depth === 0 ? s.pts.map((p, i) => (i === 0 ? [p[0], p[1], p[2] - 0.08] : p)) : s.pts;
+    // the near model's trunk carries roots; the turn comes from the trunk's own shape, never from R: a draw here would grow
+    // another tree than the middle and far models of the same seed
+    const rooted = s.depth === 0 && !far && !mid && kind !== "bush";
+    // a rooted trunk's foot goes ROOT_DEEP under the surface and closes inward on the way down, as a root ball does: on a
+    // river bank the ground falls away beside a tree, and a foot that ended straight showed a sawn-off post (photographed)
+    const deep = rooted && s.pts[0][2] > -ROOT_DEEP;
+    const [line, girth] = rooted ? rootRings(deep ? [[s.pts[0][0], s.pts[0][1], -ROOT_DEEP], ...s.pts] : s.pts, deep ? [s.radii[0], ...s.radii] : s.radii) : [s.pts, s.radii];
+    const under = (z) => (rooted && z < 0 ? Math.sqrt(1 - 0.85 * (z / line[0][2]) ** 2) : 1);
+    const radii = s.depth === 0 ? girth.map((r, i) => r * under(line[i][2]) * (1 + 0.5 * Math.min(1, Math.max(0, 1 - line[i][2] / (0.1 * top))) ** 2)) : girth;
+    const pts = s.depth === 0 && !rooted ? line.map((p, i) => (i === 0 ? [p[0], p[1], p[2] - 0.08] : p)) : line;
+    const turn = rooted ? (s.pts[last][0] * 7 + s.pts[last][1] * 13) % (2 * Math.PI) : 0;
+    const swell = rooted ? (i, ang) => ROOT_SPREAD * Math.min(1, Math.max(0, 1 - line[i][2] / ROOT_TOP)) ** 2 * ridge(ang, turn) : null;
     // the wind: a trunk sways from its crown, a limb more toward its tip, a twig most
-    tube(bark, pts.map(clampR), radii, sides, (i) => 0.02 * (s.pts[i][2] / top) ** 2 + 0.035 * s.depth * (i / last), barkTile, brown);
+    tube(bark, pts.map(clampR), radii, rooted ? ROOT_SIDES : sides, (i) => 0.02 * (line[i][2] / top) ** 2 + 0.035 * s.depth * (i / (line.length - 1)), barkTile, brown, swell);
   }
   // the tree's leaf cards shared out over its outermost shoots by their length
   const total = leafy.reduce((n, i) => n + stems[i].len, 0) || 1;

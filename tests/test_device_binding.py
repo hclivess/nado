@@ -22,8 +22,8 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-devbind-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import _harness
+_harness.isolate("nado-devbind-")
 _fails = []
 
 
@@ -358,7 +358,7 @@ def t_instant_rebind():
     acc = open(os.path.join(ROOT, "ops", "account_ops.py")).read()
     check("apply: an instant move evicts the previous holder and journals its eviction list",
           "kv_ops.devevict_set(evicted, prev_evict + [(epoch, _evict_voids(evicted, epoch, height))])" in acc and "kv_ops.devevict_set(evicted, prev_evict)" in acc)
-    check("registry + reconstruction share the eviction rule", "devevict_voided(address, current_epoch)" in acc and "devevict_voided(addr, epoch)" in open(os.path.join(ROOT, "ops", "dividend_ops.py")).read())
+    check("registry + reconstruction share the eviction rule", "kv_ops.live_until(address, current_epoch)" in acc and "devevict_voided(addr, epoch)" in open(os.path.join(ROOT, "ops", "dividend_ops.py")).read())
     check("relay: /devbind_lookup reports movable now", '"evicts": True' in open(os.path.join(ROOT, "nado.py")).read())
 
 

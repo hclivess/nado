@@ -14,10 +14,10 @@ Bound from the real CoreClient._fork_state and the real fork_resolution.resolve,
   4. the cache is stamped when the verdict exists, so a slow verdict is reused within FORK_STATE_TTL_S.
 Run: python3 tests/test_a_fork_verdict_waits_on_a_silent_peer_twice_and_is_fresh_when_it_lands.py
 """
-import os, sys, tempfile
+import os, sys
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_fvsp_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado_fvsp_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import loops.core_loop as CL                                       # noqa: E402

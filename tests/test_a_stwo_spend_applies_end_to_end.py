@@ -15,11 +15,8 @@ Run: python3 tests/test_a_stwo_spend_applies_end_to_end.py
 """
 import os, sys, tempfile, struct, copy, json, subprocess
 _REAL_HOME = os.path.expanduser("~")
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-e2e-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import _harness
+_T = _harness.isolate("nado-test-stwo-e2e-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._stwo_js_build import Env
 

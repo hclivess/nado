@@ -6,11 +6,9 @@ now defers instead. Pins: MemoryError is node-local; no L1 verifier narrows the 
 
 Run: NADO_ALLOW_PYTHON_KERNELS=1 python3 tests/test_verifier_thread_and_oom_safety.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-race-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
+import os
+import _harness
+_harness.isolate("nado-test-race-")
 os.environ["NADO_ALLOW_PYTHON_KERNELS"] = "1"
 import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +16,6 @@ sys.path.insert(0, ROOT)
 os.chdir(os.environ["HOME"])
 from execnode.native_guard import NODE_LOCAL_ERRORS
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

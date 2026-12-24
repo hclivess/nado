@@ -11,9 +11,9 @@ the marker apply put. Real kv tables and real signed transactions, one bonded ac
 
 Run: python3 tests/test_a_settle_with_a_retired_proof_field_never_settles_a_root.py
 """
-import os, sys, tempfile, logging
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-settle-fields-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys, logging
+import _harness
+_harness.isolate("nado-test-settle-fields-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
     os.makedirs(f"{os.environ['HOME']}/nado/{d}", exist_ok=True)

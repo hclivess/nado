@@ -1,8 +1,6 @@
-import os, sys, tempfile  # noqa: E401
-_T = tempfile.mkdtemp(prefix="nado-test-replay-mismatch-")
-os.environ["HOME"] = _T                                               # BEFORE any nado import (CLAUDE.md rule 4)
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
+import os, sys  # noqa: E401
+import _harness
+_T = _harness.isolate("nado-test-replay-mismatch-")                                               # BEFORE any nado import (CLAUDE.md rule 4)
 """The settlement shadow's "the witness replay's root is not the transition's" fired on 3 of 12,142 live spans (#247,
 2026-12-18) with nothing more than that sentence, and every time the span's stash had rotated out before anyone read it.
 Pinned here: (1) the error names the half and the leaves the replay got wrong, and is silent about a half that agrees;

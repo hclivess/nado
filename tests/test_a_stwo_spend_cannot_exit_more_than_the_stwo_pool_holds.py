@@ -16,13 +16,10 @@ Part 2 SKIPs without node or a stable cargo (the verifier).
 
 Run: python3 tests/test_a_stwo_spend_cannot_exit_more_than_the_stwo_pool_holds.py
 """
-import os, sys, tempfile, copy, json, secrets, shutil
+import os, sys, copy, json, secrets, shutil
 _REAL_HOME = os.path.expanduser("~")
-_T = tempfile.mkdtemp(prefix="nado-test-stwo-value-")
-os.environ["HOME"] = _T
-os.environ["NADO_EXEC_STATE"] = os.path.join(_T, "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(_T, "exec_da")
-import atexit; atexit.register(shutil.rmtree, _T, ignore_errors=True)
+import _harness
+_T = _harness.isolate("nado-test-stwo-value-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 fails = 0

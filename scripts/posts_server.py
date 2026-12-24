@@ -21,10 +21,9 @@ Usage: posts_server.py --port 9178 --data <dir> [--key <keys.dat>] [--node http:
 """
 import os
 import sys
-import tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-posts-")       # BEFORE any node import (CLAUDE.md rule 4): never the live DB
-import atexit, shutil                                              # noqa: E401
-atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # (one was left in /tmp per restart)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from scripts.temp_home import temp_dir                             # noqa: E402
+os.environ["HOME"] = temp_dir("nado-posts-")       # BEFORE any node import (CLAUDE.md rule 4): never the live DB
 import argparse
 import asyncio
 import hashlib

@@ -369,8 +369,8 @@ delegated one) should be made against a measured phone number, not this one.
 
 Proving cost, not cryptography. Putting a private call through the VM AIR multiplies the trace by every
 step of the call, and this chain has already met the ceiling from the other side — a settle span of 119
-record updates was declined on 2026-08-16 because the proof would have been ~1 794 MiB against
-`SETTLE_INLINE_MAX` and taken ~5 355 s to build. The 13 s above is for a ONE-note transition with a fixed
+record updates was declined on 2026-08-16 because the proof would have been ~1 794 MiB, far
+over any transaction the wire carries, and taken ~5 355 s to build. The 13 s above is for a ONE-note transition with a fixed
 statement; a general private call is strictly more.
 
 ## 14. Running the tests from a clean checkout

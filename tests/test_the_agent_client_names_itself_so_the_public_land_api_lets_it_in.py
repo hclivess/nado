@@ -6,16 +6,15 @@ reached nothing on land.nadochain.com until it sent an honest User-Agent (found 
 
 Run: python3 tests/test_the_agent_client_names_itself_so_the_public_land_api_lets_it_in.py
 """
-import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-agent-ua-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os  # ISOLATION FIRST (CLAUDE.md rule 4)
+import _harness
+_harness.isolate("nado-test-land-agent-ua-")
 import asyncio, importlib.util, sys, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 from aiohttp import web
-import _harness
 _report = _harness.Report()
 check = _report.check
 spec = importlib.util.spec_from_file_location("land_agent", os.path.join(ROOT, "scripts", "land_agent.py"))

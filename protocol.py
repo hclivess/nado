@@ -112,7 +112,6 @@ BLOCK_TIMESTAMP_DRIFT = 30
 BLOCK_TIME = 6
 
 
-
 def chain_clock(block_number: int) -> int:
     """The DETERMINISTIC chain clock the execution layer exposes as TIME: a pure function of block height,
     so every node computes the identical value for a block and a contract reading TIME cannot fork exec
@@ -868,38 +867,16 @@ SETTLE_PROOF_MAX_SPAN = 4 * EPOCH_LENGTH
 # records its marker, but the marker is not honoured, so nothing regresses and no live behaviour changes.
 # This is a CONSENSUS RULE: flipping it changes which settlements are valid, so it ships only at a
 # CHAIN_GENERATION reroll (the settled-root scheme is genesis-level), never as a hot toggle. ENABLED on
-# alphanet-11 (CHAIN_GENERATION 12). The prover stays OPT-IN per exec node (NADO_EXEC_SETTLE_PROVE); until a
-# node opts in, no proof is posted and settlement continues via the bonded quorum exactly as before — so the
-# reroll turns the capability ON without forcing the (heavy) proving on anyone.
+# alphanet-11 (CHAIN_GENERATION 12).
 SETTLE_PROOF_TRUSTLESS = True
 
-# ---- INLINE PROOF CEILING ---------------------------------------------------------------------------
-# The largest transaction the network will accept, and therefore the largest settle proof that can ride
-# INSIDE the tx instead of going through DA.
-#
-# WHY THIS EXISTS. A settle proof went to DA purely because it did not fit in a transaction, and the DA
-# route then could not deliver it: measured 2026-08-05/06, a peer must pull the whole ~120 MiB from the
-# ONLY node in the fleet that runs a DA store (the three peers run just `nado`, not `nado-exec`, so
-# :9273 is dead on all of them) inside ops/da_fetch.fetch's 8 s budget. It never arrived, every peer raised
-# ProofUnavailable, and for the whole life of the DA route not one proof-carrying settle ever landed.
-# Erasure coding k=4/n=8 cannot help when there is exactly one provider.
-# INLINING FIXED IT, and then the proof stopped being large at all: row-committing the trace (1affffac)
-# took it from 120.31 MiB to 8.92 MiB, so blocks 46766 and 47078 carried proofs in ~9.74 MiB blocks. The
-# ceiling below is now enormous headroom rather than a binding limit — keep it, because the thing that made
-# it necessary (a producer-side default) could return, and a cap that is never hit costs nothing.
-#
-# Inlining removes that entire failure mode: the proof travels with the tx over the gossip the fleet
-# already runs, so there is no fetch, no budget, and no dependency on peers running a DA node.
-#
-# THE OLD CAPS WERE NOT A PROTOCOL FACT, despite the comment on SETTLE_INLINE_MAX saying so. The binding
-# limit was MAX_TX_BODY = 1 MiB in ops/net_ops.py — aiohttp's default, chosen as a DoS bound — and it was
-# already INCONSISTENT with SETTLE_INLINE_MAX = 7 MiB, which could never have been submitted. Nothing in
-# consensus constrains transaction size; block_ops has no size rule at all.
-#
-# COST, stated plainly: blocks carrying a proof get large, so sync and gossip move real bytes. That is a
-# deliberate alphanet trade — a proof that lands beats a smaller one that cannot. A Stwo proof is a few MB; this
-# ceiling only stops size from being the thing that blocks settlement.
-MAX_INLINE_TX_BYTES = 192 << 20          # 192 MiB — comfortably over the ~120 MiB an UNFOLDED proof measures
+# ---- THE LARGEST TRANSACTION THE WIRE CARRIES -------------------------------------------------------
+# A transport bound, not a consensus rule: nothing in consensus limits a transaction's or a block's size. Every cap on
+# the way (the submit body, the pool, sync batches, zstd frames, a peer's reply) is derived from this one number, because
+# they once disagreed: a 1 MiB body cap refused what a 7 MiB "protocol fact" allowed, and no proven settle could be
+# submitted. It is this large because blocks up to 126.6 MiB, with whole proofs inside, were once part of a chain; a
+# settle proof now travels through DA and its transaction is a few KB. doc/settle-proof-transport.md has the history.
+MAX_INLINE_TX_BYTES = 192 << 20          # 192 MiB, over the largest block ever made
 
 # ---- RECORDS-BOUND SETTLEMENT (execnode/records_effects.py) --------------------------------------
 # A settle-with-proof has always covered only the KV half of the exec root; the L1 composition pins the
@@ -2862,25 +2839,11 @@ TPM_RETRY_COOLDOWN_MAX_EXP = 8           # cap: 300 * 2^8 blocks (~4.5 days at 6
 # chain it is strict from block 1. Ledger: live from genesis (x = 1).
 # TX_AT_MOST_ONCE_STRICT_HEIGHT: gen 25 gate at 81600; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
 
-# PROOF VERIFIER PINS (security review 2026-09-23, findings P0 + A1). From PROOF_BIND_HEIGHT every STARK the
-# chain verifies — settle-with-proof segments and their K->1 fold, the shielded pool and shielded contracts, and
-# every merkle-update transition under them — is judged under two extra rules, both of which an HONEST prover
-# already satisfies:
-#   P0  the FRI sub-proof's domain (N, offset) must equal the STARK's own. Nothing tied them: the spot-check
-#       binds layer-0 values at idx mod N/2 with the STARK's N, so a FRI declared over 2N proves "degree < N"
-#       for a vector whose first N points are the composition and whose second half is free — which is ALWAYS
-#       interpolable, so any statement (any settle root, any shielded transfer) was provable at honest cost.
-#       tests/test_proof_bind_gate.py builds that forgery and shows it verifying under the old rule.
-#   A1  the exec epoch's PUBLIC STATEMENT (the rebuilt periodic tables + boundaries: io log, args, programs,
-#       per-row context) is absorbed into the Fiat-Shamir transcript BEFORE the trace roots. Until now only
-#       column roots were absorbed, so the query points were fixed before the statement was chosen and a settler
-#       with a few hundred io entries of their own could rewrite any victim entry by solving a linear system.
-# A1 changes the transcript, so an old-format proof fails at/after the gate and a new-format proof fails before
-# it — every node switches at the same block, and the settler switches its prover at the same height. Verified
-# under stark.rules_at(<height of the block being judged>); ops/transaction_ops (L1 settle), execnode._apply_block
-# (exec layer) and the settler are the three sites that set it. Gate hygiene: a height ahead of the update wave
-# on the live chain; live from block 1 at the next reroll.
-# PROOF_BIND_HEIGHT: gen 25 gate at 208000; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
+# THE GOLDILOCKS PROOF VERIFIER'S FIVE GEN-25 GATES went with that verifier (G9). What each closed, with its forgery:
+#   PROOF_BIND_HEIGHT 208000, PROOF_BLOCK_SELECTOR_HEIGHT 212000, PROOF_TRACE_LDT_HEIGHT 216000 and
+#   PROOF_FIXED_CID_HEIGHT (never fired): doc/security-review-2026-09-23.md, findings P0, A1, A2, P1, A4;
+#   PROOF_QUERY_FULL_HEIGHT 228500: doc/security-review-2026-09-24-zk.md.
+# Today's proof verifiers are Stwo's (native/stwo_js, native/stwo_settle). /status still serves the five as 1.
 
 # EXEC-LAYER CALL RULES V2 (security review 2026-09-23: C1/F1, F2, Z2, S2). Exec state is computed by every
 # exec node and settled to L1 by quorum or proof, so a rule that changes what a call DOES is a consensus rule
@@ -2903,18 +2866,6 @@ TPM_RETRY_COOLDOWN_MAX_EXP = 8           # cap: 300 * 2^8 blocks (~4.5 days at 6
 # ops/transaction_ops (blob admission + records fold, block_height).
 # EXEC_RULES_V2_HEIGHT: gen 25 gate at 210000; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
 
-# IN-BLOCK SELECTOR (security review 2026-09-23, A2). The exec AIR's block schedule (which rows belong to which
-# call) was prover-declared and nothing tied a block's length to its RET: build_periodic filled the context,
-# program and args columns only inside declared blocks and ZERO elsewhere, and no constraint forced a row outside
-# every block to be a NOP. Declaring the last block with n = 1 therefore ran the call to its RET with CTX -> 0,
-# program 0 and call 0's args — deadline/owner checks against 0, or a settler's program on the victim's
-# registers ending in PAY. From this height the epoch AIR carries one more periodic column, P_IN (1 inside a
-# declared block, 0 outside), and the constraint (1 - P_IN) * (1 - f_NOP) = 0: every row outside the schedule
-# is a NOP, so the schedule bounds the execution. An extra column and an extra constraint change the proof
-# format (both the statement digest and the alphas), so prover and verifier flip on the same block through
-# stark.rules_at, like PROOF_BIND_HEIGHT. tests/test_proof_block_selector.py shows a trace executing past its
-# declared block VERIFYING below the gate and refused at it. Block 1 at the next reroll.
-# PROOF_BLOCK_SELECTOR_HEIGHT: gen 25 gate at 212000; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
 
 # REVIEW ROUND 2 (security review 2026-09-23, the remaining non-reroll items), ONE gate for the exec layer, L1
 # and the proof rules alike (the exec cursor is the L1 height):
@@ -2937,31 +2888,6 @@ TPM_RETRY_COOLDOWN_MAX_EXP = 8           # cap: 300 * 2^8 blocks (~4.5 days at 6
 # Block 1 at the next reroll.
 # REVIEW_R2_HEIGHT: gen 25 gate at 214000; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
 
-# TRACE LOW-DEGREE TEST (security review 2026-09-23, P1). Only the composition polynomial ever entered FRI: a
-# witness column with no boundary was an ARBITRARY function on the coset, so any gadget A(x)*w(x) = B(x) was
-# satisfiable POINTWISE (w := B/A) — the VM's inverse witness WI made a JNZ on zero jump and a failed REQUIRE
-# pass, for any epoch whose programs execute no LT (tests/test_proof_trace_ldt.py builds that forgery on a toy
-# AIR and shows it VERIFYING below this height). From the gate the prover adds sum_c beta^(c+1) * f_c(x) — beta
-# drawn after the alphas, every main and aux column — to the composition before FRI, so the one FRI run tests the
-# trace for low degree with the composition (the classic ALI shape, for which the soundness theorem holds), and
-# the verifier adds the same term at every query point. A format change on both sides, so it rides stark.rules_at
-# like the earlier proof gates; the wallet reads it from /status (`proof_rules.trace_ldt`). The K->1 recursion
-# fold never carried the term and refused under it; it went with the Goldilocks prover (G9).
-# Block 1 at the next reroll.
-# PROOF_TRACE_LDT_HEIGHT: gen 25 gate at 216000; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
-
-# THE FIXED-NAME CONTRACTS PASS THE PRE-STATE KEY CHECK (2026-09-24). REVIEW_R2's A4 check
-# (settlement_sparse._canonical_pre_contracts) accepted only lowercase-hex contract ids, but live state carries
-# two contracts under FIXED NAMES — `faucet` and `sovereign` (execnode/code_codec.FIXED_CIDS) — so from 214000
-# EVERY honest proof-carrying settle was refused ("cid 'faucet'"), found by verifying a proof built from the live
-# settle stash. A fixed name cannot alias anything: exec_state_bind.cid_limbs blake2b-folds a non-hex id before it
-# becomes limbs, so the A4 concern (two spellings of one leaf) does not arise for it. From this height the check
-# accepts lowercase hex OR exactly a FIXED_CIDS name; below it the refusal stands, so a replay judges every old
-# settle as it was judged. Keyed on the settle's cursor, like EXEC_ROOT_V2. Relaxes a rule, so it needs the
-# fleet on the new code before it fires. Block 1 at the next reroll.
-# DEFERRED 2026-09-24, before it fired: settle proofs stay closed on gen 25 until a pending proof-verifier
-# soundness fix ships (details withheld until then). Re-enable with that fix's gate, never ahead of it.
-# PROOF_FIXED_CID_HEIGHT: gen 25 gate at 2^62 (never on gen 25); 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
 
 # PRIVACY PAUSE (2026-09-24). From this height the exec layer refuses `private_call` (shielded contract notes), the
 # LEGACY field pool's transfers, and a `stark` bundle on the transparent `shielded_transfer` op. (L1 already refuses
@@ -2972,16 +2898,6 @@ TPM_RETRY_COOLDOWN_MAX_EXP = 8           # cap: 300 * 2^8 blocks (~4.5 days at 6
 # zero knowledge, and the legacy field pool is replaced there by the wide one.
 # PRIVACY_PAUSE_HEIGHT: gen 25 gate at 226400; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
 
-# FULL-DOMAIN QUERIES AND A DEGREE-EXACT TRACE BATCH (review 2026-09-24, both reproduced under every rule then live).
-# (1) A query opened the trace at idx mod N/2 and compared the composition with FRI layer 0 ONLY in the lower half;
-# FRI tests degree < N/2 and N/2 points always interpolate such a polynomial, so an honest FRI over the interpolant of
-# the true composition's lower half made ANY statement verify. From this height the trace is opened at idx itself
-# and compared with whichever half idx lands in (stark.query_pos / fri_claim). (2) The P1 trace batch only bounded a
-# column by deg_bound = next_pow2(md)*T, loose enough for md >= 3 to satisfy a constraint on the whole coset while
-# the trace violates it; each column now enters as x^(deg_bound-T)*f(x), forcing deg f < T (stark.trace_batch_shift,
-# native sp_batch_add_shift, the wallet's stark.js). A format change on both sides, so it rides stark.rules_at like
-# every proof gate; the wallet reads it from /status (`proof_rules.full_query`). Block 1 at the next reroll.
-# PROOF_QUERY_FULL_HEIGHT: gen 25 gate at 228500; 1 from gen 26 — deleted after the betanet-8 reroll, the rule holds from block 1.
 
 # AN ADDRESS IS BOUND TO THE KEY IT FIRST PUBLISHED (review 2026-09-25, reproduced). An address is the first 42 hex of
 # the public key — the first 21 bytes of ML-DSA's rho, a seed anyone may CHOOSE when building a key — so a key built

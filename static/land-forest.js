@@ -190,3 +190,59 @@ export function canopyTile(face, tu, tv) {
   }
   return { n, anchor, pos, col, idx: (N + 1) * (N + 1) > 65535 ? new Uint32Array(idx) : new Uint16Array(idx) };
 }
+
+const LIN = Float32Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+const SRGB = Uint8Array.from({ length: 4097 }, (_, i) => { const v = i / 4096; return Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255); });
+/** THE SMALL PICTURES OF AN ALPHA-CUT ATLAS (2026-12-23): `px` (RGBA, w x h, powers of two not needed) and every mip level
+ *  under it, as three.js takes them in DataTexture.mipmaps; the atlas is cols x rows tiles and the material cuts at `cut`.
+ *  The GPU's own mips average coverage, so a sparse crown sinks under the cut a few levels down while its trunk stays: a
+ *  far wood read as rows of dark posts. Here each tile keeps, at every level, the share of itself that is drawn at full size.
+ *  Colour is averaged by coverage, and a clear texel takes the colour of the leaves about it (a canvas hands them back
+ *  black), so no dark rim is blended into a leaf's edge. */
+export function alphaMips(px, w, h, cols, rows, cut, srgb) {
+  const lin = srgb ? LIN : LIN.map((_, i) => i / 255), back = srgb ? (v) => SRGB[(v * 4096 + 0.5) | 0] : (v) => (v * 255 + 0.5) | 0;
+  const levels = [{ data: px, width: w, height: h }];
+  while (w > 1 || h > 1) {
+    const src = levels[levels.length - 1].data, W = w, H = h;
+    w = Math.max(1, W >> 1); h = Math.max(1, H >> 1);
+    const out = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const x1 = Math.min(W - 1, 2 * x + 1), y0 = 2 * y * W, y1 = Math.min(H - 1, 2 * y + 1) * W, o = (y * w + x) * 4;
+      const q = [(y0 + 2 * x) * 4, (y0 + x1) * 4, (y1 + 2 * x) * 4, (y1 + x1) * 4];
+      let r = 0, g = 0, b = 0, a = 0;
+      for (const i of q) { const k = src[i + 3]; a += k; r += lin[src[i]] * k; g += lin[src[i + 1]] * k; b += lin[src[i + 2]] * k; }
+      if (a) { out[o] = back(r / a); out[o + 1] = back(g / a); out[o + 2] = back(b / a); out[o + 3] = Math.max(1, (a / 4 + 0.5) | 0); }
+    }
+    levels.push({ data: out, width: w, height: h });
+  }
+  // the clear texels' colour, from the level below up
+  for (let l = levels.length - 2; l >= 0; l--) {
+    const { data, width, height } = levels[l], up = levels[l + 1];
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3]) continue;
+      const j = (Math.min(up.height - 1, y >> 1) * up.width + Math.min(up.width - 1, x >> 1)) * 4;
+      data[i] = up.data[j]; data[i + 1] = up.data[j + 1]; data[i + 2] = up.data[j + 2];
+    }
+  }
+  // each tile's coverage held: the alpha its full-size share is drawn at becomes the cut
+  const line = Math.floor(cut * 255) + 1;                  // the least alpha drawn
+  for (let t = 0; t < cols * rows; t++) {
+    let share = 0;
+    for (const [l, { data, width, height }] of levels.entries()) {
+      const x0 = Math.floor((t % cols) * width / cols), x1 = Math.floor((t % cols + 1) * width / cols);
+      const y0 = Math.floor(Math.floor(t / cols) * height / rows), y1 = Math.floor((Math.floor(t / cols) + 1) * height / rows), n = (x1 - x0) * (y1 - y0);
+      if (n < 16) break;                                     // (a tile of a few texels has no share to hold)
+      const count = new Uint32Array(256);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) count[data[(y * width + x) * 4 + 3]]++;
+      if (!l) { for (let a = line; a < 256; a++) share += count[a] / n; continue; }
+      let a = 255, sum = count[255];
+      while (a > 1 && sum < share * n) sum += count[--a];
+      if (a < 255 && sum - share * n > share * n - (sum - count[a])) do a++; while (a < 255 && !count[a]);   // (the nearer side of a step)
+      if (!share || a === line) continue;
+      const k = (line + 0.5) / a;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * width + x) * 4 + 3; data[i] = Math.min(255, data[i] * k); }
+    }
+  }
+  return levels;
+}

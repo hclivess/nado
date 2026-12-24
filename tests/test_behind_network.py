@@ -8,9 +8,8 @@ within `slack` blocks of the highest tip any peer advertises. Production is not 
 Run: python3 tests/test_behind_network.py
 """
 import _harness
-import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_behind_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os, sys
+_harness.isolate("nado_behind_")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops.peer_ops import behind_network
 

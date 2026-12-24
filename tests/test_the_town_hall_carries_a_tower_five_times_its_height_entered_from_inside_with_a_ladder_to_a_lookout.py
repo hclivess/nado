@@ -27,8 +27,8 @@ build_tower — the tower as the town script plans it, checked against the hall 
 Run: python3 tests/test_the_town_hall_carries_a_tower_five_times_its_height_entered_from_inside_with_a_ladder_to_a_lookout.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4)
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-land-tower-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-land-tower-")
 import asyncio, importlib.util, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -42,7 +42,6 @@ try:
 except SystemExit:
     pass
 S = T.S
-import _harness
 _report = _harness.Report()
 check = _report.check
 

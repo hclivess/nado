@@ -6,9 +6,9 @@ Equivocation slashing unit checks (#15, security step 5C).
 - A slash tx burns SLASH_BOND_PENALTY of the offender's bonded stake, is replay-guarded
   (one-per-(offender,height)), and is REVERT-SYMMETRIC (rollback restores the bond + clears the guard).
 """
-import os, sys, tempfile, traceback
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado_slash_")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # leave no /tmp home behind (9,600 leaked by 2026-09-22)
+import os, sys, traceback
+import _harness
+_harness.isolate("nado_slash_")
 os.environ["NADO_TESTNET"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for d in ("index", "blocks", "logs", "peers"):
@@ -27,7 +27,6 @@ from ops.block_ops import _block_sig_message_fields, verify_equivocation_proof
 from signatures import generate_keydict, sign, unhex
 from protocol import B_MIN, SLASH_BOND_PENALTY, CHAIN_ID
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

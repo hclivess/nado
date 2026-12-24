@@ -10,11 +10,10 @@ loud).
 
 Run: python3 tests/test_dropped_client_is_quiet.py
 """
-import os, sys, tempfile, asyncio, re, textwrap
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-dropped-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import os, sys, asyncio, re, textwrap
 import _harness
+_harness.isolate("nado-test-dropped-")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _report = _harness.Report()
 check = _report.check
 

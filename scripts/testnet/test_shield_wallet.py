@@ -17,7 +17,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 
@@ -26,6 +25,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, REPO)
 sys.path.insert(0, HERE)
 import run_testnet as RT                                            # noqa: E402
+from scripts.temp_home import temp_dir                             # noqa: E402
 RT.PORT = int(os.environ.get("NADO_SHIELDWALLET_PORT", "9583"))     # a free port: prod 9173, the other scenarios 9373-9573
 EXEC_BASE = int(os.environ.get("NADO_SHIELDWALLET_EXEC_PORT", "9700"))
 from signatures import generate_keydict                             # noqa: E402
@@ -52,7 +52,7 @@ def exec_get(i, path, timeout=8):
 def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 3
     run_seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 2400
-    workdir = tempfile.mkdtemp(prefix="nado_shieldwallet_")
+    workdir = temp_dir("nado_shieldwallet_")
     print(f"[shield-wallet] {n} nodes + {n} exec nodes, budget {run_seconds}s, workdir {workdir}", flush=True)
     keys = [generate_keydict() for _ in range(n)]
     bond_manifest = sorted(({"address": k["address"], "bonded": P.B_MIN} for k in keys), key=lambda e: e["address"])
@@ -157,14 +157,7 @@ def main():
                 print(f"--- node1 {f}\n" + "".join(open(os.path.join(homes[1], f)).readlines()[-25:]), flush=True)
         return 0 if ok_all else 2
     finally:
-        for p in procs:
-            try:
-                p.terminate()
-            except Exception:
-                pass
-        if ok_all:
-            import shutil
-            shutil.rmtree(workdir, ignore_errors=True)
+        RT.teardown(procs, workdir, ok_all)
 
 
 if __name__ == "__main__":

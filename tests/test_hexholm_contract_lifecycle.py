@@ -9,17 +9,14 @@ state untouched.
 Run: python3 tests/test_hexholm_contract_lifecycle.py
 """
 import os, tempfile  # ISOLATION FIRST (CLAUDE.md rule 4): a throwaway HOME and exec files, never the live node's
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-hexholm-contract-lifecycle-")
-os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "exec_state.json")
-os.environ["NADO_EXEC_DA"] = os.path.join(os.environ["HOME"], "exec_da")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-hexholm-contract-lifecycle-")
 import os, sys, tempfile, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode.games import _lib   # the reference models' hash and word, per generation
 from execnode.state import ExecState
 from execnode.games import hexholm as hx
 
-import _harness
 _report = _harness.Report()
 check = _report.run
 

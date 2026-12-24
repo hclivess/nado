@@ -7,13 +7,12 @@ passes that check and reaches the core guards; a doc-only commit needs no test.
 
 Run: python3 tests/test_pre_push_hook_requires_tests.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-hook-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-hook-")
 import subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = os.path.join(ROOT, "scripts", "git-hooks", "pre-push")
-import _harness
 _report = _harness.Report()
 check = _report.check
 

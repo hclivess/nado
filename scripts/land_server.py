@@ -31,11 +31,10 @@ API (JSON; doc/land.md "The API for agents"):
 Auth on the API: the land_session cookie (browser) or `Authorization: Bearer <token>` (agent).
 """
 import os, sys, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-land-")   # BEFORE any node import (CLAUDE.md rule 4); data is --data
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)   # and gone after (a start
-# and every test that imports this left one in /tmp: 640 of them by 2026-11-08)
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
+from scripts.temp_home import temp_dir   # noqa: E402
+os.environ["HOME"] = temp_dir("nado-land-")   # BEFORE any node import (CLAUDE.md rule 4); data is --data
 import argparse, asyncio, hashlib, json, math, random, re, secrets, shutil, time, urllib.parse
 
 from aiohttp import web, ClientSession, ClientTimeout, WSMsgType, WSCloseCode

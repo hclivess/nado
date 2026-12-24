@@ -18,10 +18,9 @@ import asyncio
 import os
 import re
 import sys
-import tempfile
 
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-nft-upload-")      # NEVER the live node's home (rule 4)
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import _harness
+_harness.isolate("nado-test-nft-upload-")   # NEVER the live node's home (rule 4)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts", "operator"))
@@ -30,7 +29,6 @@ import nft_upload as U
 from aiohttp import web, FormData, ClientSession
 from aiohttp.test_utils import TestServer
 
-import _harness
 _report = _harness.Report()
 check = _report.check
 

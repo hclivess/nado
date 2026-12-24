@@ -9,13 +9,12 @@ Pinned, in the phone app (Relays.tipAgreed, Auto.tick) and the desktop renewer (
   3. each app's own test runs the four cases (LeaseTest under build.sh; `cargo test` in apps/nado-renew).
 Run: python3 tests/test_a_renewer_signs_against_a_tip_only_over_tls_or_with_a_second_relay_agreeing.py
 """
-import os, tempfile
-os.environ["HOME"] = tempfile.mkdtemp(prefix="nado-test-renewer-tip-")
-import atexit, shutil; atexit.register(shutil.rmtree, os.environ["HOME"], ignore_errors=True)
+import os
+import _harness
+_harness.isolate("nado-test-renewer-tip-")
 import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import _harness
 _report = _harness.Report()
 check = _report.check
 

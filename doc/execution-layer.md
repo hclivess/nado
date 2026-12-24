@@ -102,6 +102,8 @@ programmability immediately with zero L1 risk, and the one later concession (a v
 >   state is a guess). A node whose attested root is later contradicted by the justified quorum
 >   self-disqualifies, and a muted node auto-repairs by adopting a peer's settled checkpoint
 >   (quorum-verified, donor-untrusted) once one is servable (`tests/test_exec_state_provenance.py`).
+>   What a contract can read but the root does not commit to (block hashes, reveals, beacons) comes from the
+>   node's own L1, never from the donor.
 >   Before this, cold-started nodes attested divergent roots forever and could freeze `/get_settled`.
 > - **Still to do:** the DA availability/pruning window, and **Phase-2b** — replacing the bonded-quorum
 >   settlement verifier with a single succinct STARK validity proof (the seam is in place). Trust today is

@@ -33,6 +33,7 @@ import lmdb
 from ops import codec
 
 from .data_ops import get_home
+from .files import write_json
 
 # --- env / schema configuration ------------------------------------------------------------------
 
@@ -1133,13 +1134,7 @@ def _attest_memo_store(memos):
     from protocol import CHAIN_ID
     path = _attest_memo_path()
     d = os.path.dirname(path)
-    os.makedirs(d, exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump({"chain_id": CHAIN_ID, "memos": dict(sorted(memos.items(), key=lambda kv: int(kv[0])))}, f)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    write_json(path, {"chain_id": CHAIN_ID, "memos": dict(sorted(memos.items(), key=lambda kv: int(kv[0])))}, durable=True)
     fd = os.open(d, os.O_RDONLY)
     try:
         os.fsync(fd)
@@ -2339,24 +2334,15 @@ def seg_live_counts() -> dict:
 # --- transaction index (primary + DUPSORT secondaries) --------------------------------------------
 
 def tx_index_put(txid: str, block_number: int, sender: str, recipient: str):
-    """Index one tx: primary (txid -> body) + the two DUPSORT secondaries (sender/recipient ->
-    block||txid). INSERT-OR-IGNORE on the primary so (re)indexing is idempotent. DUPSORT dedups
-    identical dups, so a replayed index is also a no-op on the secondaries."""
-    def _do(txn):
-        tdb = _dbs()["tx"]
-        key = txid.encode()
-        if txn.get(key, db=tdb) is None:
-            txn.put(key, _pack({"block_number": block_number, "sender": sender,
-                                "recipient": recipient}), db=tdb)
-        dv = _dup_tx_value(block_number, txid)
-        txn.put(sender.encode(), dv, db=_dbs()["tx_by_sender"], dupdata=True)
-        txn.put(recipient.encode(), dv, db=_dbs()["tx_by_recipient"], dupdata=True)
-    _write(_do)
+    """Index one transaction (tx_index_put_many with one row)."""
+    tx_index_put_many([(txid, block_number, sender, recipient)])
 
 
 def tx_index_put_many(rows):
-    """Index many txs in ONE write txn: rows = iterable of (txid, block_number, sender, recipient), same
-    semantics per row as tx_index_put. THE STARVED CORE LOOP (185.100.232.5, 2026-09-13): the reindex walk
+    """Index many txs in ONE write txn: rows = iterable of (txid, block_number, sender, recipient). Per row: primary
+    (txid -> body) + the two DUPSORT secondaries (sender/recipient -> block||txid). INSERT-OR-IGNORE on the primary so
+    (re)indexing is idempotent; DUPSORT dedups identical dups, so a replayed index is also a no-op on the secondaries.
+    THE STARVED CORE LOOP (185.100.232.5, 2026-09-13): the reindex walk
     called tx_index_put per row, i.e. one durable (sync=True) commit per transaction, tens of thousands
     back to back with no gap. LMDB has a single writer lock and it is not fair; the core loop needs it
     every pass and waited behind the walk for 15+ minutes — reported_uptime frozen at 6 s, every block
@@ -2725,6 +2711,19 @@ def devevict_voided(address: str, upto_epoch: int) -> int:
         if ev <= upto_epoch and voided > v:
             v = voided
     return v
+
+
+def live_until(address: str, epoch: int) -> int:
+    """The epoch at which the presence of `address` ends, read at `epoch`: its newest recert plus that recert's lease.
+    -1 when it has none, or when an eviction voided it. The identity is live while epoch < live_until(address, epoch).
+    INVARIANT: ONE reader for the registry, for the two rules that keep a device with its live identity
+    (transaction_ops._validate_register) and for the wallet's preview of them (/devbind_lookup). Written out in each of
+    them it was five copies held together by "keep in step" comments, and a preview that drifts tells an owner to spend
+    a tap on a move the chain refuses. (dividend_ops.present_at_epoch rebuilds the same rule for a PAST epoch.)"""
+    latest = recert_latest(address)
+    if latest < 0 or latest <= devevict_voided(address, epoch):
+        return -1
+    return latest + lease_of(address, latest)
 
 
 def devbind_revert_put(epoch: int, address: str, key: str, prev, prev_devkey=None, perm: bool = False, evicted=None, prev_evict=None):

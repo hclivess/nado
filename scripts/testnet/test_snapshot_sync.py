@@ -10,13 +10,14 @@ checkpoint and tail-sync to the donor's tip.
 Run:  NADO_SNAPSHOT_INTERVAL is forced small so a checkpoint is crossed + finalized quickly.
       python scripts/testnet/test_snapshot_sync.py
 """
-import os, subprocess, sys, tempfile, time
+import os, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, REPO)
 sys.path.insert(0, HERE)
-from run_testnet import seed_node, node_ip, status              # noqa: E402
+from run_testnet import seed_node, node_ip, status, teardown    # noqa: E402
+from scripts.temp_home import temp_dir                       # noqa: E402
 from signatures import generate_keydict                          # noqa: E402
 from protocol import B_MIN                                       # noqa: E402
 
@@ -30,7 +31,7 @@ def main():
     then start the joiner (donor as its only peer + weak-subjectivity seed) and require BOTH that it
     reaches the donor's tip and that its log proves it took the snapshot path, not full replay.
     Exit 0 on pass, 2 on fail; child nodes are always torn down."""
-    work = tempfile.mkdtemp(prefix="nado_snapsync_")
+    work, rc = temp_dir("nado_snapsync_"), 2
     print(f"[snapsync] workdir {work}", flush=True)
     keys = [generate_keydict() for _ in range(2)]                # node0 donor, node1 joiner
     bonds = sorted(({"address": k["address"], "bonded": B_MIN} for k in keys),
@@ -107,14 +108,7 @@ def main():
         print(f"\n[snapsync] RESULT: {'PASS' if rc == 0 else 'FAIL'}", flush=True)
         return rc
     finally:
-        for p in procs.values():
-            try: p.terminate()
-            except Exception: pass
-        time.sleep(2)
-        for p in procs.values():
-            try: p.kill()
-            except Exception: pass
-        print(f"[snapsync] torn down. logs under {work}", flush=True)
+        teardown(list(procs.values()), work, rc == 0)
 
 
 if __name__ == "__main__":
