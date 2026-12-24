@@ -2951,7 +2951,7 @@ async function fetchWalletView(addr) {
  * reloads at the next idle moment: no modal open, no field focused, nothing in flight. The seen-set in
  * sessionStorage is what stops a reload loop if the served file ever lags the reported commit. */
 const BUILD_CHECK_MS = 60000;
-let _bootCommit = null, _reloadArmed = false;
+let _bootCommit = null, _reloadArmed = false, _pageAsked = false;
 function _seenBuilds() { try { return JSON.parse(sessionStorage.getItem("nado_builds_seen") || "[]"); } catch (e) { return []; } }
 function _rememberBuild(c) { try { const s = _seenBuilds(); if (!s.includes(c)) { s.push(c); sessionStorage.setItem("nado_builds_seen", JSON.stringify(s.slice(-8))); } } catch (e) {} }
 function noteBuild(commit) {
@@ -2959,6 +2959,20 @@ function noteBuild(commit) {
   if (_bootCommit === null) { _bootCommit = commit; _rememberBuild(commit); return false; }
   if (commit === _bootCommit || _reloadArmed || _seenBuilds().includes(commit)) return false;
   _rememberBuild(commit);
+  _reloadArmed = true;
+  log("info", i18("log.newBuild", "A new wallet build is live — this page will reload when idle."));
+  reloadWhenIdle();
+  return true;
+}
+/* A PAGE CAN BE OLD FROM ITS FIRST SECOND (sign-up report 2026-12-24: a phone still ran the wallet of 12-23 hours after
+ * the fix it needed was live). A browser that restores a closed tab takes the page from its own store without asking the
+ * server, so noteBuild's baseline is the NEW commit under OLD code, and no later answer looks new.
+ * INVARIANT: "is this page current" is asked of the page's own ?v= stamp against the one its origin serves now, once per
+ * load; the commit only says when something moved after that. The seen-set guards this reload against a loop too. */
+function noteServedPage(html) {
+  const m = /\/interface\.js\?v=([0-9a-f]+)/.exec(html || ""), own = walletBuild();
+  if (!m || !own || m[1] === own || _reloadArmed || _seenBuilds().includes("page:" + m[1])) return false;
+  _rememberBuild("page:" + m[1]);
   _reloadArmed = true;
   log("info", i18("log.newBuild", "A new wallet build is live — this page will reload when idle."));
   reloadWhenIdle();
@@ -2999,6 +3013,10 @@ async function checkBuild() {
   try {
     const st = await (await fetch(location.origin + "/status", { cache: "no-store" })).json();
     noteBuild(st && st.running_commit);
+    if (!_pageAsked) {   // once per load; a failed read asks again next minute
+      const page = await fetch(location.origin + location.pathname, { cache: "no-store" });
+      if (page.ok) { noteServedPage(await page.text()); _pageAsked = true; }
+    }
   } catch (e) { /* origin unreachable for a moment — next minute */ }
 }
 function viewFresh(addr) {

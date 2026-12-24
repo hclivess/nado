@@ -18,7 +18,7 @@ const check = (name, cond) => { console.log((cond ? 'PASS  ' : 'FAIL  ') + name)
 
 const js = readFileSync(join(ROOT, 'static', 'interface.js'), 'utf8');
 const lift = (name) => { const m = js.match(new RegExp(`\\nfunction ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n\\}`)); check(`${name} is defined`, !!m); return m ? m[0] : ''; };
-const src = ['_seenBuilds', '_rememberBuild', 'noteBuild', 'walletIdle', 'reloadWhenIdle'].map(lift).join('\n');
+const src = ['_seenBuilds', '_rememberBuild', 'noteBuild', 'noteServedPage', 'walletIdle', 'reloadWhenIdle'].map(lift).join('\n');
 
 function harness() {
   const store = new Map(); const logs = []; let reloads = 0;
@@ -32,7 +32,7 @@ function harness() {
   };
   // _modalEl and _randaoBusy are free identifiers inside the lifted code, so they live inside the
   // harness body with setters — a parameter would be copied at call time and later edits lost.
-  const fn = new Function(...Object.keys(env), `let _bootCommit = null, _reloadArmed = false, _modalEl = null, _randaoBusy = false;\n${src}\nreturn { noteBuild, walletIdle, get armed() { return _reloadArmed; }, set modal(v) { _modalEl = v; }, set randaoBusy(v) { _randaoBusy = v; } };`);
+  const fn = new Function(...Object.keys(env), `let _bootCommit = null, _reloadArmed = false, _modalEl = null, _randaoBusy = false;\nconst walletBuild = () => 'aa11';\n${src}\nreturn { noteBuild, noteServedPage, walletIdle, get armed() { return _reloadArmed; }, set modal(v) { _modalEl = v; }, set randaoBusy(v) { _randaoBusy = v; } };`);
   const api = fn(...Object.values(env));
   return { api, env, logs, reloads: () => reloads, store };
 }
@@ -49,6 +49,16 @@ const store = h.store; h = harness(); h.store.clear(); for (const [k, v] of stor
 check('after reloading onto the new build, seeing it is the baseline again', h.api.noteBuild('bbbb2222') === false && h.reloads() === 0);
 check('seeing the OLD commit again (a lagging served file) never re-arms — no reload loop', h.api.noteBuild('aaaa1111') === false && h.reloads() === 0);
 check('but a genuinely newer build still does', h.api.noteBuild('dddd4444') === true && h.reloads() === 1);
+
+// a browser that restores a closed tab runs the OLD page from its store and hears the NEW commit first (2026-12-24)
+const served = (v) => `<script src="/static/interface.js?v=${v}"></script>`;
+h = harness(); h.api.noteBuild('eeee5555');
+check('a page whose own stamp is the served one stays', h.api.noteServedPage(served('aa11')) === false && h.reloads() === 0);
+check('a page restored from the browser\'s store is seen as old at its first look, and reloads once', h.api.noteServedPage(served('bb22')) === true && h.reloads() === 1 && h.logs.length === 1);
+{ const s2 = h.store; h = harness(); for (const [k, v] of s2) h.store.set(k, v); }
+check('if the reload brought the old page back, it does not reload for that build again', h.api.noteServedPage(served('bb22')) === false && h.reloads() === 0);
+check('a page without a stamp (a file, another server) is left alone', h.api.noteServedPage('<html></html>') === false && h.reloads() === 0);
+check('the wallet asks once per load, past the browser\'s store', /fetch\(location\.origin \+ location\.pathname, \{ cache: "no-store" \}\)[\s\S]{0,120}_pageAsked = true/.test(js));
 
 // idle refuses while the user is mid-something
 h = harness();
