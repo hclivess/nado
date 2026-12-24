@@ -36,6 +36,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import json
 import shutil
 import subprocess
+import threading
+import time
 
 from tests._stwo_js_build import Env
 
@@ -76,13 +78,36 @@ os.environ["NADO_STWO_JS_LIB"] = so
 from execnode import stwo_js_native as SJ
 
 
+# THE HARNESS IS STUCK WHEN IT GOES QUIET, not when it is slow: "flip" proves one case per witness column, so its length
+# is a count times the machine's speed. A limit on the whole run cut an honest sweep off at 1800 s on a busy host
+# (2026-12-24) and said nothing about the verifier; every case prints its line at once, so silence is the measure.
+SILENT_S = 900
+
+
 def cases(cfg, *args):
-    p = subprocess.run([exe, *args], capture_output=True, text=True, timeout=1800,
-                       env=dict(os.environ, NADO_ATTACK_CFG=str(cfg)))
-    check(f"[cfg {cfg}] the harness ({args[0]}) runs to the end without an abort", p.returncode == 0,
-          (p.returncode, p.stderr[-1500:]))
+    with tempfile.TemporaryFile("w+", dir=_T) as err:
+        h = subprocess.Popen([exe, *args], stdout=subprocess.PIPE, stderr=err, text=True,
+                             env=dict(os.environ, NADO_ATTACK_CFG=str(cfg)))
+        lines, last, quiet = [], [time.monotonic()], []
+
+        def read():
+            for line in h.stdout:
+                lines.append(line.rstrip("\n"))
+                last[0] = time.monotonic()
+
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+        while h.poll() is None:
+            if time.monotonic() - last[0] > SILENT_S:
+                quiet.append(f"no case for {SILENT_S} s after {len(lines)} lines")
+                h.kill()
+            time.sleep(0.2)
+        reader.join()
+        err.seek(0)
+        check(f"[cfg {cfg}] the harness ({args[0]}) runs to the end without an abort", h.returncode == 0,
+              (h.returncode, quiet, err.read()[-1500:]))
     out = {}
-    for line in p.stdout.splitlines():
+    for line in lines:
         if line.startswith("CASE "):
             name, _, rest = line[5:].partition(" ")
             out[name] = rest
