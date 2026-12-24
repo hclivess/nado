@@ -540,11 +540,11 @@ header #hdrWallet.in .bal{display:none}
 #marketsCard .mtwrap{margin-top:0}
 #marketsCard .mt-table{min-width:880px;font-size:15px}
 #marketsCard .mt-table thead th{background:var(--elev);color:var(--dim);font:500 13px/1 var(--sans);text-transform:none;letter-spacing:0;padding:14px 12px;border:0}
-#marketsCard .mt-table thead th:first-child{border-radius:14px 0 0 14px}
-#marketsCard .mt-table thead th:last-child{border-radius:0 14px 14px 0}
+#marketsCard .mt-table thead th:first-child{border-radius:0;border-start-start-radius:14px;border-end-start-radius:14px}
+#marketsCard .mt-table thead th:last-child{border-radius:0;border-start-end-radius:14px;border-end-end-radius:14px}
 #marketsCard .mt-table thead th.ns{cursor:default}
 #marketsCard .mt-table td{font-size:15px;padding:14px 12px;border-bottom:0}
-#marketsCard .mt-table td.c-idx{position:static;background:none;color:var(--dim);text-align:center;width:40px}
+#marketsCard .mt-table td.c-idx{display:table-cell;position:static;background:none;color:var(--dim);text-align:center;width:40px}
 #marketsCard .mt-table td.c-name{text-align:start;font-weight:600;white-space:nowrap;position:sticky;left:0;background:var(--elev);z-index:1}
 #marketsCard .mt-table td.c-name>span:last-child{display:inline-block;vertical-align:middle}
 #marketsCard .mt-table th.c-name{text-align:start}
@@ -592,14 +592,16 @@ header #hdrWallet.in .bal{display:none}
     #marketsCard .mt-table{min-width:0!important}
     #marketsCard .mt-table :is(th,td):not(.c-name,.c-price,.c-h24){display:none}
     #marketsCard .mt-table{width:100%;table-layout:auto}
-    #marketsCard .mt-table td.c-name{position:static;background:none;white-space:normal;display:flex;align-items:center;gap:0;font-size:14.5px}
-    #marketsCard .mt-table td.c-name .tok{width:32px;height:32px}
+    #marketsCard .mt-table td.c-name{position:relative;background:none;white-space:normal;display:table-cell;padding-inline-start:50px;font-size:14.5px}
+    #marketsCard .mt-table td.c-name .tok{width:32px;height:32px;position:absolute;inset-inline-start:8px;top:50%;transform:translateY(-50%);margin:0}
     #marketsCard .mt-table :is(th,td).c-h24{width:64px;display:table-cell!important}   /* over the old board's nth-child(n+4) rule */
     #marketsCard .mt-table td.c-price .small{display:none}     /* the dollar price alone, as theirs: the NADO line pushed 1D off a 390-px screen */
     #marketsCard .mtwrap{overflow-x:visible;margin-inline:-6px;padding:0}
     #marketsCard .mt-table td.c-name .venue{display:none}
-    #marketsCard .mt-table thead th.c-name{border-radius:14px 0 0 14px}
-    #marketsCard .mt-table thead th.c-h24{border-radius:0 14px 14px 0}
+    #marketsCard .mt-table thead th.c-name{border-start-start-radius:14px;border-end-start-radius:14px}
+    #marketsCard .mt-table thead th.c-h24{border-start-end-radius:14px;border-end-end-radius:14px}
+    #marketsCard .mt-table tr.mrow td.c-name{border-start-start-radius:14px;border-end-start-radius:14px}
+    #marketsCard .mt-table tr.mrow td.c-h24{border-start-end-radius:14px;border-end-end-radius:14px}
     .ex-all{display:none}
     #marketsCard .mt-table td{padding:12px 8px}
     .trend{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px}
@@ -674,6 +676,13 @@ b,strong,th,.mname,.np-main{font-weight:600!important}
 #marketsCard .mt-table td{padding:10px 12px;font-size:14px}
 #marketsCard .mt-table td.c-name{font-weight:500}
 #marketsCard .mt-table .venue{font-size:10.5px;font-weight:500;padding:2px 7px;background:var(--elev2);border:0;color:var(--dim)}
+/* THE HIGHLIGHTED ROW IS ONE SHAPE, the header's shape: every cell fills the row's height, the two ends are rounded alike and
+   a hair of space keeps it off the header. INVARIANT: no cell of this table is a flex box — a flex td shrinks to its text,
+   and the row number stood in a small detached block with a gap beside it (operator 2026-12-24) */
+#marketsCard .mt-table{border-collapse:separate;border-spacing:0 3px}
+#marketsCard .mt-table tr.mrow td:first-child{border-start-start-radius:14px;border-end-start-radius:14px}
+#marketsCard .mt-table tr.mrow td:last-child{border-start-end-radius:14px;border-end-end-radius:14px}
+#marketsCard .mt-table tr.mrow:hover .venue{background:var(--bg)}
 #marketsCard .mt-table tr.mrow:hover td{background:var(--elev2)}
 /* Explore reads in a centred column, as theirs (~1080 px), not stretched across the window */
 #marketsCard{max-width:1080px;margin-inline:auto!important}
