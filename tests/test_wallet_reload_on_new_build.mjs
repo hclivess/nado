@@ -76,5 +76,8 @@ check('idle otherwise', h.api.walletIdle() === true);
 check('the check runs against the page\'s OWN origin, not whichever relay the wallet polls', /fetch\(location\.origin \+ "\/status"/.test(js));
 check('the check is armed once a minute alongside the pollers', /state\._buildTimer = setInterval\(/.test(js));
 
+check('...and the moment the page is looked at again (a phone freezes the timer in the background)',
+  /addEventListener\("visibilitychange", \(\) => \{ if \(!document\.hidden\) checkBuild\(\)/.test(js));
+
 console.log(fails ? `\nFAILED: ${fails}` : '\nall checks passed');
 process.exit(fails ? 1 : 0);

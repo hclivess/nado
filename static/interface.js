@@ -5708,7 +5708,13 @@ function startPollLoop() {
   stopPollLoop();
   const periodMs = Math.max(8000, Math.min(state.blockTime, 60) * 1000);
   state.pollTimer = setInterval(pollOnce, periodMs);
-  if (!state._buildTimer) { checkBuild().catch(() => {}); state._buildTimer = setInterval(() => { checkBuild().catch(() => {}); }, BUILD_CHECK_MS); }
+  if (!state._buildTimer) {
+    checkBuild().catch(() => {});
+    state._buildTimer = setInterval(() => { checkBuild().catch(() => {}); }, BUILD_CHECK_MS);
+    // ...and the moment the page is looked at again: a phone freezes the timer in the background, and one that came back
+    // after four hours was refused by a build long replaced and left again within the minute (2026-12-24)
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) checkBuild().catch(() => {}); });
+  }
   // seamless shielded withdrawals: quietly sweep any settled unshield into the balance in the background
   if (!state.claimTimer) state.claimTimer = setInterval(() => {
     if (state.wallet && !state.locked && loadNotes().length) claimUnshields(true).catch(() => {});
