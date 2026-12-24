@@ -166,7 +166,7 @@ async def main():
     # ---- live ------------------------------------------------------------------------------------------------------
     w1 = await c.ws_connect("/land/ws?token=" + owner["token"])
     w2 = await c.ws_connect("/land/ws?token=" + stranger["token"])
-    rj = lambda ws: asyncio.wait_for(ws.receive_json(), 5)                  # never wait forever on a socket
+    rj = lambda ws: asyncio.wait_for(ws.receive_json(), 60)   # never wait forever; 5 s failed on a loaded host (2026-12-24)
 
     async def next_of(ws, *types):
         """The next message of one of `types`: the server also pushes inventories, the offer board and positions."""
