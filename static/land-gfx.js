@@ -54,33 +54,47 @@ export function pickPreset(measured, target) {
 // A PRESET LEFT FOR BEING SLOW IS NOT CLIMBED BACK TO AT ONCE (2026-11-29, two real players' traces: High <-> Medium six times
 // in five minutes; Ultra again 12 fast seconds after it was left at 13-18 fps): leaving one blocks a step up to it for noUpS,
 // doubling each time it is left again (upBlock, upLeft; capped at 2^futileMax). The page keeps upLeft between visits.
+// THE WAIT RUNS ON THE CLOCK, NOT ON THE VISIT (2026-12-24, a real player's trace: a desktop lowered to Low on 12-02 was still on Low
+// on 12-24 at 118 fps and 60 % resolution, because every visit began the wait again and none was longer than it). What is kept
+// is WHEN a preset may be tried again; never restart that wait on arrival. futileMax reaches 17 h for the same reason: with
+// the clock running between visits, a device that fails a preset time after time must not meet it on every visit.
+// ONE STALL IS NOT THREE SECONDS OF SLOW FRAMES (same trace: the step down came on a single 3.3 s frame just after the
+// arrival). A frame counts toward the downS seconds with at most 1/slowN of them; a 1 fps device still gets there, in five frames.
 // STUTTER IS SLOW TOO: the most active player's Ultra held a 45 fps median with 79-213 frames a minute over 50 ms, which a
 // median alone calls fine. longN frames longer than longK budgets within longS seconds is slow whatever the median says, and
 // a page is only fast, or steady, with at most calmN of them.
 // THE WAY BACK UP ON A 60 Hz SCREEN: its frames never come faster than 16.7 ms, so "fast" (15.5) cannot happen there and a
 // page lowered once stayed low for good. On time for steadyS (five minutes: a try costs a rebuild), it steps back up — but only as far as `home`, the preset the
 // player or the benchmark chose; above that only a page with frames to spare is raised.
-export const GOV = { win: 30, slowK: 1.55, fastK: 0.93, onTimeK: 1.15, downS: 3, upS: 12, steadyS: 300, holdS: 10, noUpS: 120, futileMax: 4,
+export const GOV = { win: 30, slowK: 1.55, fastK: 0.93, onTimeK: 1.15, downS: 3, slowN: 5, upS: 12, steadyS: 300, holdS: 10, noUpS: 120, futileMax: 9,
   longK: 3, longN: 20, longS: 10, calmN: 5 };
 /** The ladder the governor walks, lightest first. */
 export const LADDER = BENCH_ORDER.slice().reverse();
 const median = (a) => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
-/** `kept` is what an earlier visit remembered (govKeep); `now` then starts the waits it was in the middle of again. */
-export function governor(target, kept = null, now = 0) {
-  const g = { budget: 1000 / target, ms: [], long: [], slowSince: null, fastSince: null, steadySince: null, holdUntil: 0, upBlock: {}, upLeft: {}, home: null, expect: null, rev: 0 };
+/** `kept` is what an earlier visit remembered (govKeep): its waits go on where the clock (`wall`, ms since 1970) has brought
+ *  them. A memory from before 2026-12-24 says no time: its wait starts now, once, and is kept with its time (rev). */
+export function governor(target, kept = null, now = 0, wall = Date.now()) {
+  const g = { budget: 1000 / target, ms: [], long: [], slowMs: null, fastSince: null, steadySince: null, holdUntil: 0, upBlock: {}, upLeft: {}, home: null, expect: null, rev: 0 };
   const idx = (x) => Number.isInteger(x) && x >= 0 && x < LADDER.length;
   if (kept && idx(kept.at) && idx(kept.home)) {
     g.expect = kept.at; g.home = kept.home;
-    for (const [p, k] of Object.entries(kept.upLeft || {})) if (idx(+p) && Number.isInteger(k) && k > 0) { g.upLeft[p] = k; g.upBlock[p] = now + upWait(k); }
+    for (const [p, k] of Object.entries(kept.upLeft || {})) if (idx(+p) && Number.isInteger(k) && k > 0) {
+      const until = kept.upAt && kept.upAt[p];
+      g.upLeft[p] = k;
+      // (never longer than the wait itself: a clock set back must not lock a preset away)
+      g.upBlock[p] = now + (Number.isFinite(until) ? Math.min(upWait(k), Math.max(0, until - wall)) : upWait(k));
+      if (!Number.isFinite(until)) g.rev++;
+    }
   }
   return g;
 }
 /** How long a preset left `k` times is not climbed back to (ms). */
 const upWait = (k) => GOV.noUpS * 1000 * 2 ** Math.min(GOV.futileMax, k - 1);
 /** What to remember between visits; it has changed when g.rev has. */
-export const govKeep = (g) => ({ at: g.expect, home: g.home, upLeft: g.upLeft });
+export const govKeep = (g, now = 0, wall = Date.now()) => ({ at: g.expect, home: g.home, upLeft: g.upLeft,
+  upAt: Object.fromEntries(Object.entries(g.upBlock).map(([p, t]) => [p, Math.round(wall + t - now)])) });
 /** Forget the frames in hand, not what was learned: a hidden tab, a benchmark, a preset just changed. */
-export function govRest(g) { g.ms = []; g.long = []; g.slowSince = g.fastSince = g.steadySince = null; }
+export function govRest(g) { g.ms = []; g.long = []; g.slowMs = g.fastSince = g.steadySince = null; }
 /** One frame: `dt` its interval (ms), `now` the time (ms), `at` the preset's index in LADDER. Returns the index to be at
  *  (the same one when nothing changes). */
 export function govStep(g, dt, now, at) {
@@ -103,11 +117,12 @@ export function govStep(g, dt, now, at) {
   };
   const med = median(g.ms), calm = g.long.length <= GOV.calmN;
   const since = (on, was) => (on ? was ?? now : null);
-  g.slowSince = since(med > g.budget * GOV.slowK || g.long.length >= GOV.longN, g.slowSince);
+  const slow = med > g.budget * GOV.slowK || g.long.length >= GOV.longN;
+  g.slowMs = !slow ? null : g.slowMs === null ? 0 : g.slowMs + Math.min(dt, GOV.downS * 1000 / GOV.slowN);   // (never dt alone: one stall is not three seconds)
   g.fastSince = since(calm && med < g.budget * GOV.fastK, g.fastSince);
   g.steadySince = since(calm && med <= g.budget * GOV.onTimeK, g.steadySince);
   const for_ = (t, s) => t !== null && now - t >= s * 1000;
-  if (at > 0 && for_(g.slowSince, GOV.downS)) return step(at - 1);
+  if (at > 0 && g.slowMs !== null && g.slowMs >= GOV.downS * 1000) return step(at - 1);
   if (at < LADDER.length - 1 && now >= (g.upBlock[at + 1] || 0)
       && (for_(g.fastSince, GOV.upS) || (at < g.home && for_(g.steadySince, GOV.steadyS)))) return step(at + 1);
   return at;

@@ -13,6 +13,8 @@
  *   8. a page that stutters is slow even when its median frame is not; on a 60 Hz screen, where no frame is ever "fast", a
  *      device left on time five minutes climbs back, to the preset its player chose and no further; a preset picked by hand
  *      is taken as the player's; and what was learned is kept for the next visit.
+ *  10. one stall is not three seconds of slow frames; and the wait before a preset is tried again runs on the clock between
+ *      visits, so short visits do not leave a fast device on Low for good.
  *
  * Run: node tests/test_the_graphics_governor_steps_down_when_slow_and_a_step_down_stands.mjs
  */
@@ -129,12 +131,32 @@ ok(G.govStep(g, 6000, 6000, 2) === 2 && g.ms.length === 0, "a 6 s gap (a pause, 
      `…each later return waits about twice as long (${ultraAgain.length} returns in 15 minutes, waits ${waits.map((w) => Math.round(w / 1000))} s)`);
 }
 
+// 10. ONE STALL, AND SHORT VISITS (2026-12-24, a real player's trace: one 3.3 s frame lowered a desktop to Low on 12-02; on
+// 12-24 it was still there at 118 fps, each visit about two minutes long and each beginning the two-minute wait again)
+{
+  let n = 0;
+  // 30 frames at 8 ms, 16 slow ones (the median turns), one of 3.3 s, then fast again
+  r = play("medium", () => (++n <= 30 ? 8 : n <= 46 ? 40 : n === 47 ? 3300 : 16), 20);
+  ok(r.changes.length === 0, "10. one 3.3 s stall among a few slow frames lowers nothing: " + JSON.stringify(r.changes));
+  const MIN = 60000, day0 = 1.7e12;
+  const kept = JSON.parse(JSON.stringify(G.govKeep({ expect: at("low"), home: at("medium"), upLeft: { [at("medium")]: 1 }, upBlock: { [at("medium")]: 120000 } }, 0, day0)));
+  r = play("low", () => 8.4, 60, 60, 0, G.governor(60, kept, 0, day0 + 30000));
+  ok(r.changes.length === 0, "…a visit half a minute later still waits");
+  r = play("low", () => 8.4, 60, 60, 0, G.governor(60, kept, 0, day0 + 60 * MIN));
+  ok(r.changes[0] && r.changes[0].to === "medium" && r.changes[0].t < 20000, "…a visit an hour later is raised within its first seconds of fast frames, however short the visits are");
+  const old = { at: at("low"), home: at("medium"), upLeft: { [at("medium")]: 1 } }, g1 = G.governor(60, old, 0, day0);
+  const again = G.governor(60, JSON.parse(JSON.stringify(G.govKeep(g1, 0, day0))), 0, day0 + 5 * MIN);
+  ok(g1.rev > 0 && g1.upBlock[at("medium")] === 120000 && again.upBlock[at("medium")] === 0, "…a memory from before this rule waits once more, and that wait is kept with its time");
+  const ahead = G.governor(60, { ...kept, upAt: { [at("medium")]: day0 + 1e10 } }, 0, day0);
+  ok(ahead.upBlock[at("medium")] === 120000, "…and a clock set back locks no preset away: never more than the wait itself");
+}
+
 // 7. the page
 const page = readFileSync(join(ROOT, "static", "land.js"), "utf8");
 ok(page.includes("const at = LADDER.indexOf(gfxPreset());\n  if (at < 0) { gov = null; return; }"), "the page governs only a preset (a player's Custom mix is left alone)");
 ok(/\bauto: 1[,} ]/.test(page.slice(page.indexOf("const SET_DEF ="), page.indexOf("const SET_DEF =") + 300)) && page.includes('sel("auto",'), "…on by default, with an opt-out in the panel");   // (SET_DEF gained keys after auto: the clouds, #183)
 ok(page.includes("!/HeadlessChrome/.test(navigator.userAgent) || new URLSearchParams(location.search).has(\"gov\")"), "…not in a headless browser unless asked (?gov)");
-ok(/governor\([^;]*localStorage\.getItem\(LS_GOV\)|LS_GOV/.test(page) && /localStorage\.setItem\(LS_GOV, JSON\.stringify\(govKeep\(gov\)\)\)/.test(page), "…keeps what it learned in this browser");
+ok(/governor\([^;]*localStorage\.getItem\(LS_GOV\)|LS_GOV/.test(page) && /localStorage\.setItem\(LS_GOV, JSON\.stringify\(govKeep\(gov, now\)\)\)/.test(page), "…keeps what it learned in this browser");
 ok(page.includes("govTick(now, gap);"), "…and decided in every frame, before it is drawn");
 
 console.log(fails ? `${fails} FAILED` : "ALL PASS");

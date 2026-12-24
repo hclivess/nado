@@ -4582,7 +4582,7 @@ function govTick(now, gap) {
     govRev = 0;
   }
   const to = govStep(gov, gap, now, at);
-  if (gov.rev !== govRev) { govRev = gov.rev; try { localStorage.setItem(LS_GOV, JSON.stringify(govKeep(gov))); } catch (e) {} }
+  if (gov.rev !== govRev) { govRev = gov.rev; try { localStorage.setItem(LS_GOV, JSON.stringify(govKeep(gov, now))); } catch (e) {} }
   if (to === at) return;
   trace("gov", { from: LADDER[at], to: LADDER[to], gap: Math.round(gap) });   // (each step, so a trace shows the governor's walk)
   applyPreset(LADDER[to]);
