@@ -38,6 +38,8 @@ public class LeaseTest {
         JSONObject ms = new JSONObject("{\"registered_present\":true,\"epoch\":400,\"block_time\":6}");
         ok(Lease.secondsLeft(new JSONObject("{\"reg_epoch\":100,\"devbind\":{\"lease_epochs\":360}}"), ms) == 21600,
            "time left is the wallet's: 60 epochs x 60 slots x 6 s");
+        ok(Lease.wholeSecs(new JSONObject("{\"devbind\":{\"lease_epochs\":100}}"), ms) == 36000 && Lease.wholeSecs(new JSONObject(), ms) == 129600
+           && Lease.wholeSecs(null, ms) == 0, "the ring is measured against the whole lease, and an unread account has none");
         ok(Lease.secondsLeft(new JSONObject("{\"reg_epoch\":400}"), ms) == 360L * 360, "no device class -> the 360-epoch default");
         ok(Lease.secondsLeft(new JSONObject("{\"reg_epoch\":10}"), new JSONObject("{\"registered_present\":false,\"epoch\":10}")) == Lease.PAUSED,
            "not present -> paused");

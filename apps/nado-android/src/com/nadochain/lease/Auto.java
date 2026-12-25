@@ -14,7 +14,7 @@ public final class Auto {
     static final int SENT = 1, ALREADY = 2, IN_FLIGHT = 3, FAILED = 4, NOT_ALLOWED = 5;
 
     public static final class View {
-        public long secs = Lease.UNKNOWN, eff, next = -1, earnsIn = 0, gapSecs = 0, retryAt = 0;
+        public long secs = Lease.UNKNOWN, eff, next = -1, earnsIn = 0, gapSecs = 0, retryAt = 0, full = 0;   // full: a whole lease in seconds (Gauge)
         long[] every = {-1, -1, -1};                       // seconds between renewals under each rhythm (Plan)
         public int kind, fails, manual;
         boolean renewed, inFlight;
@@ -104,6 +104,7 @@ public final class Auto {
         long tip = st.optLong("latest_block_height", -1);
         String cid = st.optString("chain_id", "");
         v.secs = Lease.secondsLeft(acc, ms);
+        v.full = Lease.wholeSecs(acc, ms);
         v.fresh = fresh(acc);
         Sig k = key(c);
         if (k == null) { if (force) v.manual = FAILED; return v; }   // the keystore is busy: the next look reads it

@@ -13,11 +13,15 @@ public final class Lease {
         if (acc == null || ms == null) return UNKNOWN;
         long reg = acc.optLong("reg_epoch", -1);
         if (!ms.optBoolean("registered_present", false) || reg < 0 || !ms.has("epoch")) return PAUSED;
-        JSONObject db = acc.optJSONObject("devbind");
-        long lease = db != null && db.optLong("lease_epochs", 0) > 0 ? db.optLong("lease_epochs") : 360;
-        long bt = ms.optLong("block_time", 0) > 0 ? ms.optLong("block_time") : 6;
-        return Math.max(0, (reg + lease - ms.optLong("epoch")) * 60 * bt);
+        return Math.max(0, (reg + epochs(acc) - ms.optLong("epoch")) * 60 * blockTime(ms));
     }
+    /** The whole lease in seconds, on the same clock as secondsLeft; 0 while the node has not answered. */
+    public static long wholeSecs(JSONObject acc, JSONObject ms) { return acc == null || ms == null ? 0 : epochs(acc) * 60 * blockTime(ms); }
+    private static long epochs(JSONObject acc) {
+        JSONObject db = acc.optJSONObject("devbind");
+        return db != null && db.optLong("lease_epochs", 0) > 0 ? db.optLong("lease_epochs") : 360;
+    }
+    private static long blockTime(JSONObject ms) { return ms.optLong("block_time", 0) > 0 ? ms.optLong("block_time") : 6; }
 
     /** An address is 50 hex characters (protocol.ADDRESS_LENGTH). ONLY THAT FORM (a tester, 2026-12-18): the "ndo" + 45
      *  form retired at alphanet-14 was still accepted, so one typed in was taken, never found, and waited on for ever.

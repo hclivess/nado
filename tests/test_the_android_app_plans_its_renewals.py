@@ -56,7 +56,7 @@ need = [OJ, BC, AJ, os.path.join(BT, "aapt2")]
 if shutil.which("javac") and all(map(os.path.exists, need)):
     W = os.environ["HOME"]
     run = lambda *a: subprocess.run(list(a), capture_output=True, text=True)
-    steps = [run(sys.executable, os.path.join(APP, "strings.py"), f"{W}/res")]
+    steps = [run(sys.executable, os.path.join(APP, "strings.py"), f"{W}/res"), run(sys.executable, os.path.join(APP, "icon.py"), f"{W}/res")]
     shutil.copytree(os.path.join(APP, "res"), f"{W}/res", dirs_exist_ok=True)
     steps.append(run(f"{BT}/aapt2", "compile", "--dir", f"{W}/res", "-o", f"{W}/res.zip"))
     os.makedirs(f"{W}/gen", exist_ok=True)

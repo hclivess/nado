@@ -3,7 +3,7 @@
      allows its own renew-only key (Auto.java); until then it reminds. It never holds, reads or asks for a WALLET key
      (CLAUDE.md rule 8). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.nadochain.lease"
-    android:versionCode="25" android:versionName="1.3.16">
+    android:versionCode="26" android:versionName="1.3.17">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <!-- REQUIRED by the hourly job's network constraint (LeaseJob.schedule): without it JobScheduler throws a
@@ -14,7 +14,7 @@
   <!-- the screen's "Allow background activity" (MainActivity.keepAlive): asks Android, once, to stop pausing the
        hourly renewal job; the owner answers in Android's own dialog -->
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-  <application android:label="NADO" android:icon="@drawable/ic_drop" android:theme="@style/Nado"
+  <application android:label="NADO" android:icon="@mipmap/ic_launcher" android:theme="@style/Nado"
       android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules"
       android:networkSecurityConfig="@xml/network_security_config">
     <activity android:name=".MainActivity" android:exported="true">

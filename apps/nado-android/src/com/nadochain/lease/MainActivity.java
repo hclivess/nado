@@ -160,7 +160,9 @@ public class MainActivity extends Activity {
         TextView st = findViewById(R.id.status), ad = findViewById(R.id.addr);
         String a = Chain.address(this);
         ad.setText(a == null ? "" : a);
+        ad.setVisibility(a == null ? View.GONE : View.VISIBLE);
         st.setText(R.string.loading);
+        findViewById(R.id.sub).setVisibility(View.GONE);
         keepAlive();
         new Thread(() -> {
             Auto.View v = LeaseJob.check(this);
@@ -188,6 +190,19 @@ public class MainActivity extends Activity {
             });
             Report.flush(this);
         }).start();
+    }
+
+    /** One idea in the big type: "Collecting · 1d 4h left · renews by itself" shows its first part large and the rest under
+     *  it. Every language writes these lines with the same marks (tests/test_the_phone_app_wears_the_shared_look.py). */
+    void headline(TextView st) {
+        String s = st.getText().toString();
+        int dot = s.indexOf(" \u00b7 "), dash = s.indexOf(" \u2014 "), at = dot >= 0 ? dot : dash;
+        TextView sub = findViewById(R.id.sub);
+        sub.setVisibility(at > 0 ? View.VISIBLE : View.GONE);
+        if (at > 0 && at + 3 < s.length()) { String r = s.substring(at + 3);   // cut from mid-sentence, so it gets its capital back
+            sub.setText(r.substring(0, 1).toUpperCase(getResources().getConfiguration().getLocales().get(0)) + r.substring(1)); st.setText(s.substring(0, at)); }
+        // a state is a word or two; an instruction is a sentence, and at 25 sp a French one filled four lines
+        st.setTextSize(st.length() > 24 ? 19 : 25);
     }
 
     void show(Auto.View v) {
@@ -223,6 +238,8 @@ public class MainActivity extends Activity {
             RadioGroup g = findViewById(R.id.freq);
             if (g.getCheckedRadioButtonId() != FREQ[Auto.freq(this)]) g.check(FREQ[Auto.freq(this)]);
         }
+        headline(st);
+        ((Gauge) findViewById(R.id.gauge)).level(v.full > 0 && v.secs > 0 ? (float) v.secs / v.full : 0f);
         dt.setText(d == null ? "" : d);
         dt.setVisibility(d == null ? View.GONE : View.VISIBLE);
     }

@@ -2,6 +2,9 @@
 <resources>
   <style name="Nado" parent="@android:style/Theme.DeviceDefault">
     <item name="android:fontFamily">@font/commissioner</item>
+    <!-- the screen carries its own heading (main.xml), so the phone's title bar would say NADO twice -->
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowActionBar">false</item>
     <item name="android:windowBackground">@color/bg</item>
     <item name="android:statusBarColor">@color/bg</item>
     <item name="android:navigationBarColor">@color/bg</item>
@@ -33,4 +36,27 @@
   </style>
   <style name="Nado.Button.Main"><item name="android:background">@drawable/btn_main</item><item name="android:textColor">@color/bg</item></style>
   <style name="Nado.Button.Quiet"><item name="android:background">@drawable/btn_quiet</item><item name="android:textColor">@color/txt</item></style>
+  <!-- a line in a list: icon, words, arrow — for what is there when wanted, beside the one thing the screen asks for -->
+  <style name="Nado.Button.Row">
+    <item name="android:background">@drawable/row</item>
+    <item name="android:textColor">@color/txt</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:fontFamily">@font/commissioner</item>
+    <item name="android:gravity">start|center_vertical</item>
+    <item name="android:textAlignment">viewStart</item>
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:minHeight">54dp</item>
+    <item name="android:paddingStart">14dp</item>
+    <item name="android:paddingEnd">12dp</item>
+    <item name="android:drawablePadding">14dp</item>
+    <item name="android:drawableEnd">@drawable/ic_next</item>
+  </style>
+  <style name="Nado.Rule">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">1dp</item>
+    <item name="android:layout_marginStart">50dp</item>
+    <item name="android:layout_marginEnd">14dp</item>
+    <item name="android:background">@color/line</item>
+  </style>
 </resources>

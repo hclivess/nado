@@ -40,8 +40,8 @@ final class Chain {
     }
     static String human(Context c, long s) {
         long d = s / 86400, h = (s % 86400) / 3600, m = (s % 3600) / 60;
-        if (d > 0) return c.getString(R.string.dh, d, h);
-        if (h > 0) return c.getString(R.string.hm, h, m);
+        if (d > 0) return h > 0 ? c.getString(R.string.dh, d, h) : c.getString(R.string.dOnly, d);
+        if (h > 0) return m > 0 ? c.getString(R.string.hm, h, m) : c.getString(R.string.hOnly, h);
         return c.getString(R.string.m, Math.max(1, m));
     }
     static String line(Context c, long s) {

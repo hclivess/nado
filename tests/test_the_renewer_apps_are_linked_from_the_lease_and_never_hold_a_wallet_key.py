@@ -169,7 +169,7 @@ check(st.index("renderRenewOffer();") > st.index('el.classList.toggle("hidden", 
       "switching tabs re-applies the offer card's own rule (the tab toggle un-hid it for everyone)")
 
 jv = srcs["apps/nado-android/src/com/nadochain/lease/Lease.java"]
-check("(reg + lease - epoch) * 60 * bt" in lib and "(reg + lease - ms.optLong(\"epoch\")) * 60 * bt" in jv
+check("(reg + lease - epoch) * 60 * bt" in lib and "(reg + epochs(acc) - ms.optLong(\"epoch\")) * 60 * blockTime(ms)" in jv
       and "(regEpoch + leaseEpochsOf(acc) - ms.epoch) * epochSecs" in js, "time left is the wallet's formula, in every app")
 # the 80 % trigger is the renewer's STANDARD rhythm since the rhythms came in (2eb2a0f7) — "like the wallet", as its label says
 check("STANDARD => lease * 8 / 10" in lib and "Math.floor(leaseEpochsOf(acc) * 0.8)" in js, "...and so is the 80 % trigger (the Standard rhythm)")
@@ -184,6 +184,7 @@ bad = [(l, k) for l in LANGS for k, v in T["en"].items() if not T.get(l, {}).get
 check(not bad, "every word in every language, placeholders intact " + repr(bad[:5]))
 used = set(re.findall(r'w\.t\("(\w+)"', srcs["apps/nado-tray/src/main.rs"])) | set(re.findall(r"R\.string\.(\w+)", "".join(srcs[f] for f in srcs if f.endswith(".java"))))
 used |= set(re.findall(r"@string/(\w+)", srcs["apps/nado-android/res/layout/main.xml"]))
+used -= {"hOnly", "dOnly"} if '"hOnly": words["hm"]' in srcs["apps/nado-android/strings.py"] else set()   # cut from hm and dh there
 check(used <= set(T["en"]), "every word the apps use is in the table " + repr(sorted(used - set(T["en"]))))
 check("nado-tray\", \"i18n.json\"" in srcs["apps/nado-android/strings.py"], "Android's strings are generated from the same table")
 W = json.loads(read("static", "i18n", "tray.json"))

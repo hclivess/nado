@@ -11,7 +11,7 @@ SDK=${ANDROID_HOME:-/opt/android-sdk}; BT=$SDK/build-tools/34.0.0; JAR=$SDK/plat
 OUT=${1:-$here/build/nado-lease.apk}
 KS=${NADO_APK_KEYSTORE:-$HOME/.nado-android/release.jks}
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-python3 "$here/strings.py" "$W/res"; cp -r "$here/res/." "$W/res/"
+python3 "$here/strings.py" "$W/res"; python3 "$here/icon.py" "$W/res"; cp -r "$here/res/." "$W/res/"
 "$BT/aapt2" compile --dir "$W/res" -o "$W/res.zip"
 mkdir -p "$W/gen" "$W/cls"
 "$BT/aapt2" link -I "$JAR" --manifest "$here/AndroidManifest.xml" -o "$W/base.apk" --java "$W/gen" "$W/res.zip" --min-sdk-version 26 --target-sdk-version 34 \

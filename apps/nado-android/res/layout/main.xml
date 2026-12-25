@@ -1,65 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Read from the top: who (the heading), how it stands (the gauge, one word, the time left), the ONE thing to press, and
+     then the rest as quiet lines. Until 1.3.16 five equal plates stood in one column and none of them was the answer. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent"
-    android:layout_height="match_parent" android:background="@color/bg">
+    android:layout_height="match_parent" android:background="@color/bg" android:fillViewport="true" android:scrollbars="none">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
-    android:padding="24dp" android:gravity="center_horizontal">
-  <ImageView android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_drop"
-      android:layout_marginTop="24dp" android:contentDescription="@null"/>
-  <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="20dp" android:gravity="center" android:textSize="20sp" android:fontFamily="@font/commissioner_bold"
-      android:textColor="@color/txt" android:text="@string/loading"/>
-  <TextView android:id="@+id/addr" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="8dp" android:gravity="center" android:textSize="12sp" android:textColor="@color/dim"
-      android:fontFamily="monospace"/>
-  <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="10dp" android:gravity="center" android:textSize="14sp" android:textColor="@color/txt"
-      android:visibility="gone"/>
+    android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="14dp" android:paddingBottom="24dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_drop" android:contentDescription="@null"/>
+    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp"
+        android:textSize="18sp" android:fontFamily="@font/commissioner_bold" android:letterSpacing="0.06" android:textColor="@color/txt"
+        android:text="NADO" android:textAlignment="viewStart"/>
+    <TextView android:id="@+id/ver" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textSize="12sp" android:textColor="@color/dim"/>
+  </LinearLayout>
+
+  <com.nadochain.lease.Gauge android:id="@+id/gauge" android:layout_width="248dp" android:layout_height="248dp"
+      android:layout_gravity="center_horizontal" android:layout_marginTop="16dp" android:importantForAccessibility="no"/>
+  <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center"
+      android:textSize="25sp" android:fontFamily="@font/commissioner_bold" android:textColor="@color/txt" android:text="@string/loading"/>
+  <TextView android:id="@+id/sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center"
+      android:textSize="16sp" android:textColor="@color/txt" android:visibility="gone"/>
+  <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center"
+      android:textSize="14sp" android:textColor="@color/dim" android:visibility="gone"/>
+  <TextView android:id="@+id/addr" android:layout_width="wrap_content" android:layout_height="28dp" android:layout_gravity="center_horizontal"
+      android:layout_marginTop="14dp" android:paddingStart="12dp" android:paddingEnd="12dp" android:gravity="center" android:maxWidth="230dp"
+      android:singleLine="true" android:ellipsize="middle" android:textDirection="ltr" android:background="@drawable/chip"
+      android:textSize="12sp" android:textColor="@color/dim" android:fontFamily="monospace" android:visibility="gone"/>
+
   <Button style="@style/Nado.Button.Main" android:id="@+id/renew" android:layout_width="match_parent" android:layout_height="56dp"
-      android:layout_marginTop="28dp" android:text="@string/renewNow" android:visibility="gone"/>
-  <Button style="@style/Nado.Button.Main" android:id="@+id/allow" android:layout_width="match_parent" android:layout_height="56dp"
-      android:layout_marginTop="28dp" android:text="@string/allowPhone" android:visibility="gone"/>
-  <TextView android:id="@+id/pair" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="8dp" android:gravity="center" android:textColor="@color/dim" android:textSize="15sp"
-      android:visibility="gone"/>
-  <Button style="@style/Nado.Button.Quiet" android:id="@+id/open" android:layout_width="match_parent" android:layout_height="52dp"
-      android:layout_marginTop="10dp" android:text="@string/openWallet"/>
-  <Button style="@style/Nado.Button.Quiet" android:id="@+id/paste" android:layout_width="match_parent" android:layout_height="52dp"
-      android:layout_marginTop="10dp" android:text="@string/paste"/>
-  <Button style="@style/Nado.Button.Quiet" android:id="@+id/history" android:layout_width="match_parent" android:layout_height="52dp"
-      android:layout_marginTop="10dp" android:text="@string/histBtn"/>
-  <LinearLayout android:id="@+id/bgBox" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:orientation="vertical" android:layout_marginTop="24dp" android:padding="18dp" android:background="@drawable/panel"
-      android:visibility="gone">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15sp"
-        android:fontFamily="@font/commissioner_bold" android:textColor="@color/txt" android:text="@string/bgT"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
-        android:textSize="14sp" android:textColor="@color/txt" android:text="@string/bgB"/>
-    <Button style="@style/Nado.Button.Main" android:id="@+id/bgBattery" android:layout_width="match_parent" android:layout_height="52dp"
-        android:layout_marginTop="10dp" android:text="@string/bgBattery" android:visibility="gone"/>
-    <Button style="@style/Nado.Button.Quiet" android:id="@+id/bgMi" android:layout_width="match_parent" android:layout_height="52dp"
+      android:layout_marginTop="22dp" android:text="@string/renewNow" android:visibility="gone"/>
+  <Button style="@style/Nado.Button.Main" android:id="@+id/allow" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+      android:layout_marginTop="22dp" android:text="@string/allowPhone" android:visibility="gone"/>
+  <TextView android:id="@+id/pair" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center"
+      android:textColor="@color/dim" android:textSize="14sp" android:visibility="gone"/>
+
+  <LinearLayout android:id="@+id/bgBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="22dp"
+      android:padding="18dp" android:background="@drawable/panel" android:visibility="gone">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:fontFamily="@font/commissioner_bold" android:textColor="@color/txt" android:text="@string/bgT"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="14sp" android:lineSpacingMultiplier="1.1"
+        android:textColor="@color/dim" android:text="@string/bgB"/>
+    <Button style="@style/Nado.Button.Quiet" android:id="@+id/bgBattery" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+        android:layout_marginTop="14dp" android:text="@string/bgBattery" android:visibility="gone"/>
+    <Button style="@style/Nado.Button.Quiet" android:id="@+id/bgMi" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
         android:layout_marginTop="10dp" android:text="@string/bgMi" android:visibility="gone"/>
   </LinearLayout>
-  <LinearLayout android:id="@+id/freqBox" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:orientation="vertical" android:layout_marginTop="24dp" android:padding="18dp" android:background="@drawable/panel"
-      android:visibility="gone">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15sp"
-        android:fontFamily="@font/commissioner_bold" android:textColor="@color/txt" android:text="@string/freqT"/>
-    <RadioGroup android:id="@+id/freq" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp">
-      <RadioButton android:id="@+id/f0" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:minHeight="48dp" android:textColor="@color/txt" android:buttonTint="@color/accent"/>
-      <RadioButton android:id="@+id/f1" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:minHeight="48dp" android:textColor="@color/txt" android:buttonTint="@color/accent"/>
-      <RadioButton android:id="@+id/f2" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:minHeight="48dp" android:textColor="@color/txt" android:buttonTint="@color/accent"/>
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="22dp" android:padding="6dp" android:background="@drawable/panel">
+    <Button style="@style/Nado.Button.Row" android:id="@+id/open" android:drawableStart="@drawable/ic_wallet" android:text="@string/openWallet"/>
+    <View style="@style/Nado.Rule"/>
+    <Button style="@style/Nado.Button.Row" android:id="@+id/history" android:drawableStart="@drawable/ic_history" android:text="@string/histBtn"/>
+    <View style="@style/Nado.Rule"/>
+    <Button style="@style/Nado.Button.Row" android:id="@+id/paste" android:drawableStart="@drawable/ic_paste" android:text="@string/paste"/>
+  </LinearLayout>
+
+  <LinearLayout android:id="@+id/freqBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp"
+      android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="16dp" android:paddingBottom="10dp"
+      android:background="@drawable/panel" android:visibility="gone">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:fontFamily="@font/commissioner_bold" android:textColor="@color/txt" android:text="@string/freqT"/>
+    <RadioGroup android:id="@+id/freq" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:layout_marginStart="-6dp">
+      <RadioButton android:id="@+id/f0" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingStart="8dp"
+          android:textSize="15sp" android:textColor="@color/txt" android:buttonTint="@color/accent"/>
+      <RadioButton android:id="@+id/f1" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingStart="8dp"
+          android:textSize="15sp" android:textColor="@color/txt" android:buttonTint="@color/accent"/>
+      <RadioButton android:id="@+id/f2" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingStart="8dp"
+          android:textSize="15sp" android:textColor="@color/txt" android:buttonTint="@color/accent"/>
     </RadioGroup>
   </LinearLayout>
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
-      android:gravity="center" android:textSize="13sp" android:textColor="@color/dim" android:text="@string/aboutAuto"/>
-  <Switch android:id="@+id/reports" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
-      android:minHeight="48dp" android:textSize="13sp" android:textColor="@color/dim" android:thumbTint="@color/accent"
-      android:text="@string/reports"/>
-  <TextView android:id="@+id/ver" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
-      android:gravity="center" android:textSize="12sp" android:textColor="@color/faint"/>
+
+  <Switch android:id="@+id/reports" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:paddingStart="18dp" android:paddingEnd="14dp"
+      android:minHeight="56dp" android:background="@drawable/panel" android:textSize="14sp" android:textColor="@color/txt"
+      android:thumbTint="@color/accent" android:text="@string/reports"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="center" android:textSize="13sp"
+      android:lineSpacingMultiplier="1.1" android:textColor="@color/dim" android:text="@string/aboutAuto"/>
 </LinearLayout>
 </ScrollView>
