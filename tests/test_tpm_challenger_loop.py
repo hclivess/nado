@@ -84,7 +84,7 @@ def main():
     me = kd["address"]
     mem = FakeMem(kd, tip)
     core = types.SimpleNamespace(memserver=mem, logger=logger)
-    for m in ("maybe_tpm_challenge", "maybe_tpm_prune_secrets", "_tpm_tx_pending",
+    for m in ("maybe_tpm_challenge", "_tpm_answer", "_tpm_duty_failed", "maybe_tpm_prune_secrets", "_tpm_tx_pending",
               "_tpm_secrets_path", "_tpm_secrets_load", "_tpm_secrets_save"):
         setattr(core, m, getattr(Core, m).__get__(core))
 
@@ -158,7 +158,7 @@ def main():
     # process with an empty memory still reveals correctly.
     mem2 = FakeMem(kd, tip)
     core2 = types.SimpleNamespace(memserver=mem2, logger=logger)
-    for m in ("maybe_tpm_challenge", "maybe_tpm_prune_secrets", "_tpm_tx_pending",
+    for m in ("maybe_tpm_challenge", "_tpm_answer", "_tpm_duty_failed", "maybe_tpm_prune_secrets", "_tpm_tx_pending",
               "_tpm_secrets_path", "_tpm_secrets_load", "_tpm_secrets_save"):
         setattr(core2, m, getattr(Core, m).__get__(core2))
     core2.maybe_tpm_challenge()
@@ -169,7 +169,7 @@ def main():
     kd2 = generate_keys()
     mem3 = FakeMem(kd2, tip)
     core3 = types.SimpleNamespace(memserver=mem3, logger=logger)
-    for m in ("maybe_tpm_challenge", "maybe_tpm_prune_secrets", "_tpm_tx_pending",
+    for m in ("maybe_tpm_challenge", "_tpm_answer", "_tpm_duty_failed", "maybe_tpm_prune_secrets", "_tpm_tx_pending",
               "_tpm_secrets_path", "_tpm_secrets_load", "_tpm_secrets_save"):
         setattr(core3, m, getattr(Core, m).__get__(core3))
     core3.maybe_tpm_challenge()

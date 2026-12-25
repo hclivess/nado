@@ -45,8 +45,10 @@ class TpmDuties:
         try:
             with open(self._tpm_secrets_path()) as f:
                 return json.load(f)
-        except Exception:
-            return {}
+        except (FileNotFoundError, ValueError):
+            return {}                    # none stored yet, or not JSON: nothing in it could ever be revealed
+        # INVARIANT: any other read error (no free descriptor, an I/O fault) RAISES. Read as "no secrets", the next
+        # save would overwrite every secret this node still owes a reveal for; raising costs one pass.
 
     def _tpm_secrets_save(self, store):
         """Atomic replace. THE WRITE HAPPENS BEFORE THE CHALLENGE IS BROADCAST, never after: a challenger
@@ -61,6 +63,9 @@ class TpmDuties:
     # would spend more wall clock inside the chip than the node spends producing. Both primaries are
     # DERIVED from fixed templates, so the values never change for a given machine and a restart simply
     # pays for one recomputation.
+    # INVARIANT: False ("this machine cannot enrol") is cached only for an ANSWER: no TPM, no certificate, no pinned
+    # root. An error (the chip busy with another program, a kernel library mid-rebuild) is not one: cached as False it
+    # kept the node from ever using its chip until a restart. It is retried, spaced, because each try can take seconds.
     _tpm_identity_cache = None
 
     def _tpm_open(self):
@@ -85,6 +90,8 @@ class TpmDuties:
         """
         if self._tpm_identity_cache is not None:
             return self._tpm_identity_cache or None
+        if time.monotonic() < getattr(self, "_tpm_identity_retry_at", 0):
+            return None
         from ops.tpm_linux import ek_template, aik_template, RH_ENDORSEMENT
         from ops import attest_native
         tpm = handles = None
@@ -133,7 +140,8 @@ class TpmDuties:
             return self._tpm_identity_cache
         except Exception as e:
             self.logger.warning(f"could not read this machine's TPM identity: {e}")
-            self._tpm_identity_cache = False
+            wait = self._tpm_identity_wait = min(2 * getattr(self, "_tpm_identity_wait", 300), 6 * 3600)   # 10 min to 6 h
+            self._tpm_identity_retry_at = time.monotonic() + wait
             return None
         finally:
             if tpm is not None:
@@ -333,7 +341,9 @@ class TpmDuties:
                 return
             if tip - getattr(self, "_tpm_ready_at", -10 ** 9) < DEVICE_ATTEST_EK_READY_EVERY:
                 return
-            if self._tpm_tx_pending("tpm_ready", ""):
+            # no enrol id: an announcement carries none (its data is ""), and asked for one this never matched, so every
+            # restart sent a second announcement while the first still waited in the pool
+            if self._tpm_tx_pending("tpm_ready"):
                 return
             # A VOLUNTEER HAS STAKE (protocol.py "NO FREE REPEATABLE TRANSACTIONS"): only a bonded account may announce,
             # so an unbonded node stays quiet instead of logging a refusal every interval. It rejoins by bonding B_MIN.
@@ -412,15 +422,13 @@ class TpmDuties:
                 # finished or expired. This is the only moment that fact is knowable for free.
                 self.maybe_tpm_prune_secrets(tip)
                 return
-            from ops.tpm_aik import make_credential
-            from ops.transaction_ops import construct_tpm_tx
             store = self._tpm_secrets_load()
             # THE SET A RECORD NAMES MAY NOT BE WRITTEN YET. An enrolment is stored
             # with no challengers and its set is drawn from its draw epoch on — by the very challenge we are about to
             # send. So membership is asked of the draw (tpm_drawn_challengers: the stored set, or the pure draw once
             # the epoch has come), never of the stored field alone, or nobody would ever answer a delayed enrolment.
             # INVARIANT: ask at the TIP, the height the mempool admits at; the challenge then lands after draw_opens.
-            from ops.transaction_ops import tpm_drawn_challengers, tpm_duty_bounds
+            from ops.transaction_ops import tpm_drawn_challengers
 
             def _drawn(r):
                 try:
@@ -433,73 +441,86 @@ class TpmDuties:
             for eid, rec in live:
                 if me not in drawn_of[eid]:
                     continue
-                # THE DEADLINE IS THE ENROLMENT'S, THE WINDOW IS THE MEMPOOL'S, AND max_block MUST RESPECT
-                # BOTH. Setting it to the enrolment's expiry alone put it up to 719 blocks ahead of the
-                # tip, and the mempool refuses anything beyond tip + TX_LANDING_WINDOW — so every drawn
-                # challenger's answer was rejected with "Target block too high" and the enrolment sat at
-                # 0/3 looking exactly like nobody had been drawn. Clamp to the window, keeping a margin
-                # so the tx does not expire while it waits for inclusion.
-                # ONE DEFINITION (transaction_ops.tpm_duty_bounds): /tpm_duty tells a wallet challenger the same
-                # window. INVARIANT: never re-inline this arithmetic here — two copies drift.
-                min_block, max_block = tpm_duty_bounds(rec, tip)
-                if min_block > max_block:
-                    continue                # this enrolment expires before anything we send could land
-                mine = store.get(eid)
-                if rec["state"] == "open":
-                    if any(b[0] == me for b in (rec.get("blobs") or [])):
-                        continue            # our challenge is already on chain
-                    if self._tpm_tx_pending("tpm_challenge", eid):
-                        continue
-                    if mine is None:
-                        secret, seed = _secrets.token_bytes(32), _secrets.token_bytes(32)
-                        store[eid] = mine = {"secret": secret.hex(), "seed": seed.hex()}
-                        self._tpm_secrets_save(store)      # BEFORE the broadcast, see _tpm_secrets_save
-                    blob, enc = make_credential(bytes.fromhex(rec["ekpub"]),
-                                                bytes.fromhex(rec["name"]),
-                                                bytes.fromhex(mine["secret"]),
-                                                seed=bytes.fromhex(mine["seed"]))
-                    data = {"id": eid, "blob": blob.hex(), "enc": enc.hex()}
-                    tx = construct_tpm_tx(self.memserver.keydict, "tpm_challenge", data,
-                                          max_block, min_block=min_block)
-                elif rec["state"] == "commit":
-                    if any(r[0] == me for r in (rec.get("reveals") or [])):
-                        continue            # already revealed
-                    if mine is None:
-                        continue            # we never challenged this one, or lost the secret
-                    if self._tpm_tx_pending("tpm_reveal", eid):
-                        continue
-                    data = {"id": eid, "secret": mine["secret"], "seed": mine["seed"]}
-                    tx = construct_tpm_tx(self.memserver.keydict, "tpm_reveal", data,
-                                          max_block, min_block=min_block)
-                else:
-                    continue
-                result = self.memserver.merge_transaction(tx, user_origin=True)
-                ok = bool(result and result.get("result"))
-                self.memserver.tpm_duty = (f"sent {tx['recipient']} for {eid[:8]}" if ok
-                                           else f"REFUSED {tx['recipient']}: "
-                                                f"{(result or {}).get('message')}")
-                if ok:
-                    self.logger.info(f"TPM enrolment {eid[:12]}…: sent {tx['recipient']}")
-                else:
-                    self.logger.warning(f"TPM enrolment {eid[:12]}…: {tx['recipient']} refused: "
-                                        f"{(result or {}).get('message')}")
-                # ONE MESSAGE PER ENROLMENT PER PASS — not one message per pass in total. This was a bare
-                # `return`, which meant a node drawn for two live enrolments advanced only the FIRST one
-                # each block and starved the other: measured on the live chain, two challengers answered
-                # at +9 blocks while the third took +91, because that node was busy walking the other
-                # enrolment. The record then ran out of window with its last reveal still in flight, at
-                # +164 of 180, after the chip had already opened all three credentials.
-                #
-                # Continuing is safe because the pacing that matters is PER RECORD: consensus refuses any
-                # message that does not land strictly after the one it answers, so a record still advances
-                # at most one step per block. Two different records share no ordering constraint, and
-                # sending both in one pass costs one transaction each.
-                continue                    # one step for THIS enrolment; the next one gets its step too
+                # INVARIANT: one record's failure is that record's own. With a single handler around the whole loop, one
+                # record that raised here kept every later one unanswered, on every pass, until it expired.
+                try:
+                    self._tpm_answer(eid, rec, tip, store)
+                except Exception as e:
+                    self._tpm_duty_failed(e, eid)
         except Exception as e:
-            import traceback
-            self.memserver.tpm_duty = f"FAILED {type(e).__name__}: {str(e)[:120]}"
-            self.logger.error(f"TPM challenge duty failed: {type(e).__name__}: {e}\n"
-                              + traceback.format_exc())
+            self._tpm_duty_failed(e)
+
+    def _tpm_duty_failed(self, e, eid=""):
+        import traceback
+        self.memserver.tpm_duty = f"FAILED {eid[:8]} {type(e).__name__}: {str(e)[:120]}"
+        self.logger.error(f"TPM challenge duty failed {eid[:12]}: {type(e).__name__}: {e}\n" + traceback.format_exc())
+
+    def _tpm_answer(self, eid, rec, tip, store):
+        """Send the one message this node owes enrolment `eid` now, if any. The caller has checked that it was drawn."""
+        from ops.tpm_aik import make_credential
+        from ops.transaction_ops import construct_tpm_tx, tpm_duty_bounds
+        me = self.memserver.address
+        # THE DEADLINE IS THE ENROLMENT'S, THE WINDOW IS THE MEMPOOL'S, AND max_block MUST RESPECT
+        # BOTH. Setting it to the enrolment's expiry alone put it up to 719 blocks ahead of the
+        # tip, and the mempool refuses anything beyond tip + TX_LANDING_WINDOW — so every drawn
+        # challenger's answer was rejected with "Target block too high" and the enrolment sat at
+        # 0/3 looking exactly like nobody had been drawn. Clamp to the window, keeping a margin
+        # so the tx does not expire while it waits for inclusion.
+        # ONE DEFINITION (transaction_ops.tpm_duty_bounds): /tpm_duty tells a wallet challenger the same
+        # window. INVARIANT: never re-inline this arithmetic here — two copies drift.
+        min_block, max_block = tpm_duty_bounds(rec, tip)
+        if min_block > max_block:
+            return                # this enrolment expires before anything we send could land
+        mine = store.get(eid)
+        if rec["state"] == "open":
+            if any(b[0] == me for b in (rec.get("blobs") or [])):
+                return            # our challenge is already on chain
+            if self._tpm_tx_pending("tpm_challenge", eid):
+                return
+            if mine is None:
+                secret, seed = _secrets.token_bytes(32), _secrets.token_bytes(32)
+                store[eid] = mine = {"secret": secret.hex(), "seed": seed.hex()}
+                self._tpm_secrets_save(store)      # BEFORE the broadcast, see _tpm_secrets_save
+            blob, enc = make_credential(bytes.fromhex(rec["ekpub"]),
+                                        bytes.fromhex(rec["name"]),
+                                        bytes.fromhex(mine["secret"]),
+                                        seed=bytes.fromhex(mine["seed"]))
+            data = {"id": eid, "blob": blob.hex(), "enc": enc.hex()}
+            tx = construct_tpm_tx(self.memserver.keydict, "tpm_challenge", data,
+                                  max_block, min_block=min_block)
+        elif rec["state"] == "commit":
+            if any(r[0] == me for r in (rec.get("reveals") or [])):
+                return            # already revealed
+            if mine is None:
+                return            # we never challenged this one, or lost the secret
+            if self._tpm_tx_pending("tpm_reveal", eid):
+                return
+            data = {"id": eid, "secret": mine["secret"], "seed": mine["seed"]}
+            tx = construct_tpm_tx(self.memserver.keydict, "tpm_reveal", data,
+                                  max_block, min_block=min_block)
+        else:
+            return
+        result = self.memserver.merge_transaction(tx, user_origin=True)
+        ok = bool(result and result.get("result"))
+        self.memserver.tpm_duty = (f"sent {tx['recipient']} for {eid[:8]}" if ok
+                                   else f"REFUSED {tx['recipient']}: "
+                                        f"{(result or {}).get('message')}")
+        if ok:
+            self.logger.info(f"TPM enrolment {eid[:12]}…: sent {tx['recipient']}")
+        else:
+            self.logger.warning(f"TPM enrolment {eid[:12]}…: {tx['recipient']} refused: "
+                                f"{(result or {}).get('message')}")
+        # ONE MESSAGE PER ENROLMENT PER PASS — not one message per pass in total. This was a bare
+        # `return`, which meant a node drawn for two live enrolments advanced only the FIRST one
+        # each block and starved the other: measured on the live chain, two challengers answered
+        # at +9 blocks while the third took +91, because that node was busy walking the other
+        # enrolment. The record then ran out of window with its last reveal still in flight, at
+        # +164 of 180, after the chip had already opened all three credentials.
+        #
+        # Continuing is safe because the pacing that matters is PER RECORD: consensus refuses any
+        # message that does not land strictly after the one it answers, so a record still advances
+        # at most one step per block. Two different records share no ordering constraint, and
+        # sending both in one pass costs one transaction each.
 
     def maybe_tpm_prune_secrets(self, tip=None):
         """Forget the secrets of enrolments that are finished or gone. A challenger's secret is worthless

@@ -476,7 +476,7 @@ class Mem:
 
 def core_at(tip, me):
     core = types.SimpleNamespace(memserver=Mem(tip, me), logger=logging.getLogger("tpmpool2"))
-    for m in ("maybe_tpm_challenge", "maybe_tpm_prune_secrets", "_tpm_tx_pending",
+    for m in ("maybe_tpm_challenge", "_tpm_answer", "_tpm_duty_failed", "maybe_tpm_prune_secrets", "_tpm_tx_pending",
               "_tpm_secrets_path", "_tpm_secrets_load", "_tpm_secrets_save"):
         setattr(core, m, getattr(Core, m).__get__(core))
     return core
