@@ -34,7 +34,7 @@
   "settings.appAds": "App ads",
   "settings.appAdsSub": "Picture ads for NADO’s own apps and games on the {w} tab. Nothing is loaded from outside and nothing about you is sent.",
   "settings.sectApp": "The NADO app",
-  "settings.appSub": "Keeps your identity present by itself on Windows and Linux, and reminds you before the lease ends on Android — with a key of its own, never yours. Your device is listed first.",
+  "settings.appSub": "Keeps your identity present by itself on Windows, Linux and Android, with a key of its own, never yours.",
   "settings.reports": "Report sign-up problems automatically",
   "settings.reportsSub": "When this device cannot join or renew, the wallet tells the site it came from: your address, the device model, the browser and the reason. Your keys always stay here."
  },
@@ -73,7 +73,7 @@
   "settings.appAds": "Reklamy aplikací",
   "settings.appAdsSub": "Obrázkové reklamy na vlastní aplikace a hry NADO na kartě {w}. Nic se nenačítá zvenčí a nic o vás se neodesílá.",
   "settings.sectApp": "Aplikace NADO",
-  "settings.appSub": "Ve Windows a Linuxu udržuje vaši identitu přítomnou sama a v Androidu vám připomene konec pronájmu — vlastním klíčem, nikdy vaším. Vaše zařízení je uvedeno první.",
+  "settings.appSub": "Ve Windows, Linuxu i Androidu udržuje vaši identitu přítomnou sama, vlastním klíčem, nikdy vaším.",
   "settings.reports": "Automaticky hlásit problémy s registrací",
   "settings.reportsSub": "Když se toto zařízení nemůže připojit nebo obnovit, peněženka to oznámí webu, ze kterého je otevřená: vaši adresu, model zařízení, prohlížeč a důvod. Vaše klíče vždy zůstávají zde."
  },
@@ -112,7 +112,7 @@
   "settings.appAds": "Anuncios de apps",
   "settings.appAdsSub": "Anuncios ilustrados de las apps y juegos de NADO en la pestaña {w}. No se carga nada de fuera ni se envía nada sobre ti.",
   "settings.sectApp": "La app NADO",
-  "settings.appSub": "Mantiene tu identidad presente por sí sola en Windows y Linux, y en Android te avisa antes de que termine el arriendo — con una clave propia, nunca la tuya. Tu dispositivo aparece primero.",
+  "settings.appSub": "Mantiene tu identidad presente por sí sola en Windows, Linux y Android, con una clave propia, nunca la tuya.",
   "settings.reports": "Informar automáticamente de problemas de registro",
   "settings.reportsSub": "Cuando este dispositivo no puede unirse o renovar, el monedero informa al sitio desde el que se abrió: tu dirección, el modelo del dispositivo, el navegador y el motivo. Tus claves siempre se quedan aquí."
  },
@@ -151,7 +151,7 @@
   "settings.appAds": "Anúncios de apps",
   "settings.appAdsSub": "Anúncios ilustrados dos apps e jogos da NADO na aba {w}. Nada é carregado de fora e nada sobre você é enviado.",
   "settings.sectApp": "A app NADO",
-  "settings.appSub": "Mantém a sua identidade presente sozinha no Windows e no Linux, e no Android avisa-o antes de o aluguer terminar — com uma chave própria, nunca a sua. O seu dispositivo aparece primeiro.",
+  "settings.appSub": "Mantém a sua identidade presente sozinha no Windows, no Linux e no Android, com uma chave própria, nunca a sua.",
   "settings.reports": "Comunicar automaticamente problemas de registo",
   "settings.reportsSub": "Quando este dispositivo não consegue aderir ou renovar, a carteira informa o site de onde foi aberta: o seu endereço, o modelo do dispositivo, o navegador e o motivo. As suas chaves ficam sempre aqui."
  },
@@ -190,7 +190,7 @@
   "settings.appAds": "Annonces d’apps",
   "settings.appAdsSub": "Des annonces illustrées pour les apps et jeux de NADO dans l’onglet {w}. Rien n’est chargé de l’extérieur et rien sur vous n’est envoyé.",
   "settings.sectApp": "L'app NADO",
-  "settings.appSub": "Garde votre identité présente toute seule sous Windows et Linux, et vous prévient avant la fin du bail sous Android — avec sa propre clé, jamais la vôtre. Votre appareil est en premier.",
+  "settings.appSub": "Garde votre identité présente toute seule sous Windows, Linux et Android, avec sa propre clé, jamais la vôtre.",
   "settings.reports": "Signaler automatiquement les problèmes d'inscription",
   "settings.reportsSub": "Quand cet appareil ne peut pas rejoindre ou renouveler, le portefeuille informe le site d'où il est ouvert : votre adresse, le modèle de l'appareil, le navigateur et la raison. Vos clés restent toujours ici."
  },
@@ -229,7 +229,7 @@
   "settings.appAds": "App-Werbung",
   "settings.appAdsSub": "Bildanzeigen für NADOs eigene Apps und Spiele im Tab {w}. Nichts wird von außen geladen, nichts über dich gesendet.",
   "settings.sectApp": "Die NADO-App",
-  "settings.appSub": "Hält deine Identität unter Windows und Linux von selbst präsent und erinnert dich unter Android vor dem Ende der Laufzeit — mit einem eigenen Schlüssel, nie deinem. Dein Gerät steht zuerst.",
+  "settings.appSub": "Hält deine Identität unter Windows, Linux und Android von selbst präsent, mit einem eigenen Schlüssel, nie deinem.",
   "settings.reports": "Anmeldeprobleme automatisch melden",
   "settings.reportsSub": "Wenn dieses Gerät nicht beitreten oder verlängern kann, meldet die Wallet der Website, von der sie geöffnet wurde: deine Adresse, das Gerätemodell, den Browser und den Grund. Deine Schlüssel bleiben immer hier."
  },
@@ -268,7 +268,7 @@
   "settings.appAds": "Annunci delle app",
   "settings.appAdsSub": "Annunci illustrati per le app e i giochi di NADO nella scheda {w}. Nulla viene caricato dall’esterno e nulla su di te viene inviato.",
   "settings.sectApp": "L'app NADO",
-  "settings.appSub": "Mantiene la tua identità presente da sola su Windows e Linux, e su Android ti avvisa prima che il lease scada — con una chiave sua, mai la tua. Il tuo dispositivo è il primo.",
+  "settings.appSub": "Mantiene la tua identità presente da sola su Windows, Linux e Android, con una chiave sua, mai la tua.",
   "settings.reports": "Segnala automaticamente i problemi di registrazione",
   "settings.reportsSub": "Quando questo dispositivo non riesce a unirsi o a rinnovare, il portafoglio informa il sito da cui è stato aperto: il tuo indirizzo, il modello del dispositivo, il browser e il motivo. Le tue chiavi restano sempre qui."
  },
@@ -307,7 +307,7 @@
   "settings.appAds": "Реклама приложений",
   "settings.appAdsSub": "Рекламные картинки приложений и игр NADO на вкладке «{w}». Ничего не загружается извне, и ничего о вас не отправляется.",
   "settings.sectApp": "Приложение NADO",
-  "settings.appSub": "Сама поддерживает присутствие вашей личности в Windows и Linux, а в Android напоминает до окончания аренды — своим ключом, никогда не вашим. Ваше устройство — первым.",
+  "settings.appSub": "Сама поддерживает присутствие вашей личности в Windows, Linux и Android своим ключом, никогда не вашим.",
   "settings.reports": "Автоматически сообщать о проблемах с регистрацией",
   "settings.reportsSub": "Если это устройство не может присоединиться или продлить участие, кошелёк сообщает сайту, с которого он открыт: ваш адрес, модель устройства, браузер и причину. Ваши ключи всегда остаются здесь."
  },
@@ -346,7 +346,7 @@
   "settings.appAds": "应用广告",
   "settings.appAdsSub": "在“{w}”页展示 NADO 自家应用和游戏的图片广告。不加载任何外部内容，也不发送任何关于你的信息。",
   "settings.sectApp": "NADO 应用",
-  "settings.appSub": "在 Windows 和 Linux 上自动保持你的身份在线，在 Android 上在租期结束前提醒你——用它自己的密钥，绝不用你的。你的设备排在最前。",
+  "settings.appSub": "在 Windows、Linux 和 Android 上自动保持你的身份在线，用它自己的密钥，绝不用你的。",
   "settings.reports": "自动报告注册问题",
   "settings.reportsSub": "当此设备无法加入或续期时，钱包会告知打开它的网站：您的地址、设备型号、浏览器和原因。您的密钥始终留在本机。"
  },
@@ -385,7 +385,7 @@
   "settings.appAds": "アプリ広告",
   "settings.appAdsSub": "「{w}」タブに NADO 自身のアプリとゲームの画像広告を表示します。外部から何も読み込まず、あなたの情報も送信しません。",
   "settings.sectApp": "NADO アプリ",
-  "settings.appSub": "Windows と Linux ではアイデンティティを自動で維持し、Android ではリース終了前にお知らせします — 専用の鍵を使い、あなたの鍵は使いません。お使いの端末が先頭です。",
+  "settings.appSub": "Windows、Linux、Android でアイデンティティを自動で維持します。専用の鍵を使い、あなたの鍵は使いません。",
   "settings.reports": "登録の問題を自動で報告",
   "settings.reportsSub": "この端末が参加または更新できないとき、ウォレットは開いた元のサイトに、あなたのアドレス、端末の機種、ブラウザー、理由を知らせます。鍵は常にこの端末に残ります。"
  },
@@ -424,7 +424,7 @@
   "settings.appAds": "앱 광고",
   "settings.appAdsSub": "{w} 탭에 NADO의 자체 앱과 게임 그림 광고를 보여 줍니다. 외부에서 아무것도 불러오지 않으며 사용자 정보도 보내지 않습니다.",
   "settings.sectApp": "NADO 앱",
-  "settings.appSub": "Windows와 Linux에서는 신원을 스스로 유지하고, Android에서는 임대가 끝나기 전에 알려 줍니다 — 자체 키로, 당신의 키는 절대 쓰지 않습니다. 사용 중인 기기가 맨 앞입니다.",
+  "settings.appSub": "Windows, Linux, Android에서 신원을 스스로 유지합니다. 자체 키를 쓰며, 당신의 키는 절대 쓰지 않습니다.",
   "settings.reports": "가입 문제 자동 보고",
   "settings.reportsSub": "이 기기가 참여하거나 갱신하지 못하면 지갑이 자신을 연 사이트에 주소, 기기 모델, 브라우저, 이유를 알립니다. 키는 항상 이 기기에 남습니다."
  },
@@ -463,7 +463,7 @@
   "settings.appAds": "إعلانات التطبيقات",
   "settings.appAdsSub": "إعلانات مصوّرة لتطبيقات NADO وألعابها في تبويب {w}. لا يُحمَّل شيء من الخارج ولا يُرسَل شيء عنك.",
   "settings.sectApp": "تطبيق NADO",
-  "settings.appSub": "يُبقي هويتك حاضرة تلقائيًا على Windows وLinux، ويذكّرك قبل انتهاء الإيجار على Android — بمفتاح خاص به، لا بمفتاحك أبدًا. جهازك مذكور أولًا.",
+  "settings.appSub": "يُبقي هويتك حاضرة تلقائيًا على Windows وLinux وAndroid، بمفتاح خاص به، لا بمفتاحك أبدًا.",
   "settings.reports": "الإبلاغ عن مشكلات التسجيل تلقائيًا",
   "settings.reportsSub": "عندما يتعذر على هذا الجهاز الانضمام أو التجديد، تُبلغ المحفظة الموقع الذي فُتحت منه بعنوانك وطراز الجهاز والمتصفح والسبب. تبقى مفاتيحك هنا دائمًا."
  },
@@ -502,7 +502,7 @@
   "settings.appAds": "ऐप विज्ञापन",
   "settings.appAdsSub": "{w} टैब पर NADO के अपने ऐप और गेम के चित्र-विज्ञापन। बाहर से कुछ लोड नहीं होता और आपके बारे में कुछ नहीं भेजा जाता।",
   "settings.sectApp": "NADO ऐप",
-  "settings.appSub": "Windows और Linux पर आपकी पहचान को अपने आप उपस्थित रखता है, और Android पर लीज़ खत्म होने से पहले याद दिलाता है — अपनी कुंजी से, कभी आपकी नहीं। आपका डिवाइस सबसे पहले है।",
+  "settings.appSub": "Windows, Linux और Android पर आपकी पहचान को अपने आप उपस्थित रखता है, अपनी कुंजी से, कभी आपकी नहीं।",
   "settings.reports": "पंजीकरण की समस्याएँ अपने आप बताएँ",
   "settings.reportsSub": "जब यह डिवाइस जुड़ या नवीनीकृत नहीं हो पाता, तो वॉलेट उस साइट को बताता है जहाँ से वह खुला है: आपका पता, डिवाइस मॉडल, ब्राउज़र और कारण। आपकी कुंजियाँ हमेशा यहीं रहती हैं।"
  },
@@ -541,7 +541,7 @@
   "settings.appAds": "Uygulama reklamları",
   "settings.appAdsSub": "{w} sekmesinde NADO'nun kendi uygulama ve oyunları için görsel reklamlar. Dışarıdan hiçbir şey yüklenmez, hakkınızda hiçbir şey gönderilmez.",
   "settings.sectApp": "NADO uygulaması",
-  "settings.appSub": "Windows ve Linux'ta kimliğini kendi başına etkin tutar, Android'de kiralama bitmeden hatırlatır — kendi anahtarıyla, asla seninkiyle değil. Cihazın ilk sırada.",
+  "settings.appSub": "Windows, Linux ve Android'de kimliğini kendi başına etkin tutar, kendi anahtarıyla, asla seninkiyle değil.",
   "settings.reports": "Kayıt sorunlarını otomatik bildir",
   "settings.reportsSub": "Bu cihaz katılamadığında veya yenileyemediğinde cüzdan, açıldığı siteye adresinizi, cihaz modelini, tarayıcıyı ve nedeni bildirir. Anahtarlarınız her zaman burada kalır."
  },
@@ -580,7 +580,7 @@
   "settings.appAds": "Iklan aplikasi",
   "settings.appAdsSub": "Iklan bergambar untuk aplikasi dan game NADO sendiri di tab {w}. Tidak ada yang dimuat dari luar dan tidak ada data tentang Anda yang dikirim.",
   "settings.sectApp": "Aplikasi NADO",
-  "settings.appSub": "Menjaga identitasmu tetap hadir dengan sendirinya di Windows dan Linux, dan mengingatkanmu sebelum sewa berakhir di Android — dengan kuncinya sendiri, bukan kuncimu. Perangkatmu tercantum pertama.",
+  "settings.appSub": "Menjaga identitasmu tetap hadir dengan sendirinya di Windows, Linux, dan Android, dengan kuncinya sendiri, bukan kuncimu.",
   "settings.reports": "Laporkan masalah pendaftaran secara otomatis",
   "settings.reportsSub": "Saat perangkat ini tidak dapat bergabung atau memperpanjang, dompet memberi tahu situs tempatnya dibuka: alamat Anda, model perangkat, peramban, dan alasannya. Kunci Anda selalu tetap di sini."
  },
@@ -619,7 +619,7 @@
   "settings.appAds": "Quảng cáo ứng dụng",
   "settings.appAdsSub": "Quảng cáo hình ảnh cho các ứng dụng và trò chơi của chính NADO trên thẻ {w}. Không tải gì từ bên ngoài và không gửi thông tin gì về bạn.",
   "settings.sectApp": "Ứng dụng NADO",
-  "settings.appSub": "Tự giữ danh tính của bạn hiện diện trên Windows và Linux, và nhắc bạn trước khi hợp đồng thuê hết hạn trên Android — bằng khóa riêng của nó, không bao giờ là khóa của bạn. Thiết bị của bạn được xếp đầu.",
+  "settings.appSub": "Tự giữ danh tính của bạn hiện diện trên Windows, Linux và Android, bằng khóa riêng của nó, không bao giờ là khóa của bạn.",
   "settings.reports": "Tự động báo sự cố đăng ký",
   "settings.reportsSub": "Khi thiết bị này không thể tham gia hoặc gia hạn, ví báo cho trang web đã mở ví: địa chỉ của bạn, kiểu thiết bị, trình duyệt và lý do. Khóa của bạn luôn ở lại đây."
  },
@@ -658,7 +658,7 @@
   "settings.appAds": "Reklamy aplikacji",
   "settings.appAdsSub": "Obrazkowe reklamy własnych aplikacji i gier NADO na karcie {w}. Nic nie jest pobierane z zewnątrz i nic o Tobie nie jest wysyłane.",
   "settings.sectApp": "Aplikacja NADO",
-  "settings.appSub": "Sama utrzymuje Twoją tożsamość obecną w Windows i Linuksie, a w Androidzie przypomina przed końcem dzierżawy — własnym kluczem, nigdy Twoim. Twoje urządzenie jest pierwsze.",
+  "settings.appSub": "Sama utrzymuje Twoją tożsamość obecną w Windows, Linuksie i Androidzie, własnym kluczem, nigdy Twoim.",
   "settings.reports": "Automatycznie zgłaszaj problemy z rejestracją",
   "settings.reportsSub": "Gdy to urządzenie nie może dołączyć lub odnowić obecności, portfel przekazuje stronie, z której go otwarto: twój adres, model urządzenia, przeglądarkę i powód. Twoje klucze zawsze zostają tutaj."
  }

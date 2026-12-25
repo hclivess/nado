@@ -33,5 +33,20 @@ const say = lineFor({ ok: false, fmt: "android-key", x5c: 4, reason: "batch" }, 
 check("a phone that cannot join hears what works, and that checking again changes nothing",
   /works fully on this phone/.test(say) && /TPM 2\.0/.test(say) && /again gives the same answer/.test(say), say);
 check("a browser's own error keeps its name", lineFor({ ok: false, fmt: "", reason: "SecurityError: x" }, "en").includes("SecurityError"));
+
+// THE ANSWER IS ANOTHER DEVICE, SO ITS APP COMES FIRST: a refused phone was shown a ringed Android download above that line
+const order = (here, verdict) => { const h = new Function("TRAY_APPS", "trayPlatform", "phoneQualifies", "appHref", "osLogo", "escapeHtml", "i18", "TRAY_BASE",
+  grab("appBadges") + "; return appBadges();")([["windows", "W", "w"], ["linux", "L", "l"], ["android", "A", "a"]], () => here, () => verdict,
+  (f) => f, () => "", String, (k, d) => d, "/"); return [[...h.matchAll(/data-tray="(\w+)"/g)].map((m) => m[1]).join(), /dl-badge mine"[^>]*data-tray="(\w+)"/.exec(h)?.[1] || ""].join("|"); };
+check("a refused phone is offered the computer's app first, none ringed", order("android", false) === "windows,linux,android|", order("android", false));
+for (const v of [null, true]) check(`a phone whose verdict is ${v} keeps Android first`, order("android", v) === "android,windows,linux|android", order("android", v));
+check("a computer is not affected by a phone's verdict", order("linux", false) === "linux,windows,android|linux", order("linux", false));
+const seen = new Function(`let q = null, n = 0, _badgesRefused = false; const phoneQualifies = () => q, renderSettingsApp = () => { n++; };
+  ${grab("badgesFollowVerdict")}\nreturn [null, false, false, false, true].map((v) => { q = v; badgesFollowVerdict(); return n; });`)();
+check("the badges are redrawn when the verdict changes, and only then", seen.join() === "0,1,1,1,2", seen);
+check("every drawing of the verdict asks for it", grab("renderDeviceStatus").includes("badgesFollowVerdict()"));
+const S = JSON.parse(readFileSync(join(ROOT, "static", "i18n", "settings.json"), "utf8"));
+const ends = Object.keys(S).filter((l) => (S[l]["settings.appSub"].match(/[.。।]/g) || []).length > (["ja", "ko"].includes(l) ? 2 : 1) || !S[l]["settings.appSub"].includes("Android"));
+check("the note above the badges promises no order, and renewal on Android too, in all 17 languages", Object.keys(S).length === 17 && !ends.length, ends);
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

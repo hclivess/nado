@@ -45,7 +45,7 @@ def rule(sel):
 b = fn("appBadges")
 check("a badge per system: its own logo, 'Download for' and the name, this device's first and ringed",
       "osLogo(k, 30)" in b and 'i18("tray.dlFor", "Download for")' in b and "escapeHtml(name)" in b
-      and '(k === mine ? " mine" : "")' in b and "(b[0] === mine) - (a[0] === mine)" in b)
+      and '(k === mine ? " mine" : "")' in b and "rank(a[0]) - rank(b[0])" in b and "k === mine ? 0" in b)
 check("every badge links its build and copies the address like any app link",
       "appHref(f)" in b and 'data-tray="\' + k' in b and "nado-apps.sha256" in b)
 for k in ("windows", "android", "linux"):

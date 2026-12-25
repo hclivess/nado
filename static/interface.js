@@ -1635,7 +1635,14 @@ function setDeviceStatus(st) {
   if (st && !st.ok) reportSignup("device", st.reason, st);
   renderDeviceStatus();
 }
+let _badgesRefused = false;    // the verdict the app badges were last drawn for (appBadges: a refused phone's order)
+function badgesFollowVerdict() {
+  const refused = phoneQualifies() === false;
+  if (refused === _badgesRefused) return;                 // redrawn on a change only: a redraw under a finger loses the tap
+  _badgesRefused = refused; renderSettingsApp();
+}
 function renderDeviceStatus() {
+  try { badgesFollowVerdict(); } catch (e) {}
   const el = $("mineDevice"); if (!el) return;
   renderDeviceCartouche();
   let st = null; try { st = readDeviceStatus(); } catch (e) {}
@@ -5207,8 +5214,12 @@ fetch(TRAY_BASE + "nado-apps.sha256", { cache: "no-store" }).then((r) => r.ok ? 
 // icon to download"). A download is a store-style badge with the system's own logo, never one more accent button and
 // never a line of small print; `only` names the systems that apply where it is offered, this device's first and ringed.
 function appBadges(only) {
-  const mine = trayPlatform();
-  return '<div class="dl-badges">' + TRAY_APPS.filter(([k]) => !only || only.includes(k)).sort((a, b) => (b[0] === mine) - (a[0] === mine))
+  // A PHONE THAT CANNOT JOIN IS OFFERED THE COMPUTER'S APP FIRST (sign-up reports 2026-12-25): "this device's first" ringed the
+  // Android download right above the line saying another device has to vouch. Refused = no ring and the Android badge last.
+  // INVARIANT: renderDeviceStatus() redraws the badges when the verdict changes (badgesFollowVerdict).
+  const here = trayPlatform(), refused = here === "android" && phoneQualifies() === false, mine = refused ? "" : here;
+  const rank = (k) => k === mine ? 0 : refused && k === "android" ? 2 : 1;
+  return '<div class="dl-badges">' + TRAY_APPS.filter(([k]) => !only || only.includes(k)).sort((a, b) => rank(a[0]) - rank(b[0]))
     .map(([k, name, f]) => '<a class="dl-badge' + (k === mine ? " mine" : "") + '" href="' + appHref(f) + '" data-tray="' + k + '" rel="noopener">'
       + osLogo(k, 30) + '<span><small>' + escapeHtml(i18("tray.dlFor", "Download for")) + '</small><b>' + escapeHtml(name) + '</b></span></a>').join("")
     + '</div>'
