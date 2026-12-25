@@ -178,7 +178,7 @@ try:                                   # the commit THIS PROCESS runs — captur
     _RUNNING_HEAD = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=_REPO_DIR,
                                             stderr=subprocess.DEVNULL, text=True, timeout=10).strip()[:12]
 except Exception:
-    pass
+    faults.note()
 
 
 def running_head():
@@ -249,6 +249,7 @@ def working_tree_dirty():
         _git("diff", "--cached", "--quiet")
         return False
     except Exception:
+        faults.note(expected=(GitError,))
         return True
 
 
@@ -492,6 +493,7 @@ def peer_hint(commit):
                          name="peer_hint_update").start()
         return True
     except Exception:
+        faults.note()
         return False
 
 
@@ -534,7 +536,7 @@ def _has_restart_capability():
             subprocess.run(["systemctl", "cat", f"{svc}.service"], timeout=10, check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return True
-        except Exception:
+        except (subprocess.SubprocessError, OSError):
             continue
     return False
 
@@ -1006,7 +1008,7 @@ def _shared_libs(crate_path):
             for fn in os.listdir(d):
                 if fn.endswith((".so", ".dylib", ".dll")):
                     out.append(os.path.join(d, fn))
-        except Exception:
+        except OSError:
             pass
     return out
 
@@ -1152,7 +1154,7 @@ def _stale_required_libs():
             if _ng.is_stale(so, path):
                 out.append(crate)
         except Exception:
-            pass
+            faults.note()
     return out
 
 
@@ -1327,7 +1329,7 @@ def _purge_shared_libs(crate_path):
         try:
             os.remove(p); removed = True
         except Exception:
-            pass
+            faults.note()
     return removed
 
 
@@ -1442,7 +1444,7 @@ def _restore_tracked_lock(path):
             _git("checkout", "HEAD", "--", rel, timeout=15)
             return True
     except Exception:
-        pass
+        faults.note(expected=(GitError,))      # git answers that way for an untracked file
     return False
 
 
@@ -1562,7 +1564,7 @@ def _schedule_restart():
             subprocess.run(["systemctl", "cat", f"{svc}.service"], timeout=10, check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             services.append(svc)
-        except Exception:
+        except (subprocess.SubprocessError, OSError):
             pass
     if not services:
         return []

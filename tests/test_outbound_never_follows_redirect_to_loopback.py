@@ -71,8 +71,12 @@ SINK, SINK_PORT = _serve("127.0.0.1", _Sink)
 TARGET = {"url": f"http://127.0.0.1:{SINK_PORT}/terminate"}
 
 
+REDIRECTED = []          # first hops that were really made: a guard nothing reached proves nothing
+
+
 class _Redirector(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        REDIRECTED.append(self.path)
         self.send_response(302)
         self.send_header("Location", TARGET["url"])
         self.send_header("Content-Length", "0")
@@ -155,16 +159,25 @@ def t4_fetch_der_refuses_redirect_to_loopback():
     seg = src[src.index("def _fetch_der(url: str"):src.index("def _complete_ek_chain(chain):")]
     check("_fetch_der has no bare urlopen (every hop goes through public_only_opener)",
           "urlopen(" not in seg and "public_only_opener().open(" in seg)
+    import http.client
     import time
-    ns = {"_AIA_TIMEOUT": 5, "_AIA_MAX_BYTES": 64_000, "_AIA_FETCH_SECS": 10, "time": time, "_tbs_name": lambda b, i: True}
+    from ops import faults
+    # _aia_host_ok (the vendor list) has its own test. It was missing here, so the NameError ended the fetch before any
+    # request and this check passed on nothing, until faults.note() printed it (2026-12-26). Keep the two checks below.
+    ns = {"faults": faults, "http": http, "_aia_host_ok": lambda u: True,
+          "_AIA_TIMEOUT": 5, "_AIA_MAX_BYTES": 64_000, "_AIA_FETCH_SECS": 10, "time": time, "_tbs_name": lambda b, i: True}
     exec(seg, ns)
     real = og.is_public_address
     og.is_public_address = lambda ip: str(ip) == "127.0.0.2"
     try:
         _fresh()
+        REDIRECTED.clear()
+        faults.reset()
         out = ns["_fetch_der"](f"http://127.0.0.2:{REDIR_PORT}/issuer.crt")
         check("an AIA host answering 302 -> loopback gets no request through and yields no certificate",
               out is None and HITS == [], f"out={out!r} hits={HITS}")
+        check("the first hop was really made, and nothing but the refusal ended it",
+              REDIRECTED == ["/issuer.crt"] and faults.report() == [], f"first={REDIRECTED} faults={faults.report()}")
     finally:
         og.is_public_address = real
 

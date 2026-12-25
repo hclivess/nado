@@ -1,6 +1,7 @@
 import asyncio
 import concurrent.futures
 import functools
+import http.client
 import json
 import os
 import queue
@@ -1932,6 +1933,7 @@ def _fetch_der(url: str, deadline: float = None):
         if 256 < len(b) <= _AIA_MAX_BYTES and b[0] == 0x30 and b[1] == 0x82 and _tbs_name(b, 1):
             return b
     except Exception:
+        faults.note(expected=(OSError, http.client.HTTPException))      # the vendor's server is away
         return None
     return None
 
@@ -4008,6 +4010,7 @@ def _exec_local_get(path, timeout=5):
         with _rq.urlopen(f"http://127.0.0.1:{_EXEC_PORT}{path}", timeout=timeout) as r:  # nosec B310 # literal http:// to loopback; redirects guarded process-wide (ops/outbound_guard.py)
             return json.loads(r.read(4_000_000))
     except Exception:
+        faults.note(expected=(OSError,))                                # no exec node here, or it is restarting
         return None
 
 

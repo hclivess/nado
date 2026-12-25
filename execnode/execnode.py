@@ -446,6 +446,10 @@ async def _recover_from_revert(session, status, reason):
 from ops import da, faults
 from ops.da_store import DaStore, reconstruct_from
 from ops.files import replace_file
+
+# A node that is away, restarting or answers nonsense: normal on a network, so not a fault of ours. Everything else that
+# lands in the same handlers is, and is recorded (ops/faults.py).
+PEER_FAILURES = (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError, KeyError)
 DA_DIR = os.environ.get("NADO_EXEC_DA", "exec_da")
 DA_N_MAX = 64          # bound attacker-supplied meta.n so a lied manifest can't drive an unbounded fetch loop
 DA_URL = os.environ.get("NADO_DA_URL", "").rstrip("/")
@@ -1002,6 +1006,7 @@ async def _stwo_settle_bundle_inner(session, ns, st, cur, SETTLE_PROOF_MAX_SPAN,
         _sd = await _get_json(session, f"/get_settled?ns={ns}")
         sc, sroot = int(_sd["exec_cursor"]), str(_sd.get("state_root") or "")
     except Exception:
+        faults.note(expected=PEER_FAILURES)
         return bare()
     if sc < 0 or len(sroot) != 64:
         return bare()                     # the first settlement of a namespace is by quorum (L1 refuses a proof)
@@ -1845,7 +1850,7 @@ async def _snapshot_donors(session):
             host = f"[{ip}]" if (":" in ip and not ip.startswith("[")) else ip
             donors.append(f"http://{host}:{PORT}")
     except Exception:
-        pass
+        faults.note(expected=PEER_FAILURES)
     return donors
 
 
@@ -2279,6 +2284,7 @@ async def _peer_batch(session, parent_hash, finalized, want=100):
             if out:
                 return out
         except Exception:
+            faults.note(expected=PEER_FAILURES)
             continue
     return {}
 
@@ -3194,7 +3200,7 @@ async def _da_shards_from(session, src, commitment, held):
                 pairs[i] = (i, shard, j["proof"])
                 continue
         except Exception:
-            pass
+            faults.note(expected=PEER_FAILURES)
         strikes += 1
     return meta if len(pairs) >= k else None
 
@@ -3222,6 +3228,7 @@ async def da_fetch(session, commitment):
             DA.put(data, k, n)                               # cache -> we can now serve it too
             return data
         except Exception:
+            faults.note(expected=PEER_FAILURES)
             continue
     return None
 
@@ -3463,7 +3470,7 @@ async def h_blockhash(request):
         try:
             hi = int(h); v = st.block_hashes.get(hi)
             out[str(hi)] = (format(v, "x") if v is not None else None)
-        except Exception:
+        except ValueError:
             pass
     return web.json_response({"cursor": st.cursor, "hashes": out})
 
@@ -3480,7 +3487,7 @@ async def h_beacon(request):
         try:
             ei = int(e); v = st.beacons.get(ei)
             out[str(ei)] = (format(v, "x") if v is not None else None)
-        except Exception:
+        except ValueError:
             pass
     return web.json_response({"cursor": st.cursor, "beacons": out})
 

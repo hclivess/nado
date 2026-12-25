@@ -46,6 +46,7 @@ def _load_peers() -> dict:
             d = json.load(f)
         return d if isinstance(d, dict) else {}
     except Exception:
+        faults.note()
         return {}
 
 
@@ -75,13 +76,13 @@ def _migrate_legacy_peers():
                 table[ip] = {"peer_address": p.get("peer_address", ""), "peer_ip": ip,
                              "peer_port": p.get("peer_port"), "last_seen": p.get("last_seen", 0)}
         except Exception:
-            pass
+            faults.note()
     _save_peers(table)
     for fp in files:
         try:
             os.remove(fp)
         except Exception:
-            pass
+            faults.note()
     return table
 
 
@@ -698,7 +699,7 @@ def _local_global_ips():
                     if a.get("scope") == "global" and a.get("local"):
                         found.add(a["local"])
         except Exception:
-            pass
+            faults.note()
         _local_ips_cache["v"] = frozenset(found)
     return _local_ips_cache["v"]
 

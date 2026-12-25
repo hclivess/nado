@@ -82,6 +82,29 @@ r = faults.report()
 T.check("a commit listener that raises is on record, and the next listener still hears the commit",
         len(heard) == 1 and r and r[0]["where"] == "ops/kv_ops.py:_publish_commit:ZeroDivisionError", str(r))
 
+# A damaged peer table reads as empty: the node then knows only its seeds, and nothing said why.
+from ops import peer_ops, self_update
+os.makedirs(os.path.dirname(peer_ops._peers_path()), exist_ok=True)
+faults.reset()
+with open(peer_ops._peers_path(), "w") as f:
+    f.write('{"cut off')
+T.check("a damaged peer table is empty, and on record", peer_ops._load_peers() == {} and
+        [x["where"] for x in faults.report()] == ["ops/peer_ops.py:_load_peers:JSONDecodeError"], str(faults.report()))
+os.remove(peer_ops._peers_path())
+
+# What git answers in the normal course of things is not a fault; our own mistake in the same place is.
+real = self_update._git
+try:
+    def dirty(*a, **k): raise self_update.GitError("git diff: exit 1")
+    def broken(*a, **k): raise TypeError("ours")
+    faults.reset(); self_update._git = dirty
+    T.check("a changed file is not a fault", self_update.working_tree_dirty() is True and faults.report() == [])
+    self_update._git = broken
+    T.check("an unexpected error still reads as changed, and is on record",
+            self_update.working_tree_dirty() is True and len(faults.report()) == 1, str(faults.report()))
+finally:
+    self_update._git = real
+
 node, ex = open(f"{ROOT}/nado.py").read(), open(f"{ROOT}/execnode/execnode.py").read()
 T.check("/status shows the record", '"faults": faults.report()' in node and "faults.use_logger(logger)" in node)
 T.check("the exec node shows its own", '"faults": faults.report()' in ex)
@@ -104,7 +127,7 @@ def silent(path):
 # INVARIANT: these numbers only go DOWN. A new `except Exception: pass` in these files calls faults.note(), or catches the
 # type it expects. (311 places in the core swallowed errors in silence when this was written, 2026-12-25.)
 CEILING = {
-    "nado.py": 12,
+    "nado.py": 10,
     "memserver.py": 0,
     "loops/__init__.py": 0,
     "loops/block_pipeline.py": 0,
@@ -122,11 +145,11 @@ CEILING = {
     "ops/dex_prices.py": 2,
     "ops/kv_ops.py": 1,
     "ops/node_attest.py": 4,
-    "ops/peer_ops.py": 14,
-    "ops/self_update.py": 13,
+    "ops/peer_ops.py": 10,
+    "ops/self_update.py": 4,
     "ops/snapshot_ops.py": 2,
     "ops/transaction_ops.py": 4,
-    "execnode/execnode.py": 13,
+    "execnode/execnode.py": 6,
     "execnode/state.py": 6,
 }
 for f, most in CEILING.items():
