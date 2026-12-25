@@ -370,7 +370,7 @@ fn main() {
         &std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default()).build().ok();
     // STARTS WITH THE COMPUTER BY DEFAULT (CLAUDE.md §9): a renewer that is not running renews nothing. One tick undoes it.
     if let Some(l) = &launcher {
-        if !nr::dir().join("autostart-set").exists() { let _ = l.enable(); let _ = fs::write(nr::dir().join("autostart-set"), "1"); }
+        keep_autostart(l, &nr::dir().join("autostart-set"));
     }
     let autostart = CheckMenuItem::new(w.t("autostart", &[]), launcher.is_some(),
         launcher.as_ref().and_then(|l| l.is_enabled().ok()).unwrap_or(false), None);
@@ -637,8 +637,19 @@ fn main() {
     });
 }
 
+/// The entry NAMES THE PROGRAM THAT IS RUNNING: on the first start it is made, and while it is on every start writes it
+/// again (#264). Written once only, it kept the path of a file the owner had since moved or replaced, and the computer
+/// started nothing. An entry the owner turned off (here, in Task Manager, or by deleting it) reads as off and stays off.
+fn keep_autostart(l: &auto_launch::AutoLaunch, made: &std::path::Path) {
+    let first = !made.exists();
+    if first || l.is_enabled().unwrap_or(false) { let _ = l.enable(); }
+    if first { let _ = fs::write(made, "1"); }
+}
+
 #[cfg(test)]
 mod tests {
+    /// HOME is one per process and tests run side by side: a test that moves it holds this while it does.
+    static HOME_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
     use super::*;
     fn en() -> Words { Words(serde_json::from_str::<Value>(I18N).unwrap()["en"].clone(), Value::Null) }
     fn view(kind: Kind, secs: Option<i64>, next: Option<i64>) -> Option<View> { Some(View { secs, kind, next, ..Default::default() }) }
@@ -786,6 +797,7 @@ mod tests {
         let k = nr::RenewKey::from_seed(nr::RENEW_SCHEME, [7; 32]).unwrap();
         let url = nr::offer_url("ab".repeat(25).as_str(), "betanet-10", &k).unwrap();
         assert!(url.len() > 32_767, "the 128f Allow link is {} characters — past Windows' 32,767 limit", url.len());
+        let _one = HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let home = std::env::temp_dir().join(format!("nado-tray-test-{}", std::process::id()));
         std::env::set_var("HOME", &home); std::env::set_var("APPDATA", &home); std::env::set_var("XDG_CONFIG_HOME", &home);
         let page = handoff_page(&url).unwrap();
@@ -799,6 +811,7 @@ mod tests {
     #[test]
     fn a_link_carrying_markup_cannot_write_script_into_the_allow_page() {
         // the 2026-12-18 app review: a relay's chain_id is inside the link, and `</script>` in it ended the page's script
+        let _one = HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let home = std::env::temp_dir().join(format!("nado-tray-test-x-{}", std::process::id()));
         std::env::set_var("HOME", &home); std::env::set_var("APPDATA", &home); std::env::set_var("XDG_CONFIG_HOME", &home);
         let evil = "https://get.nadochain.com/#renew=x</script><script>location='https://e'</script>\"><b a=\"&";
@@ -810,5 +823,31 @@ mod tests {
         assert_eq!(serde_json::from_str::<String>(js).unwrap(), evil, "the script still sends the browser to the exact link");
         let _ = fs::remove_dir_all(&home);
         assert!(!nr::chain_id_ok("x</script>"), "and the renewer refuses such a chain id before any link is made");
+    }
+
+    /// #264: the entry follows the program to its new place, and an entry the owner turned off stays off.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_startup_entry_names_the_program_that_runs_and_off_stays_off() {
+        let _one = HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let home = std::env::temp_dir().join(format!("nado-autostart-{}", std::process::id()));
+        fs::create_dir_all(home.join(".config")).unwrap();
+        let before = std::env::var_os("HOME");
+        std::env::set_var("HOME", &home);
+        let (made, entry) = (home.join("autostart-set"), home.join(".config/autostart/NADO.desktop"));
+        let at = |p: &str| auto_launch::AutoLaunchBuilder::new().set_app_name("NADO").set_app_path(p).build().unwrap();
+        let named = || fs::read_to_string(&entry).unwrap_or_default();
+        keep_autostart(&at("/old/nado-tray"), &made);
+        let first = named();
+        keep_autostart(&at("/new/nado-tray"), &made);
+        let moved = named();
+        at("/new/nado-tray").disable().unwrap();
+        keep_autostart(&at("/new/nado-tray"), &made);
+        let off = entry.exists();
+        match before { Some(h) => std::env::set_var("HOME", h), None => std::env::remove_var("HOME") }
+        let _ = fs::remove_dir_all(&home);
+        assert!(first.contains("Exec=/old/nado-tray"), "the first start makes the entry");
+        assert!(moved.contains("Exec=/new/nado-tray") && !moved.contains("/old/"), "a moved program is named anew");
+        assert!(!off, "an entry the owner turned off stays off");
     }
 }
