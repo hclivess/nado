@@ -17,12 +17,21 @@ NN, ST, PT, P1, P2, SD, WR, MC, DL, LIST, A1, A2 = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 MV_BASE = 20
 SC = 30
 MAXMOVES = 512
+MOVE_CLOCK = 14400     # ~1 day at 6 s blocks: correspondence pace
+
+# join = tictactoe's join with chess's own clock on the FIRST move too. Spliced in verbatim it gave the opener tictactoe's
+# 300 blocks (~30 min) to notice the game had begun before anyone could void it, while every later move had a day.
+JOIN = _t.SRC["join"].replace("movi r6 300\n", f"movi r6 {MOVE_CLOCK}\n")
+assert JOIN != _t.SRC["join"], "tictactoe join changed shape: update chess's clock splice"
 
 
 def _s(i):
     return (SC << 32) | i
 
 
+# move(g, enc, ply). A move DECLINES the opponent's standing claim (their a1/a2 goes back to 0): `agree` only compares the
+# two claims, so a draw offered at move 10 stayed acceptable at move 40, once its offerer was winning. The mover's own offer
+# stands until the opponent answers it with a move, as at a chess board. Whoever writes another agreement game: clear them.
 MOVE = f"""
     slot r4 1 r0
     sload r5 r4
@@ -70,8 +79,15 @@ MOVE = f"""
     sstore r4 r3
     slot r4 9 r0
     ctx r5 cursor
-    movi r6 14400
+    movi r6 {MOVE_CLOCK}
     add r5 r6
+    sstore r4 r5
+    movi r4 {A2}
+    sub r4 r7               ; r7 = the mover's parity: white (0) clears a2, black (1) clears a1
+    movi r5 4294967296
+    mul r4 r5
+    add r4 r0
+    movi r5 0
     sstore r4 r5
     ret r0
 """
@@ -197,7 +213,7 @@ AGREE = f"""
     ret r0
 """
 
-SRC = {"open": _t.SRC["open"], "join": _t.SRC["join"], "move": MOVE, "agree": AGREE,
+SRC = {"open": _t.SRC["open"], "join": JOIN, "move": MOVE, "agree": AGREE,
        "resign": _t.SRC["resign"], "abort": _t.ABORT_REFUND, "cancel": _t.SRC["cancel"]}
 
 ABI = {

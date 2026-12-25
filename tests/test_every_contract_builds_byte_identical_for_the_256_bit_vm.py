@@ -45,7 +45,7 @@ PINS = {
     # bet re-pinned DELIBERATELY on 2026-12-22 (#249): free picks for points instead of a stake pool and a fixed-odds
     # book; the old pin was 2550a8265890d7c39477b2e5e85e29ff
     "bet": "f1384c009193e5c553c519ecd7ea8bfd",
-    "chess": "77d33dd7dc4fedf8c67623f4dfa099d9", "coinflip": "6a7b9a6ee4a5dda164d1bf7b17a3fea5",
+    "chess": "e042ba6c3748b089c00daed370721f72", "coinflip": "6a7b9a6ee4a5dda164d1bf7b17a3fea5",
     "connect4": "6299d8b0aa3b8b57c9af337ce09d9552",
     # dex, re-pinned DELIBERATELY on 2026-11-11 (old pin 4c0d493a50642aec6df80b08185c17ba): the launchpad (9c8ebea8) and
     # the per-block batches (65aeeb81), both 2026-11-07, were in-place upgrades of the deployed contract and neither
@@ -103,17 +103,19 @@ PINS = {
     "pets": "1fc89ea5c2939cbffae0637846ca6d5b",
     # pool, re-pinned DELIBERATELY on 2026-12-22 (old pin 457ab138b08da1c5f69971a95c1077bb): #249 — open() marks the frame
     # rv = 2, whose rack is the table id's; a frame without the mark keeps its join block's rack. In-place upgrade of d5eabb6f...
-    "pool": "122d51e2337d4e765cd9fb61e9e3eda5", "reserve": "eab74c5320347bc2e5134e90eac510f3",
+    "pool": "112473a20d07738f69687c9148814af1", "reserve": "eab74c5320347bc2e5134e90eac510f3",
     "reversi": "f86ea8ef99e05828c62fcb28bbd4b473", "roulette": "7d8f3a48c07d9638c838753d27f0101d",
     # scrapline and stormhold re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrades): the shared open() writes
     # rv = 2, the open rules (every shuffle / offer from the table id). Old pins e7b0c9fe... and dcee0897... (b68d8153).
-    "scrapline": "f9e293eed2fd1df0bb3daf180f6d3913", "slots": "d5ba1d60b56750dcc2c0ff18b12d2343",
+    "scrapline": "3093371c70c550cb6000846fe4a54fb6", "slots": "d5ba1d60b56750dcc2c0ff18b12d2343",
+    # chess, stormhold, pool, scrapline re-pinned DELIBERATELY 2026-12-25 (old pins 77d33dd7, 3eebd57c, 122d51e2, f9e293ee): a move
+    # withdraws a standing draw offer, and chess's first move has chess's clock (test_a_draw_offer_lapses_when_the_game_moves_on).
     # flipside, wheelwright, reelwork, 2026-12-22 (#249): replaced coinflip, roulette and slots IN PLACE on their cids,
     # each once no game was in flight there. The three old sources are retired and still in the tree, so their pins stay.
     # Rules: the same sealed-duel test.
     "flipside": "312ecb010dde665aa03319fd8135ba25", "wheelwright": "85e9e015f52013a9b8c50919edfd8102",
     "reelwork": "5b2e1026bca0eded7c44bffc72b7b4fd",
-    "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "3eebd57c8404ada39405e147ba199045",
+    "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "121012ec5d226034316535474420c0be",
     "tictactoe": "0fbe9e40de2dcf02d242879525e55a54",
 }
 EXAMPLE_PINS = {"commit_box": "e614388f12a6b5c7105dd3c3f57ca1bf", "counter": "f6f94cddd27ea718cf4a9d0d11486c86",

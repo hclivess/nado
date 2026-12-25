@@ -197,6 +197,11 @@ MOVE = f"""
     movi r6 {MOVE_CLOCK}
     add r5 r6
     sstore r4 r5            ; move clock rearmed
+    movi r5 0               ; a move withdraws BOTH standing claims (chess MOVE says why). Both, because a turn here is
+    slot r4 {A1} r0         ; many moves: an offer must not outlive the position it was made in, whoever moved on
+    sstore r4 r5
+    slot r4 {A2} r0
+    sstore r4 r5
     ret r0
 """
 
