@@ -63,6 +63,7 @@ REROLL = {
     "TPM_ENROL_BOND_KEY_HEIGHT": 1,            # gen 29 (755400): a bonded enrolment is one per (chip, sender) per block
     "TPM_ENROL_BOND_HEIGHT": 1,                # gen 29 (751080): a bonded tpm_enrol opens beside a live one of its chip
     "SNAPSHOT_REGSNAP_WINDOW_HEIGHT": 1,       # gen 29 (809000): a snapshot carries 400 epochs of registry snapshots
+    "DEVICE_KIND_CAP_HEIGHT": 1,               # gen 29 (838200): no kind of device holds over two thirds (#270)
     "CLOCK_SLEW_HEIGHT": 1,                    # gen 29 (880000): contract TIME slows until it meets real time (#267)
     "BUNDLE_NESTING_HEIGHT": 1,                # gen 29 (830100): a private transfer's bundle nests at most 64 deep
     "BLOCK_LEDGER_HEIGHT": 1,                  # gen 29 (827400): one block's draws are counted over the whole block

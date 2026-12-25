@@ -167,7 +167,9 @@ def l1_weights_at(E):
     committed = kv_ops.epoch_weights_get(int(E))
     if committed is not None:
         return committed
-    from protocol import saturation_lookback_at
+    from protocol import kind_cap_live, saturation_lookback_at
+    if kind_cap_live(E):       # the weights depend on each identity's device AT the boundary: only the row knows it
+        raise SpanRefused(f"epoch {E}'s weights are not committed here and are not rebuilt")
     if max(0, int(E) - saturation_lookback_at(int(E))) < kv_ops.meta_get_int("gc_rows_below", 0):
         raise SpanRefused(f"epoch {E}'s weights cannot be reconstructed: recert history pruned")
     from ops.dividend_ops import weights_at_epoch

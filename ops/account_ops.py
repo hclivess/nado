@@ -2,7 +2,7 @@ import json
 import threading
 
 from ops import kv_ops
-from protocol import B_MIN, EPOCH_LENGTH, fidelity_step, key_seasoning, lease_epochs_for, LEASE_EPOCHS_MAX, SLASH_BOND_PENALTY, BOND_UNLOCK_DELAY, BRIDGE_ESCROW, FAUCET_ESCROW, DIVIDEND_POOL, HTLC_ESCROW, SHIELD_ESCROW, HOLD_ESCROW
+from protocol import B_MIN, EPOCH_LENGTH, device_kind, fidelity_step, key_seasoning, kind_cap_live, lease_epochs_for, LEASE_EPOCHS_MAX, SLASH_BOND_PENALTY, BOND_UNLOCK_DELAY, BRIDGE_ESCROW, FAUCET_ESCROW, DIVIDEND_POOL, HTLC_ESCROW, SHIELD_ESCROW, HOLD_ESCROW
 
 # Account state lives in the schemaless `accounts` sub-DB as a msgpack document keyed by address
 # (see ops/kv_ops.py). Missing fields default to 0 on read, so adding a field (as we did with
@@ -913,6 +913,10 @@ def get_open_registry(current_epoch: int):
                 # other reader sees is unchanged.
                 if key_seasoning(account.get("keystarts"), kv_ops.recert_latest(address), current_epoch):
                     registry[address]["seasoning"] = True
+                # the kind of device, for the share limit (protocol.DEVICE_KIND_CAP_HEIGHT). Only once the rule is in
+                # force, so the entry shape before it is unchanged.
+                if kind_cap_live(current_epoch):
+                    registry[address]["kind"] = device_kind(account.get("devkey"))
         return registry
     if kv_ops.in_write_txn():
         return _compute()

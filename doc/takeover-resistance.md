@@ -54,6 +54,11 @@ identity is bound to one real device by a renewable lease ([ip-spoofing-and-sybi
 which throttles mass identity creation, but the cap
 is the real bound: even free identities cannot cross 30%.
 
+**No kind of device takes more than two thirds** (`DEVICE_KIND_CAP_HEIGHT`, #270). Buying ten thousand phones buys the
+phones' part, at most two thirds of the dividend and of the open lane, however many are bought; the other kinds keep a
+third once they hold fifty identities. The rule names no kind ([device attestation](device-attestation.md)). It is a
+bound on share, not a proof of independence: a farm that buys several kinds passes under it.
+
 ## 4. The rest costs farm-neutral capital
 
 The other ~70% of blocks run through the BONDED lane, won by **staked coins**. To take it over you must

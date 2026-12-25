@@ -12789,6 +12789,18 @@ async function renderStats() {
     const sub = $("devicesSub");
     if (sub) sub.textContent = i18("stats.devicesSub", "{n} live devices vouching for collectors · {t} bound on chain in total",
       { n: (dv && dv.live_total) || 0, t: (dv && dv.bound_total) || 0 });
+    // WHAT EACH KIND IS PAID, and that no kind takes more than two thirds (#270, DEVICE_KIND_CAP_HEIGHT). Said once the
+    // rule is live, never before: the sentence states what the chain does.
+    const KIND = { phone: ["stats.kind.phone", "phones"], pc: ["stats.kind.pc", "computers"],
+                   wallet: ["stats.kind.wallet", "hardware wallets"], other: ["stats.kind.other", "other devices"] };
+    const paid = Object.entries((dv && dv.kinds) || {}).filter(([k, v]) => KIND[k] && v.share_bps > 0)
+      .sort((a, b) => b[1].share_bps - a[1].share_bps);
+    const line = $("kindShare");
+    if (line) {
+      line.hidden = !paid.length || !(dv.kind_limit_height > 0 && dv.height >= dv.kind_limit_height);
+      line.textContent = i18("stats.kindShare", "Share of the dividend: {list}. No kind takes more than two thirds.",
+        { list: paid.map(([k, v]) => `${i18(KIND[k][0], KIND[k][1])} ${Math.round(v.share_bps / 100)}%`).join(" · ") });
+    }
   } catch (e) { pieChart("chartDevices", []); }
 
   // REWARD DISTRIBUTION by pipeline (structural consensus split): open lane is ~20% of blocks (treasury 10 /

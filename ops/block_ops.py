@@ -697,7 +697,7 @@ _ms_lanes_lock = _threading.Lock()
 
 
 def _mining_status_lanes(epoch):
-    from .mining_ops import open_shares, open_weight, selection_shares, bond_ramp_weight
+    from .mining_ops import open_lane_weights, selection_shares, bond_ramp_weight
 
     # apply the producer-selection ramp to the DISPLAY weights too, so a freshly-bonded miner's "expected
     # time to mine" honestly reflects that its bonded weight ramps up over BOND_RAMP_EPOCHS (consensus draw
@@ -722,13 +722,13 @@ def _mining_status_lanes(epoch):
                 bonded_reg = bonded_producer_registry(bonded_registry_for_epoch(epoch), open_reg, epoch * EPOCH_LENGTH)
                 from .mining_ops import open_lane_draw_registry
                 open_draw = open_lane_draw_registry(open_reg, epoch * EPOCH_LENGTH)
-                # mining_ops.open_weight: THE draw's weight, seasoning included (protocol.PHONE_KEY_SEASON_HEIGHT)
-                total_open = sum(open_weight(i, epoch) for i in open_draw.values())
+                # mining_ops.open_lane_weights: THE draw's weights, seasoning and the share limit per kind included
+                open_weights = open_lane_weights(open_draw, epoch)
                 total_bonded = sum(_bwt(i) for i in bonded_reg.values())
-                entry = (key, beacon, open_reg, bonded_reg, total_open, total_bonded)
+                entry = (key, beacon, open_reg, bonded_reg, open_weights, total_bonded)
                 _ms_lanes_cache[0] = entry
-    _, beacon, open_reg, bonded_reg, total_open, total_bonded = entry
-    return beacon, open_reg, bonded_reg, total_open, total_bonded, _bwt, open_shares
+    _, beacon, open_reg, bonded_reg, open_weights, total_bonded = entry
+    return beacon, open_reg, bonded_reg, open_weights, total_bonded, _bwt
 
 
 def mining_status(address, latest_block_number, block_time):
@@ -740,10 +740,11 @@ def mining_status(address, latest_block_number, block_time):
     from protocol import K_OPEN
     next_block = latest_block_number + 1
     epoch = epoch_of(next_block)
-    beacon, open_reg, bonded_reg, total_open, total_bonded, _bwt, open_shares = _mining_status_lanes(epoch)
+    beacon, open_reg, bonded_reg, open_weights, total_bonded, _bwt = _mining_status_lanes(epoch)
+    total_open = sum(open_weights.values())
     from .mining_ops import open_lane_draw_registry
     _open_draw = open_lane_draw_registry(open_reg, next_block)
-    my_open = open_shares(open_reg[address]["fidelity"], epoch) if address in _open_draw and not open_reg[address].get("seasoning") else 0
+    my_open = open_weights.get(address, 0)
     my_bonded = _bwt(bonded_reg[address]) if address in bonded_reg else 0
     # SAY WHY A PRESENT PHONE EARNS 0 (2026-12-19): an owner whose new phone key was seasoning (protocol.key_seasoning) saw
     # "Collecting" beside "collecting 0.0000 · dividend 0.0000" and nothing else, and asked whether it was broken. The

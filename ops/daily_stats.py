@@ -49,7 +49,7 @@ _GAUGES = ("peers", "open", "bonded", "mempool", "volatility")   # daily-peak ga
 # before this shipped carry none and are served null — "not measured yet", never a fake zero.
 #   chain_bytes — the chain's size on THIS node's drive (nado._chain_size total: block bodies, state, snapshots, exec), so the
 #                 growth per day is visible (operator 2026-12-15: "did you add a chart over time for disk size?")
-_LEVELS = ("supply", "accounts", "identities", "chain_bytes")
+_LEVELS = ("supply", "accounts", "identities", "chain_bytes", "live_phone", "live_pc", "live_wallet", "live_other")
 LEVELS_EVERY = 1800
 _FLOORS = ("up_agree", "tip_agree")                              # daily-low gauges (min)
 _SPAN = ("ts_first", "ts_last", "gap_max", "span_blocks")        # the day's block-time span, its longest gap (s), and

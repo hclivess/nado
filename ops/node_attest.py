@@ -23,7 +23,7 @@ from ops import faults
 import threading
 import time
 
-from protocol import EPOCH_LENGTH, FIDELITY_MIN_GAP_EPOCHS, POSW_TARGET_MARGIN
+from protocol import DEVICE_KINDS, EPOCH_LENGTH, FIDELITY_MIN_GAP_EPOCHS, POSW_TARGET_MARGIN
 
 MAX_DROPS = 2000                 # senders held at once (a relay serving many nodes)
 MAX_PER_SENDER = 4               # distinct statements kept per sender (a griefer cannot overwrite the real one)
@@ -331,7 +331,8 @@ def device_histogram(rows, epoch_now: int, present) -> dict:
 
 # The map's four markers. A class the map does not know yet is drawn as "other" rather than dropped, so a new device
 # class shows up on the map the day it binds instead of silently shrinking the count.
-DEVICE_MAP_KINDS = {"android-key": "phone", "apple": "phone", "tpm": "pc", "ek": "pc", "ledger": "wallet", "trezor": "wallet"}
+# INVARIANT: the same table the share limit counts by (protocol.DEVICE_KINDS), so what is drawn is what is limited.
+DEVICE_MAP_KINDS = DEVICE_KINDS
 
 
 def live_device_classes(rows, epoch_now: int, present) -> dict:

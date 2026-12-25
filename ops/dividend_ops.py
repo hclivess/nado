@@ -14,8 +14,9 @@ immutable, revert-safe recert history — so we replay the exact ramp `apply_reg
 `fidelity_at_epoch` MUST stay byte-identical to that ramp (ops/account_ops.apply_register) — a fraud proof
 that miscomputes it would false-slash honest settlers. test_dividend_fidelity.py pins the two together.
 """
-from protocol import LEASE_EPOCHS_MAX, fidelity_step, dividend_weight, key_seasoning
+from protocol import LEASE_EPOCHS_MAX, fidelity_step, dividend_weight, key_seasoning, device_kind, kind_cap_live
 from ops import kv_ops
+from ops.mining_ops import share_limited
 
 _CARRIED = [None]
 _CARRIED_ABSENT = [None]
@@ -132,7 +133,7 @@ def weights_at_epoch(epoch: int) -> dict:
     re-derives."""
     # A 0 weight (no fidelity at all) means ABSENT from the set — the exec accrual floors listed weights to 1, so
     # listing is the grant. Gen 24 used this omission for probation; gen 25 has none, so only fidelity 0 is absent.
-    out = {}
+    out, kinds = {}, {}
     for addr in present_at_epoch(epoch):
         # DIVIDENDS REQUIRE ATTESTATION: a genesis-seeded identity (only recert at epoch 0, never attested) produces
         # blocks but takes no dividend. Same recert history the present set is derived from, so every node and the
@@ -150,13 +151,51 @@ def weights_at_epoch(epoch: int) -> dict:
         # above the one being applied (a revert restores it exactly), so reading today's list and keeping the starts
         # <= epoch IS the list as of epoch — the replay of any past epoch agrees with what was live then.
         # INVARIANT: the same protocol.key_seasoning get_open_registry applies live; never a second reading of it.
-        ks = (kv_ops.get_account(addr) or {}).get("keystarts")
+        account = kv_ops.get_account(addr) or {}
+        ks = account.get("keystarts")
         if ks and key_seasoning(ks, recs[-1], epoch):
             continue
         w = dividend_weight(fidelity_at_epoch(addr, epoch), epoch)
         if w > 0:
             out[addr] = w
+            kinds[addr] = device_kind(account.get("devkey"))
+    # NO KIND OF DEVICE TAKES MORE THAN TWO THIRDS (protocol.DEVICE_KIND_CAP_HEIGHT), the open draw's own function. The
+    # kind is the account's CURRENT device, so this is only right at the block that ends `epoch`, where the weights are
+    # committed (block_pipeline, epoch_weights_commit). INVARIANT: from the gate a finished epoch is read from its
+    # committed row and never rebuilt (nado.get_open_weights, settle_chain.l1_weights_at refuse).
+    if kind_cap_live(epoch):
+        out = share_limited(out, kinds)
     return referral_split(out, epoch)
+
+
+def live_weights(registry: dict, epoch: int) -> dict:
+    """The dividend weights of the epoch still running, from account_ops.get_open_registry: what weights_at_epoch(epoch)
+    will commit if nobody comes or goes, before the referral slice."""
+    weights = {}
+    for addr, info in registry.items():
+        # seasoning a new phone key = absent, as weights_at_epoch pays it (protocol.PHONE_KEY_SEASON_HEIGHT)
+        if info.get("seasoning"):
+            continue
+        w = dividend_weight(info.get("fidelity", 0), epoch)
+        if w > 0:                                   # fidelity 0 = absent (protocol.dividend_weight)
+            weights[addr] = w
+    if kind_cap_live(epoch):
+        weights = share_limited(weights, {a: i.get("kind") for a, i in registry.items()})
+    return weights
+
+
+def kind_shares(registry: dict, epoch: int) -> dict:
+    """{kind: {"earning": identities, "share_bps": its part of the dividend as paid now}}, for /device_stats and the
+    wallet's chart. The parts are the ones paid, share limit included. Display only."""
+    kinds = {a: device_kind((kv_ops.get_account(a) or {}).get("devkey")) for a in registry}
+    weights = live_weights(registry, epoch)
+    total = sum(weights.values())
+    out = {}
+    for a, w in weights.items():
+        k = out.setdefault(kinds[a], {"earning": 0, "weight": 0})
+        k["earning"] += 1
+        k["weight"] += w
+    return {k: {"earning": v["earning"], "share_bps": v["weight"] * 10_000 // total} for k, v in sorted(out.items())}
 
 
 def referral_split(weights: dict, epoch: int) -> dict:

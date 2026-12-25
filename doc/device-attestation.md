@@ -752,6 +752,30 @@ and claim are untouched: every attested device is weighted by fidelity. (3) "imp
 `dividend_weight = min(fidelity, 15)` from `DIVIDEND_WEIGHT_CAP_V2_EPOCH` (30 before), gated inside the one function
 both the live commit and the fraud-proof replay call.
 
+## No kind of device takes more than two thirds (`DEVICE_KIND_CAP_HEIGHT`, 2026-12-25, #270)
+
+One device is one identity, so a farm of ten thousand phones is ten thousand honest identities. From epoch 13970 the
+heaviest **kind** of device (phone, computer, hardware wallet, anything else) holds at most two thirds of an epoch's
+dividend weight and of the open-lane draw. `mining_ops.share_limited` is the only reading of the rule.
+
+- **It names nobody.** One formula over whatever kinds are present; swapping the labels swaps the answer. A kind is what
+  the device is, never whose certificate vouches for it.
+- **A maximum, not a quota.** A kind under the limit is paid the same integers as before. No registration is refused, and
+  a member of the limited kind still earns its part of the two thirds.
+- **The kept part grows with the others.** With `n` identities of the other kinds, `min(n, 50) / 150` of the weight is
+  kept for them: a third from fifty on. One rare device is never handed more than 1/150 by the rule.
+- **One kind alone is not cut**, so a network of one kind keeps working.
+
+On 2026-12-25 it cut nobody: computers held 60 % of the dividend, phones 28 %, hardware wallets 12 %.
+
+**What it does not do.** A farm that buys several kinds passes under it. When one kind is farmed, honest owners of that
+kind are squeezed into the two thirds with the farm, and whoever holds the other kinds is paid better. It says nothing
+about finality, settlement or the bonded lane: those are stake.
+
+The weights now depend on the device an identity held when the epoch closed, so a finished epoch is read from the row
+its boundary block committed (`epochw:`) and never rebuilt. `/device_stats` → `kinds` gives each kind's share as paid;
+`/daily_stats` keeps the live devices per kind for every day.
+
 ## Gates and the next reroll
 
 Every gate in this document was written `<live height> if CHAIN_GENERATION == 25 else <1|0>` (protocol.py, "GATE

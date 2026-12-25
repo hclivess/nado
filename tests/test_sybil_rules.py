@@ -80,11 +80,11 @@ def t4_wiring():
     nado = open(os.path.join(ROOT, "nado.py")).read()
     ms = open(os.path.join(ROOT, "memserver.py")).read()
     js = open(os.path.join(ROOT, "static", "interface.js")).read()
+    dops = open(os.path.join(ROOT, "ops", "dividend_ops.py")).read()
     check("no per-IP registration budget survives in the node", "max_registrations_per_ip" not in ms and "allow_registration(" not in nado)
-    check("live open weights list only positive weights (fidelity 0 absent)", "if w > 0:" in nado[nado.index("async def get_open_weights"):nado.index("async def duty_committee")])
+    check("live open weights list only positive weights (fidelity 0 absent)", "live_weights(reg, epoch)" in nado[nado.index("async def get_open_weights"):nado.index("async def duty_committee")] and "if w > 0:" in dops[dops.index("def live_weights("):dops.index("def referral_split(")])
     check("wallet: lease truth next to the countdown", "a saved seed phrase does not renew itself" in js)
     check("wallet: no probation wording is shown any more", 'i18("wal.probation' not in js)
-    dops = open(os.path.join(ROOT, "ops", "dividend_ops.py")).read()
     check("dividend replay uses the epoch-aware weight", "dividend_weight(fidelity_at_epoch(addr, epoch), epoch)" in dops)
 
 

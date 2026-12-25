@@ -1698,6 +1698,8 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
 #                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
+#                                    DEVICE_KIND_CAP_HEIGHT (838200, L1 height = epoch 13970; -> 1: no kind of device
+#                                      holds more than two thirds of the dividend or open-lane weight),
 #                                    CLOCK_SLEW_HEIGHT (880000, exec block; -> 1: contract TIME runs slower for
 #                                      CLOCK_SLEW_BLOCKS until it meets real time, then at the measured pace —
 #                                      "THE CHAIN CLOCK RETURNS TO REAL TIME"),
@@ -2600,6 +2602,37 @@ PHONE_KEY_SEASON_HEIGHT = 733800 if CHAIN_GENERATION == 29 else 1   # the start 
 # a row naming that identity, so both still season; a key back within the season starts one as before. Below the height
 # every start is written as before.
 PHONE_KEY_RETURN_HEIGHT = 765600 if CHAIN_GENERATION == 29 else 1   # the start of epoch 12760
+# ---------------------------------------------------------------------------------------------------------------
+# NO KIND OF DEVICE TAKES MORE THAN TWO THIRDS (2026-12-25, #270). One device is one identity, so ten thousand phones of
+# one model were ten thousand honest identities, and nearly the whole dividend and open lane. From DEVICE_KIND_CAP_HEIGHT
+# the weights of an epoch are cut so the heaviest KIND of device holds at most KIND_SHARE_NUM / KIND_SHARE_DEN of them
+# (mining_ops.share_limited).
+#   * THE RULE NAMES NO KIND, NO BRAND AND NO CERTIFICATE. It is one formula over whatever kinds are present; relabelling
+#     them changes nothing. A kind is what the thing IS (a phone, a computer, a hardware wallet), never whose certificate
+#     vouches for it: both TPM routes are one kind, both phone makers' certificates are one kind.
+#   * IT IS A MAXIMUM, NEVER A QUOTA, and it refuses nobody: a kind under the limit is paid exactly as before, and an
+#     identity of the limited kind still earns, its kind's part shared pro rata.
+#   * A THIRD IS NOT HANDED TO A HANDFUL. The part kept for the other kinds grows with how many identities they have:
+#     n / (KIND_FULL_OTHERS * 3), a third from KIND_FULL_OTHERS on, so one device of a rare kind is never given more
+#     than 1/150 by this rule. With one kind alone there is nothing to share with and nothing is cut (liveness).
+# It bounds the dividend and the open lane. Finality, settlement and the bonded lane are stake and are untouched.
+# What it does NOT stop, stated so nobody relies on it: a farm that buys several kinds (doc/device-attestation.md).
+DEVICE_KINDS = {"android-key": "phone", "apple": "phone", "tpm": "pc", "ek": "pc", "ledger": "wallet", "trezor": "wallet"}
+DEVICE_KIND_CAP_HEIGHT = 838200 if CHAIN_GENERATION == 29 else 1   # the start of epoch 13970
+KIND_SHARE_NUM, KIND_SHARE_DEN = 2, 3
+KIND_FULL_OTHERS = 50
+KIND_WEIGHT_SCALE = 1000   # a cut weight is rounded down at a thousandth of a weight unit, never to nothing
+
+
+def device_kind(device_key) -> str:
+    """The kind of device behind a `devkey` ("<class>:<id>"); "other" for no key or a class DEVICE_KINDS does not name,
+    which is then a kind like any other."""
+    return DEVICE_KINDS.get(str(device_key or "").split(":", 1)[0], "other")
+
+
+def kind_cap_live(epoch: int) -> bool:
+    """Is the share limit in force for `epoch`? Judged by epoch, as weights are."""
+    return int(epoch) >= DEVICE_KIND_CAP_HEIGHT // EPOCH_LENGTH
 # ---------------------------------------------------------------------------------------------------------------
 # AN ATTESTATION KEY IS RSA-2048 OR LARGER (2026-12-18 re-audit, F9). validate_aik_pub_area checks the attestation
 # key's attributes (restricted, signing, fixed, TPM-originated) but not its size, and that key's certify signatures

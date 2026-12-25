@@ -109,6 +109,10 @@ withdrawal + a nullifier so each accrual epoch is claimed once). So:
 - What makes a per-capita payout safe is therefore the entry rule: one genuine attested device, one identity
   ([device-attestation.md](device-attestation.md)). A larger share takes more devices.
 
+**Per kind of device** (`DEVICE_KIND_CAP_HEIGHT`, epoch 13970, #270): the heaviest kind of device holds at most two thirds
+of an epoch's weight, so one bulk purchase cannot take the whole dividend. See
+[device attestation](device-attestation.md), "No kind of device takes more than two thirds".
+
 ## 6. The one incentive to tune: the producer tip
 
 If `OPEN_TIP_BPS` is too low, an open producer has little reason to actually assemble and broadcast the block

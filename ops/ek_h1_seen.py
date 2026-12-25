@@ -148,14 +148,15 @@ def summary(home, proven=None):
     counted = [r for r in rows.values() if isinstance(r, dict) and "h1" in r]
     out = {"chips_measured": len(counted), "pending": len(rows) - len(counted), "none": 0, "unreadable": 0,
            "not_certified": 0, "same_key": 0, "second_certified_key": 0, "another_chips_key": 0,
-           "second_key_by_manufacturer": {}}
+           "second_key_by_manufacturer": {}, "by_manufacturer": {}}
     for r in counted:
+        m = r.get("mfr") or "?"
+        out["by_manufacturer"][m] = out["by_manufacturer"].get(m, 0) + 1    # whose chips the PCs here carry (#270)
         k = r.get("h1")
         if k == "second_certified_key" and r.get("hk") and r.get("hk") in rows:
             k = "another_chips_key"                    # a borrowed low-range certificate (docstring)
         if k in out:
             out[k] += 1
         if k == "second_certified_key":
-            m = r.get("mfr") or "?"
             out["second_key_by_manufacturer"][m] = out["second_key_by_manufacturer"].get(m, 0) + 1
     return out

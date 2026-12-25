@@ -20,7 +20,8 @@ Design:
 from hashing import blake2b_hash
 from protocol import DOMAIN_RANDAO_COMMIT, DOMAIN_RANDAO_BEACON
 from protocol import (B_MIN, EPOCH_LENGTH, FIDELITY_CAP, BOND_RAMP_EPOCHS,
-                      K_OPEN, OPEN_BASE_FLOOR, OPEN_FID_BONUS)
+                      K_OPEN, OPEN_BASE_FLOOR, OPEN_FID_BONUS, KIND_SHARE_NUM, KIND_SHARE_DEN, KIND_FULL_OTHERS,
+                      KIND_WEIGHT_SCALE, kind_cap_live)
 
 
 def epoch_of(block_number: int) -> int:
@@ -208,9 +209,53 @@ def open_weight(info: dict, epoch=None) -> int:
     return open_shares(info.get("fidelity"), epoch)
 
 
-def _open_weight(epoch: int):
-    """Weight function (closure over the draw's epoch) for the open-lane draw (open_weight)."""
-    return lambda info: open_weight(info, epoch)
+def kind_limit(weights: dict, kinds: dict):
+    """The kind that holds more than its share of `weights` ({address: weight}, {address: kind}), as
+    (kind, num, den): its members' weights are to be multiplied by num / den. None when no kind is over the limit.
+
+    protocol.py "NO KIND OF DEVICE TAKES MORE THAN TWO THIRDS". One formula for every kind: with O the weight of all the
+    OTHER kinds, n how many identities they have and m = min(n, KIND_FULL_OTHERS), the others are kept m / (3 *
+    KIND_FULL_OTHERS) of the whole. At most one kind can hold over two thirds, so one pass settles it. Integers only."""
+    by_kind, count = {}, {}
+    for address, w in weights.items():
+        if w > 0:
+            k = kinds.get(address) or "other"
+            by_kind[k] = by_kind.get(k, 0) + w
+            count[k] = count.get(k, 0) + 1
+    if len(by_kind) < 2:
+        return None                 # LIVENESS: one kind alone has nobody to share with
+    # a tie at the top cannot be over the limit, so which of two equals `max` returns never matters; sorted all the same
+    top = max(sorted(by_kind), key=by_kind.get)
+    others = sum(by_kind.values()) - by_kind[top]
+    m = min(sum(count.values()) - count[top], KIND_FULL_OTHERS)
+    full = KIND_SHARE_DEN * KIND_FULL_OTHERS
+    kept = m * (KIND_SHARE_DEN - KIND_SHARE_NUM)          # the others' part, out of `full`
+    num, den = others * (full - kept), kept * by_kind[top]
+    return (top, num, den) if num < den else None
+
+
+def share_limited(weights: dict, kinds: dict) -> dict:
+    """`weights` with no kind of device over its share (kind_limit). Unchanged when none is. When one is, every weight is
+    in units of 1 / KIND_WEIGHT_SCALE and the limited kind's are cut, at least 1 each: the rule refuses nobody.
+    INVARIANT: the open draw, the dividend's weights, the live /get_open_weights and mining_status all call THIS; a
+    second reading of the rule anywhere would show a wallet a share the chain does not pay."""
+    limit = kind_limit(weights, kinds)
+    if limit is None:
+        return weights
+    kind, num, den = limit
+    return {a: (max(1, w * KIND_WEIGHT_SCALE * num // den) if w > 0 and (kinds.get(a) or "other") == kind
+                else w * KIND_WEIGHT_SCALE) for a, w in weights.items()}
+
+
+def open_lane_weights(registry: dict, epoch: int, seasoned: bool = True) -> dict:
+    """{address: weight} of the open lane's draw at `epoch`: open_weight per identity, then the share limit per kind of
+    device from protocol.DEVICE_KIND_CAP_HEIGHT. `seasoned=False` is the liveness fallback that counts identities still
+    seasoning a phone key."""
+    weights = {a: (open_weight(i, epoch) if seasoned else open_shares(i.get("fidelity"), epoch))
+               for a, i in registry.items()}
+    if not kind_cap_live(epoch):
+        return weights
+    return share_limited(weights, {a: i.get("kind") for a, i in registry.items()})
 
 
 def _weighted_draw(registry: dict, weight_fn, beacon: str, slot: int):
@@ -302,13 +347,14 @@ def select_producer_two_lane(open_registry: dict, bonded_registry: dict, beacon:
     # the open draw registry (open_lane_draw_registry: every attested identity, staked or not)
     open_draw = open_lane_draw_registry(open_registry, slot)
     def _open_draw_live():
-        w = _weighted_draw(open_draw, _open_weight(slot // EPOCH_LENGTH), beacon, slot)
+        # INVARIANT: weights come from open_lane_weights (seasoning, then the share limit per kind of device)
+        w = _weighted_draw(open_lane_weights(open_draw, slot // EPOCH_LENGTH), int, beacon, slot)
         # LIVENESS: seasoning must never STALL the chain. If every open identity is seasoning (a fresh chain whose only
         # identities just signed up) the registry is non-empty but weighs 0; draw it unseasoned rather than skip, exactly
         # as the bonded ramp falls back. Below PHONE_KEY_SEASON_HEIGHT nobody seasons, so this never fires there.
         # INVARIANT: BOTH open draws (the open slot and the bootstrap bonded slot) go through here.
         if w is None and open_draw:
-            w = _weighted_draw(open_draw, lambda i: open_shares(i.get("fidelity"), slot // EPOCH_LENGTH), beacon, slot)
+            w = _weighted_draw(open_lane_weights(open_draw, slot // EPOCH_LENGTH, seasoned=False), int, beacon, slot)
         return w
     if lane_of(slot, beacon) == "open":
         winner = _open_draw_live()
@@ -322,8 +368,7 @@ def select_producer_two_lane(open_registry: dict, bonded_registry: dict, beacon:
     if not bonded_registry:
         # BOOTSTRAP LIVENESS: zero stake exists -> no capital lane to protect -> let open produce this
         # bonded slot so the chain still advances (halts otherwise). Reverts the moment any stake bonds.
-        # _open_weight is a FACTORY (closure over the epoch, since the probation-aware open_shares); passing
-        # the factory itself made _weighted_draw compare a function with 0 and raise — the very halt this
-        # branch exists to prevent, on a no-premine chain's first bonded slot or an all-withheld RANDAO epoch.
+        # Through the same _open_draw_live as the open slot: a second, hand-written draw here once raised — the very
+        # halt this branch exists to prevent, on a no-premine chain's first bonded slot or an all-withheld RANDAO epoch.
         return _open_draw_live()
     return None                                                  # stake exists but draw failed -> skip (no leak)

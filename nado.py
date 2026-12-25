@@ -2632,6 +2632,8 @@ async def device_stats(request):
         from ops.account_ops import get_open_registry
         from ops.mining_ops import epoch_of
         from ops.node_attest import device_histogram
+        from ops.dividend_ops import kind_shares
+        from protocol import DEVICE_KIND_CAP_HEIGHT
         h = int(memserver.latest_block["block_number"])
         if _device_stats_cache["height"] == h and _device_stats_cache["data"] is not None:
             return _device_stats_cache["data"]
@@ -2639,9 +2641,11 @@ async def device_stats(request):
             if _device_stats_cache["height"] == h and _device_stats_cache["data"] is not None:
                 return _device_stats_cache["data"]
             epoch = epoch_of(h + 1)
-            present = set(get_open_registry(epoch))
+            reg = get_open_registry(epoch)
+            present = set(reg)
             data = device_histogram(kv_ops.devbind_rows(), epoch, present)
-            data.update({"height": h, "epoch": epoch, "present_total": len(present)})
+            data.update({"height": h, "epoch": epoch, "present_total": len(present),
+                         "kinds": kind_shares(reg, epoch), "kind_limit_height": DEVICE_KIND_CAP_HEIGHT})
             _device_stats_cache.update(height=h, data=data)
             return data
     return _resp(await asyncio.to_thread(_work))
@@ -3094,19 +3098,19 @@ async def get_open_weights(request):
             if max(0, e - saturation_lookback_at(e)) < _kv.meta_get_int("gc_rows_below", 0):
                 return {"error": "epoch too old: recert history pruned (bootstrap the exec node "
                                  "from a settled checkpoint)", "epoch": e}
+            # A FINISHED EPOCH IS READ, NEVER REBUILT, from protocol.DEVICE_KIND_CAP_HEIGHT: its weights depend on the
+            # device each identity had at the boundary, which only the committed row knows (dividend_ops.weights_at_epoch)
+            from protocol import kind_cap_live
+            if kind_cap_live(e) and e < epoch_of(memserver.latest_block["block_number"]):
+                return {"error": "epoch too old: its weights are not committed on this node (bootstrap the exec "
+                                 "node from a settled checkpoint)", "epoch": e}
             return {"epoch": e, "weights": weights_at_epoch(e)}
         from ops.account_ops import get_open_registry
         epoch = epoch_of(memserver.latest_block["block_number"])
         reg = get_open_registry(epoch)
-        from protocol import dividend_weight
-        weights = {}
-        for addr, info in reg.items():
-            # seasoning a new phone key = absent, as dividend_ops.weights_at_epoch pays it (protocol.PHONE_KEY_SEASON_HEIGHT)
-            if info.get("seasoning"):
-                continue
-            w = dividend_weight(info.get("fidelity", 0), epoch)
-            if w > 0:                                   # probation = absent (protocol.dividend_weight)
-                weights[addr] = w
+        # seasoning, the weight curve and the share limit per kind of device, as the epoch will be paid
+        from ops.dividend_ops import live_weights
+        weights = live_weights(reg, epoch)
         # the referral slice and scale (protocol.py "REFERRALS"), through the SAME function the committed weights use,
         # so the live numbers a wallet shows are cut the way the epoch will be paid
         from ops.dividend_ops import referral_split
@@ -4593,7 +4597,14 @@ def _long_term_levels(tip):
         from ops.mining_ops import epoch_of
         from ops.node_attest import device_histogram
         ep = epoch_of(tip + 1)
-        out["identities"] = int(device_histogram(kv_ops.devbind_rows(), ep, set(get_open_registry(ep))).get("live_total") or 0)
+        classes = device_histogram(kv_ops.devbind_rows(), ep, set(get_open_registry(ep)))
+        out["identities"] = int(classes.get("live_total") or 0)
+        # the day's live devices per KIND, so a farm of one kind shows as a curve, not a surprise (#270)
+        from protocol import DEVICE_KINDS
+        live = dict.fromkeys(("phone", "pc", "wallet", "other"), 0)
+        for cls, n in classes["classes"].items():
+            live[DEVICE_KINDS.get(cls, "other")] += int(n["live"])
+        out.update({f"live_{k}": n for k, n in live.items()})
     except Exception:
         faults.note()
         pass
