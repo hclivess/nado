@@ -9,7 +9,7 @@ The one-line thesis: **NADO L1 should never grow a general virtual machine.**
 Programmability belongs in a *separate execution layer* that uses NADO only for the two
 things a base layer is uniquely good at — **ordering** and **data availability (DA)** —
 and that touches consensus, at most, through a single bounded **proof verifier**. This
-keeps every property that makes NADO *NADO* (fair phone-mining, post-quantum security,
+keeps every property that makes NADO *NADO* (fair participation by phone, post-quantum security,
 objective finality, deliberate simplicity) intact.
 
 ---
@@ -35,7 +35,7 @@ argument.
 
 NADO's identity is structural, not marketing:
 
-- **Phone-mineable.** The two-lane OPEN/BONDED design (`doc/mining.md`) exists so a phone
+- **phone-validated.** The two-lane OPEN/BONDED design (`doc/mining.md`) exists so a phone
   can validate and produce in slot time. A general VM on L1 makes *block validation*
   unbounded — every node must re-execute every contract — which silently demotes phones
   from validators to light clients. That is a different project.
@@ -45,7 +45,7 @@ NADO's identity is structural, not marketing:
   consensus-critical surface you can add: the interpreter *becomes* consensus, gas
   metering must be bit-identical across nodes, and any nondeterminism (a JIT, a float, an
   unmetered loop) is a chain split.
-- **Browser-reproducible determinism.** The light-miner must recompute identical hashes
+- **Browser-reproducible determinism.** The light client must recompute identical hashes
   and txids (`doc/determinism-and-chain-id.md`): canonical JSON, **no floats**,
   BigInt-safe integers. A consensus-embedded VM would have to honor the same bar inside
   every opcode.
@@ -149,7 +149,7 @@ chain that uses NADO for ordering + DA" than "an L2 secured by NADO." That is th
 iterate on their own cadence without ever risking the base layer. Section 4 is what
 upgrades it into a real rollup.
 
-### 3.3 DA constraints that protect phone-mining
+### 3.3 DA constraints that protect participation by phone
 
 Even opaque blobs are not free: they grow block size, and phones download/relay blocks.
 The following are **hard requirements**, not optimizations — without them, DA quietly
@@ -161,7 +161,7 @@ re-burdens the exact property we set out to protect:
   blob by hash in the block header preimage; the body need only be available for a
   bounded availability window, after which full execution nodes (not L1, not phones) are
   the durable store.
-- **Phones sync headers + payment state and skip blob bodies.** The light-miner already
+- **Phones sync headers + payment state and skip blob bodies.** The light client already
   reproduces only what it needs (`doc/determinism-and-chain-id.md`); a phone validates
   that a blob of the committed hash/size was *available and paid for*, never its contents.
 - **Blob fees price bytes, not computation.** This is a small, clean DA-fee term
@@ -278,7 +278,7 @@ coherent story rather than a quantum-soft L2 bolted onto a quantum-hard L1.
   a contract.
 
 This is the whole point: the blast radius of programmability is confined to a byte carrier
-and a proof checker. Phone-mining, the audit posture, finality, and the simple L1 fee UX
+and a proof checker. Participation by phone, the audit posture, finality, and the simple L1 fee UX
 are untouched.
 
 ---

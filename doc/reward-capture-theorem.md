@@ -1,4 +1,4 @@
-# Theorem — the worst case: one miner trying to take every reward
+# Theorem — the worst case: one participant trying to take every reward
 
 This note bounds what a **single adversary** can capture in NADO, separately for **blocks** and for **coins**. Blocks:
 an attacker with no stake is capped at the open lane (30 %), and every point above that must be *bought* with a
@@ -57,7 +57,7 @@ slots.
 **2. Open lane — capped at `OPEN_BPS`.** Each open slot's producer is a deterministic draw over the
 present open registry, weighted by `open_shares ∈ [OPEN_BASE_FLOOR, OPEN_BASE_FLOOR+OPEN_FID_BONUS] =
 [2,10]`. A's expected wins among open slots is its weight fraction `w`. Hence A takes `w · N·OPEN_BPS`
-open slots. Because honest miners always hold some weight, `w < 1` strictly, but registering more Sybils
+open slots. Because honest participants always hold some weight, `w < 1` strictly, but registering more Sybils
 drives `w → 1`; the **supremum** of open-lane capture is therefore `N·OPEN_BPS` — i.e. at most **all of the
 30% lane, and never one slot more**, no matter the identity count. This is the structural, population-
 independent Sybil ceiling (whitepaper §2.2).
@@ -99,7 +99,7 @@ treasury's 10 % is never part of any of them. ∎
    there is nobody else staking. There is no mechanism by which A monopolizes production while
    others still hold meaningful stake or open-lane presence.
 
-4. **The treasury 10% is unreachable by mining.** Even a 100%-block adversary captures at most 90% of
+4. **The treasury 10% is unreachable by collecting.** Even a 100%-block adversary captures at most 90% of
    emission; the treasury cut is a protocol split, not a producer reward.
 
 5. **No profit motive.** Reaching high `s` means *buying/earning and locking* ~all the stake; the rewards

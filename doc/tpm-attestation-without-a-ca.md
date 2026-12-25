@@ -129,7 +129,7 @@ may reject and carries no endorsement certificate at all.
 - **We inherit AMD's and Intel's factories.** Mis-issuance or a leaked vendor CA lands on us. The same trust
   already extended to the Google and Apple roots we pin.
 - **Attestation proves authorisation, not presence.** The chip authorises an identity at registration and
-  renewal; mining happens wherever the wallet is. True of the phone path too.
+  renewal; collecting happens wherever the wallet is. True of the phone path too.
 
 ## Real vendor certificates are not strict DER — so EK parsing is in Rust
 

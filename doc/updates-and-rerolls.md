@@ -180,4 +180,4 @@ What this reroll changes (doc/device-attestation.md): every register tx carries 
 (DEVICE_ATTEST_HEIGHT = 1, unconditional); PoSW, reg_difficulty, the per-IP entry budget and identity cap,
 probation, the node auto-register and the gen-24 gates are retired (pinned by tests/test_gen25_retirements.py).
 Nodes no longer join the open lane themselves; they earn in the bonded lane. Wallets attest at every
-registration; a device that cannot attest sees why on the Mining page.
+registration; a device that cannot attest sees why on the Wallet page.

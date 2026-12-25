@@ -41,7 +41,7 @@ attacker *can* do is (a) flood the open lane, or (b) buy bonded stake. Both are 
 
 ## 3. The cheap path is hard-capped at ~30%
 
-Anyone can mine the OPEN lane with zero coins. But the open lane is allocated a fixed slice of each epoch's
+Anyone can collect the OPEN lane with zero coins. But the open lane is allocated a fixed slice of each epoch's
 slots: `K_OPEN / EPOCH_LENGTH = 18 / 60 = 30%`. **No matter how many identities exist**, the open lane wins
 at most 30% of blocks. The [reward-capture theorem](reward-capture-theorem.md) proves a free / Sybil actor
 cannot exceed 30% of blocks through it.

@@ -72,7 +72,7 @@ stands in the file beside it, and each module-level cache of the node has a row.
 | `_local_ips_cache` | `ops/peer_ops.py` | the machine's own addresses | never |
 | `_repo_head_cache` | `ops/self_update.py` | the checkout's commit; git is a subprocess | 60 s |
 | `_buckets` | `ops/ratelimit.py` | requests per caller | a sliding window |
-| `_ms_lanes_cache` | `ops/block_ops.py` | the lane totals on the mining page | write generation, epoch |
+| `_ms_lanes_cache` | `ops/block_ops.py` | the lane totals on the wallet page | write generation, epoch |
 | `_ENC_CACHE` | `nado.py` | encoded answers for the latest block and accounts | write generation |
 | `_HASH_ATTEST_CACHE` | `nado.py` | the signed hash of a height, so nobody can make the node sign at will | the tip changes |
 | `_wealth_cache` | `nado.py` | the account scan behind the wealth page | a new block; one scan at a time |

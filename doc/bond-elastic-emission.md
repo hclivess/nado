@@ -8,7 +8,7 @@ these into mainnet genesis; betanet is a live sanity check, not a tuning round.
 
 Advanced tech does not pump a token — supply discipline and value accrual do (see STRK: best-in-class STARKs,
 −98% price, killed by insider unlocks and a token that captured no usage). NADO already removes the *supply
-attack* (no premine, no VC cliffs — every coin mined). This design makes NADO **net-deflationary under real
+attack* (no premine, no VC cliffs — every coin earned as a block reward). This design makes NADO **net-deflationary under real
 usage** — strictly harder than Bitcoin, which only *disinflates* to a fixed cap and never shrinks.
 
 Three stacked hardness layers, all driven by the network's own success:
@@ -56,7 +56,7 @@ distribution rate, so the *curve* carries the hardness, not the base.
 | 100% (unreachable) | 0.17 | 0.0166 ← perpetual tail |
 
 `m(0)=1`: at genesis nobody can bond (no coins yet — fair launch), so emission starts at full base — max
-distribution to zero-coin open-lane miners exactly when it should. Convex `exp` rewards the first bonders and
+distribution to zero-coin open-lane participants exactly when it should. Convex `exp` rewards the first bonders and
 drops into scarcity fast. Bounded `[M_MIN,1]` never boosts above base and never hits zero.
 
 ## Layer 2 — the money table: net issuance (deflation)
@@ -112,7 +112,7 @@ ideal: no cliff, no cap anxiety, yet net-deflationary.
 | premine / insiders | none | none | none |
 | supply cap | 21M hard | none (tail) | **none (tail)** — deliberate, avoids the security cliff |
 | tail emission | → 0 (cliff risk) | flat 0.6/blk | **`m(r)·BASE`, floored ~0.0166/blk (~87,000/yr @6s)** |
-| fees | paid to miner (recycled) | paid to miner | **destroyed** |
+| fees | paid to participant (recycled) | paid to participant | **destroyed** |
 | net supply at maturity | asymptotes to cap (never falls) | mild perpetual inflation | **falls** (deflationary under usage) |
 | tightening driver | fixed schedule | none | usage (fee burn) **+** conviction (bonding) |
 
@@ -164,7 +164,7 @@ whale over-bonding only burns its own yield (no per-identity cap since 2026-08-2
 
 Fair-launch fairness is **access, not payout**: 30% of slots at zero capital, always. The open lane keeps 30%
 of the pie forever; the pie shrinks only as the network matures and coins get scarce/valuable. Early
-newcomers mine a big pie; late newcomers mine a small pie of an expensive coin. No lane carve-out needed.
+newcomers share a big pie; late newcomers share a small pie of an expensive coin. No lane carve-out needed.
 
 ## Determinism & anti-grind
 
@@ -176,7 +176,7 @@ incorporation the committed state *is* the block's parent state, and a snapshot 
 as-of its checkpoint — so every node type computes the identical multiplier. It is quantized to whole-percent
 buckets and looked up in a **hardcoded integer table** (no runtime float — a last-ULP `math.exp` diff could
 fork). Anti-grind: bonding *lowers* the briber's own reward (m shrinks) and a single actor barely moves the
-global ratio, and `BOND_RAMP_EPOCHS`(30) + unbonding friction blunt any bond→mine→unbond attempt. (An
+global ratio, and `BOND_RAMP_EPOCHS`(30) + unbonding friction blunt any bond→earn→unbond attempt. (An
 optional finalized-epoch lag on `r` could be added for extra caution; not currently needed.)
 
 ## Implementation (shipped)

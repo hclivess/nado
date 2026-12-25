@@ -290,7 +290,7 @@ def create_config(ip: str, config_path: str = None):
         # configs without the key correctly fall back to the protocol constant.
         "finality_depth": 45,
         "block_time": 6,
-        # AUTO-BOND (non-consensus): % of newly-mined earnings to auto-compound into bonded stake,
+        # AUTO-BOND (non-consensus): % of newly earned earnings to auto-compound into bonded stake,
         # unattended, so a fresh node joins the bonded lane hands-free; 0 disables it. Overridable via
         # the NADO_AUTO_BOND_PERCENT env var.
         #

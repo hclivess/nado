@@ -1,4 +1,4 @@
-# NADO: A Phone-Mineable, Fair-Launch, Post-Quantum Lightweight Blockchain
+# NADO: A Phone-Validated, Fair-Launch, Post-Quantum Lightweight Blockchain
 
 **2026, provisional draft.**
 
@@ -34,7 +34,7 @@
 
 NADO is a lightweight blockchain built around a **seamless, one-click experience**:
 every node serves a single **zero-install browser client** — **wallet, block
-explorer, miner, and alias manager in one** — at its root URL, so full interaction
+explorer, collecting page, and alias manager in one** — at its root URL, so full interaction
 with the chain is one tap away from *any* device (a phone, a laptop, a kiosk), with
 no app, no sync, and no seed ceremony. Under that surface, NADO is designed so that
 an ordinary phone, running that pure-browser client with no full node, can
@@ -51,9 +51,9 @@ blocks (currently 30%) regardless of how many identities register, giving a
 through block rewards (a flat base subsidy plus a capped, fee-weighted elastic
 term). A bonded block pays its producer 50 %, the presence dividend 40 % and the treasury 10 %; an open block
 pays a small producer tip and redistributes most of its reward as a **presence
-dividend** — a steady, fidelity-weighted stream to *everyone mining the open lane*,
+dividend** — a steady, fidelity-weighted stream to *everyone present in the open lane*,
 accrued off-L1 and collected on demand — so participation, not a rare jackpot, is
-what an open miner feels. Consensus hashing is over canonical JSON so a vendored-crypto browser
+what an open participant feels. Consensus hashing is over canonical JSON so a vendored-crypto browser
 client reproduces addresses, transaction IDs, and verification byte-for-byte.
 Derived state lives in a single schemaless, memory-mapped, ACID **LMDB** key-value
 store. Beyond payments, a **provable zkVM execution layer** settles to L1 against a
@@ -75,7 +75,7 @@ subset that is still unbuilt.
 
 ## 1. Motivation
 
-Most "anyone-can-mine" claims fail in one of four ways: mining is captured by
+Most "anyone can take part" claims fail in one of four ways: rewards are captured by
 specialized hardware; launches are not fair (premines, insider allocations);
 the cryptography is not quantum-resistant; or a "light" client still depends on
 trusted infrastructure. NADO targets all four simultaneously — and adds a fifth,
@@ -83,9 +83,9 @@ first-class goal: **the whole experience must be seamless.**
 
 - **Seamless — one client, any device, one tap.** The chain should not feel like
   infrastructure. Every node serves, at its root URL, a **single browser page that
-  is at once the wallet, the block explorer, the miner, and the alias manager** —
+  is at once the wallet, the block explorer, the place you collect, and the alias manager** —
   no install, no extension, no full node, no account signup. Open the link on a
-  phone and you can generate a post-quantum wallet, mine, send/receive, register a
+  phone and you can generate a post-quantum wallet, collect, send/receive, register a
   human-readable **alias** to receive to a name instead of a 49-char address,
   browse blocks and accounts, and see the live network — and, by design, **interact
   with contracts** (the separate execution layer, §Roadmap) — all in one place, all
@@ -94,22 +94,22 @@ first-class goal: **the whole experience must be seamless.**
   rest of the design serves.
 
   Contrast a browser-extension wallet (MetaMask and its kin): it only *holds keys*,
-  cannot mine, and gates every first action behind install-the-extension, back-up-a-
+  cannot collect, and gates every first action behind install-the-extension, back-up-a-
   seed, buy-gas, connect-to-a-dApp, switch-networks. NADO collapses that funnel to a
   URL. And because the whole thing is one shareable page with no install step,
   **onboarding is sending a link**: drop it in a group chat and whoever opens it is
-  immediately a full participant — mining, transacting, resolving aliases — who can
-  share it onward. The distance from "hears about it" to "is mining on it" is one tap;
+  immediately a full participant — collecting, transacting, resolving aliases — who can
+  share it onward. The distance from "hears about it" to "is collecting on it" is one tap;
   a single classroom becomes a school. Lowering the barrier to entry to a shared URL,
   and letting the network effect run, is a first-class design goal, not an afterthought.
-- **Phone-mineable.** Block production is decided by a single hash per slot over
+- **phone-validated.** Block production is decided by a single hash per slot over
   a public beacon, not by a hash race. There is nothing to grind, so a phone
   competes on equal terms with a datacenter. A winner is credited *by address*,
   so a phone can win a slot while offline and a relay can assemble the block on
   its behalf.
 - **Fair launch, no premine.** Genesis mints **zero** coins. There is no founder
   balance and no treasury seed; the chain bootstraps purely through the open
-  mining lane.
+  lane.
 - **Post-quantum.** Every signature is a NIST post-quantum standard, never
   elliptic-curve: ML-DSA-44/65/87 (FIPS 204, lattice-based) or SLH-DSA-128s/128f
   (FIPS 205, hash-based), chosen per account; new wallets make SLH-DSA-128f keys.
@@ -131,7 +131,7 @@ from block 1. Every gate is listed in the GATE LEDGER in `protocol.py` and in `d
 
 ---
 
-## 2. Two-Lane Diligence Mining
+## 2. Two-Lane Diligence Draw
 
 ### 2.1 Epochs, slots, and lanes
 
@@ -245,7 +245,7 @@ with `B_MIN = 10 NADO` per share and no per-identity cap. Two consequences:
   advantage — weight depends only on total bonded capital.
 - **No per-identity cap.** The former `BOND_CAP`/`MAX_SHARES` (1,000 NADO / 100 shares) was removed
   2026-08-25: it was per key, so a second key restored linear weight; finality safety assumes 2/3 honest
-  *stake* regardless of key count; it bound only honest single-key miners.
+  *stake* regardless of key count; it bound only honest single-key participants.
 
 > **Bonded time-ramp (sudden-whale defense, implemented).** A freshly-bonded identity
 > does **not** receive full producer weight immediately: its **producer-selection** weight
@@ -259,10 +259,10 @@ with `B_MIN = 10 NADO` per share and no per-identity cap. Two consequences:
 > defense there is the `bond_since` producer ramp above. *(implemented)*
 
 > **Bonded lane + FFG finality — now active (10-NADO entry).** With `B_MIN` at the old 1,000-NADO
-> level no fair-launch miner could grind enough to reach the bonding threshold, so the bonded registry
+> level no fair-launch participant could grind enough to reach the bonding threshold, so the bonded registry
 > sat **empty** and every block fell back to the zero-stake OPEN lane — no economic weight behind
 > blocks. Lowering `B_MIN` to **10 NADO** (the `BOND_CAP`/`MAX_SHARES` per-identity cap of that time was removed 2026-08-25)
-> made the threshold reachable for an ordinary miner, and the registry populated immediately: blocks now
+> made the threshold reachable for an ordinary participant, and the registry populated immediately: blocks now
 > produce on the **bonded lane** in stake-weighted proportion. Each lane carries distinct security — the
 > OPEN lane is Sybil-capped *presence*, the BONDED lane is stake-weighted *capital* that both draws
 > producers (this section) and backs finality. **Both** equivocation types are slashable: block-authorship
@@ -397,7 +397,7 @@ activation height (section 1, the GATE LEDGER in `protocol.py`); the values belo
 
 Genesis mints **zero** coins: `TREASURY_GENESIS = 0`. There is no founder
 allocation and no treasury seed. The chain bootstraps purely through the open
-mining lane — register for free, earn the base subsidy from block 1. *(implemented)*
+lane — register for free, earn the base subsidy from block 1. *(implemented)*
 
 > The testnet path may *seed bonded/open accounts* off-chain (from local files
 > or env), but this does **not** alter the genesis block hash and is **not** a
@@ -466,7 +466,7 @@ without a genuine 2/3 quorum.
 
 ### 4.4 Presence dividend — open-lane redistribution *(implemented; doc/presence-dividend.md)*
 
-Winner-take-all is a lottery: at populace scale any one open miner wins ~once every
+Winner-take-all is a lottery: at populace scale any one open participant wins ~once every
 `P` slots, so the lane *feels* empty even while it works. NADO instead pays the open
 lane's ~70% pool as a **presence dividend** — a steady stream to **everyone present**,
 weighted by fidelity, rather than a rare jackpot. Two hard constraints shape it, and
@@ -474,8 +474,8 @@ both are respected:
 
 - **No `O(P)` L1 writes.** The dividend accrues to **one** reserved L1 account
   (`DIVIDEND_POOL`), so L1 stays `O(1)` per block no matter the population. All
-  per-miner accounting happens **off-L1** on the execution node, which distributes
-  each epoch's pool growth **only among the miners present that epoch** (stop mining
+  per-participant accounting happens **off-L1** on the execution node, which distributes
+  each epoch's pool growth **only among the participants present that epoch** (stop collecting
   and you stop accruing), pro-rata by fidelity, remainder carried so no unit is lost.
   The accrual is a **deterministic function of the finalized block stream**: L1 tracks
   the per-epoch pool inflow, and the exec node distributes `inflow(E)` over
@@ -488,13 +488,13 @@ both are respected:
   redistribution changes *who inside the capped 30% gets paid and how smoothly*, never
   its size.
 
-Miners **collect on demand**: a `collect_dividend` blob burns the accrued balance into a
+Participants **collect on demand**: a `collect_dividend` blob burns the accrued balance into a
 Merkle leaf; once the execution root carrying it is **settled by the bonded quorum**, a
 fee-exempt `dividend_withdraw` releases the coins from the pool to the claimant, proven
 against the settled root (a dividend nullifier prevents double-claims). Dust never bloats
 L1 — it accumulates off-chain and materializes only when swept. The decimal floor is a
-non-issue: with 10-decimal `NADO`, the per-miner share stays ≥ 1 raw up to ~1.5 **trillion**
-miners, so the real bound is off-L1 bookkeeping, not precision.
+non-issue: with 10-decimal `NADO`, the per-participant share stays ≥ 1 raw up to ~1.5 **trillion**
+participants, so the real bound is off-L1 bookkeeping, not precision.
 
 ### 4.5 Bonding, whale dampening, and fees
 
@@ -538,7 +538,7 @@ miners, so the real bound is off-L1 bookkeeping, not precision.
   `attest`, `commit`, `reveal`, `settle`, `bridge_withdraw`, and `dividend_withdraw`.)
   The legacy `burn` mechanic is entirely removed. *(implemented)*
 - **No auto-bond faucet.** Free open-lane presence can never mint bonded stake.
-  The only free→capital path is the block subsidy an open miner actually earns —
+  The only free→capital path is the block subsidy an open participant actually earns —
   itself capped at `OPEN_BPS` (30%). Genesis enforces this with an explicit
   faucet guard. *(implemented)*
 
@@ -744,7 +744,7 @@ the hashed preimage, which is always canonical JSON. A `POST /submit_transaction
 transaction (~7.8 KB) does not fit a GET URL; both GET and POST paths are
 rate-limited (Section 7). *(implemented)*
 
-### 6.4 The unified browser client — wallet + explorer + miner + aliases, one page
+### 6.4 The unified browser client — wallet + explorer + collecting + aliases, one page
 
 The seamless-experience principle (§1) is realized in **one** page:
 `static/interface.html` + `static/interface.js`, which **every node serves at its root URL
@@ -753,12 +753,12 @@ is simultaneously:
 
 - a **wallet** — generate/import a post-quantum key, transfer, bond/unbond, QR +
   `#pay` deep links, history, key-file download, `localStorage` persistence;
-- a **miner** — it reproduces the node's canonical encoding and crypto exactly
+- a **light client** — it reproduces the node's canonical encoding and crypto exactly
   (addresses, txids, ML-DSA and SLH-DSA signatures) and obtains the **device attestation** for
   registration from the platform authenticator; it registers and **auto-renews its presence
   lease** just before it lapses, and a relay assembles the crediting block. Because **one
   renewal buys a full lease** (36 h to 7 days by device class), the phone keeps earning while locked with **no heartbeats and no
-  pre-signing** — a page left open re-registers itself and mines indefinitely;
+  pre-signing** — a page left open re-registers itself and keeps collecting indefinitely;
 - a **block explorer** (the *Explore* tab) — search by address / **alias** / block
   number / block hash / txid, browse recent blocks, and read live network + lane
   stats, all from the node's public JSON API;
@@ -770,7 +770,7 @@ Crypto is **vendored** (`./vendor/nado-crypto.js`: blake2b, ML-DSA-44/65/87, SLH
 offline, with a CDN fallback only if the local bundle is absent; an in-page
 self-test asserts byte-equality of the canonical encoding against live-repo vectors
 on boot. It also surfaces the **live OPEN and BONDED lane participant counts**
-(`/mining_status`) alongside the miner's own bonded shares. There is no separate
+(`/mining_status`) alongside the participant's own bonded shares. There is no separate
 explorer deployment and no server-side templating — the single static client, read
 byte-for-byte in the browser, *is* the full interface to the chain. *(implemented)*
 
@@ -826,7 +826,7 @@ safety core sound. The fixes are reflected throughout this section.
   cheap lane hard-capped at ~30%, the ~70% bonded lane farm-neutral capital — a coin
   costs a coin to bot or human) is in
   [`doc/takeover-resistance.md`](takeover-resistance.md). **Strong, live.**
-- **Grinding (biasing one's own selection).** Removed at the mining layer: one
+- **Grinding (biasing one's own selection).** Removed at the draw layer: one
   hash per slot, no nonce race; selection is seeded by a finalized prior-epoch
   anchor, not the grindable parent hash (audit M6), now **mixed with a commit-reveal
   RANDAO** so no single anchor-producer controls the beacon (Section 3.3). Signatures
@@ -1153,7 +1153,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   from `STWO_SETTLE_HEIGHT`; see [stwo-migration.md](stwo-migration.md)) — RISC-V smart contracts are
   explicitly kept *off* L1; the shape is a sovereign DA+ordering layer that touches
   consensus, at most, through one bounded proof verifier, so
-  phone-mining/finality/simplicity are preserved. The contract engine is **pluggable**
+  participation by phone/finality/simplicity are preserved. The contract engine is **pluggable**
   (`execnode/runtimes.py`): a contract records the runtime it deployed under and every
   call/view dispatches back to it, so the VM is swappable without touching consensus. The
   live runtime is a **zkVM** (`execnode/zkvm2.py`: a 256-bit wrapping word and a BLAKE2s hash)
@@ -1192,7 +1192,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   **aggregate L2 throughput is bounded by data-availability bandwidth, not L1 execution** —
   on the order of hundreds–thousands of L2 tx/s at the current `MAX_BLOB_BYTES_PER_BLOCK`
   (256 KiB) and 6 s blocks, and rising **independently** as erasure-coded DA sampling
-  raises the blob budget without making phones store more. The live mining wallet surfaces
+  raises the blob budget without making phones store more. The live collecting wallet surfaces
   this at the **Settlement** tab (`/exec/settlement` + `/get_settled`).
 - **The execution layer is a provable zkVM (shipped).** NADO's contract runtime is a STARK-**provable**
   register VM — the *only* runtime; there is no legacy interpreter. Contracts are written in **zkasm** (the
@@ -1207,7 +1207,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   status:** that rule holds from `STWO_SETTLE_HEIGHT`, set after eight weeks of shadow proofs on the live chain's
   own spans; a span that comes without a proof is accepted by the **bonded-stake quorum** (`settlement_justified`).
   Proving is asymmetric by design — **heavy to produce, cheap to verify** — and lives on **exec/settlement
-  nodes with real hardware, never on a phone** (a phone only ever *verifies*, or mines — which is a draw /
+  nodes with real hardware, never on a phone** (a phone only ever *verifies*, or collects — which is a draw /
   a sequential hash, no STARKs). The one proof a phone does make is its own shielded spend, built in the
   wallet with Stwo compiled to WebAssembly. The
   bonded quorum remains available for rollups whose value doesn't yet warrant a proof. On the zkVM as the game
@@ -1221,7 +1221,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   per-epoch consensus messages** (presence-root → PQ proof-of-threshold), since
   non-aggregatable PQ signatures × O(N) messages is the binding wall.
 - **Rolling mode & data availability** ([rolling-mode-and-da.md](rolling-mode-and-da.md)) —
-  keep state + a window of epochs, prune older history (phone-mineable under adoption).
+  keep state + a window of epochs, prune older history (phone-validated under adoption).
   **Phase 1 (opt-in body pruning + whole-segment reclamation, archive default) is
   implemented** (Section 6.1), and the **consensus-critical idle-account GC (Phase 2) is now
   implemented** (`ops/gc_ops.py`); **hash-based (post-quantum, not KZG)** erasure-coded DA
@@ -1257,7 +1257,7 @@ Additional hardening and feature items, all currently **planned/partial**:
   now present — Section 7.4. The **bonded sudden-whale producer ramp**
   *is* now live — `BOND_RAMP_EPOCHS`, Section 4.5 — and continuity fidelity is a
   consecutive-recert streak, so there is no gradual absence-decay constant.)
-- **All mining/economic parameters are PROVISIONAL** and flagged
+- **All draw/economic parameters are PROVISIONAL** and flagged
   *simulate-before-lock-in* in code; exact ratios (e.g. `K_OPEN = 18`) hold only
   at default `EPOCH_LENGTH` / `OPEN_BPS`, several of which are config-overridable.
 - **Precedence.** The code in `protocol.py` and the `ops/` modules is authoritative over this paper and every
@@ -1283,7 +1283,7 @@ All values from `protocol.py` (and noted modules) at this revision. **Provisiona
 | `OPEN_BPS` | `3000` (30.00%) | Open-lane share of slots — the structural Sybil ceiling. |
 | `K_OPEN` | `18` (= `EPOCH_LENGTH*OPEN_BPS//BPS_DENOM`) | Open slots/epoch; the other 42 are bonded. |
 | `BPS_DENOM` | `10000` | Basis-point denominator. |
-| `B_MIN` | `1e11` (10 NADO) | Capital per bonded selection share; 0 shares below this. Low enough that a fair-launch miner can enter the staking lane — the bonded registry no longer sits empty. |
+| `B_MIN` | `1e11` (10 NADO) | Capital per bonded selection share; 0 shares below this. Low enough that a fair-launch participant can enter the staking lane — the bonded registry no longer sits empty. |
 | ~~`BOND_CAP`~~ / ~~`MAX_SHARES`~~ | removed 2026-08-25 | Weight is linear in stake; the per-key cap never bound a whale with two keys. |
 | `BOND_UNLOCK_DELAY` | `14400` blocks (one day) | Unbond timelock — **enforced**: `unbond` is a release request (stake stays bonded + slashable); fee-exempt `withdraw` claims it at/after `release_block = current + 14400`. |
 | `BOND_RAMP_EPOCHS` | `30` | Bonded **producer-selection** weight ramps 0→full over this many epochs by stake-weighted bond age (`bond_since`) — anti-sudden-whale; **producer draw only**, never fork-choice/FFG/settlement weight (Section 4.5, doc/takeover-resistance.md). |

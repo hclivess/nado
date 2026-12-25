@@ -17,7 +17,7 @@ by a bonded-stake quorum, later by one STARK proof, behind the same predicate.
 
 ```
                     ┌─────────────────────────────────────────────┐
-   miners/phones ── │  NADO L1  (nado.py, ops/, protocol.py)       │
+   participants/phones ── │  NADO L1  (nado.py, ops/, protocol.py)       │
    (interface)      │   • orders `blob` txs (opaque, size-capped)  │
                     │   • `settle` tx → attestations               │
                     │   • settlement_ops.settlement_justified()    │  ← the verifier seam
@@ -39,7 +39,7 @@ by a bonded-stake quorum, later by one STARK proof, behind the same predicate.
 
 - **L1** is authoritative for *ordering, availability, and which root is settled*. It is blind to blob contents.
 - **execnode** is authoritative for *what the state is*. It computes the root L1 blesses.
-- **interface** (`static/interface.*`) is the wallet/miner; it reads both and shows the user their settlement
+- **interface** (`static/interface.*`) is the wallet/participant; it reads both and shows the user their settlement
   position.
 
 ---
@@ -117,7 +117,7 @@ a settled root is never reorged — settlement inherits L1 finality with no extr
 
 ---
 
-## 4. Interface binding (the mining wallet)
+## 4. Interface binding (the collecting wallet)
 
 The interface (`static/interface.html` + `interface.js`) already fetches `relayBase()+"/get_settled"` and
 `execBase()+"/exec/*"`. Add a **Settlement** tab that makes the user's settlement position first-class.
@@ -126,7 +126,7 @@ The interface (`static/interface.html` + `interface.js`) already fetches `relayB
 - `GET {relay}/get_settled` → `{cursor, state_root}` — the **L1-justified** root (ecosystem truth).
 - `GET {exec}/exec/settlement` → `{cursor, state_root, settle_enabled, settle_every, last_settled_cursor}` —
   **this exec node's** tip and whether it is posting attestations.
-- `GET {relay}/get_account?address=<wallet>` → `bonded` — is the mining wallet a bonded validator (hence a
+- `GET {relay}/get_account?address=<wallet>` → `bonded` — is the collecting wallet a bonded validator (hence a
   potential settler)?
 
 ### 4.2 What it shows
@@ -196,7 +196,7 @@ budget; cross-rollup messaging/atomicity; DA erasure-coding + hash-based samplin
 
 ## 8. Implementation order (smallest shippable steps)
 
-1. **`/exec/settlement` + Settlement tab** — makes the *existing* 2a settlement visible in the mining wallet.
+1. **`/exec/settlement` + Settlement tab** — makes the *existing* 2a settlement visible in the collecting wallet.
    Read-only, zero consensus risk. **(this change: endpoint done; tab next.)**
 2. **Namespaces** — the multi-rollup generalization; pure extension, `ns` defaults preserve behavior.
 3. **Phase-2b proof** — `prove_settlement` over the existing FRI backend + the `settlement_justified` proof

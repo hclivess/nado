@@ -1,4 +1,4 @@
-# Mining: two lanes, one draw
+# The block draw: two lanes, one winner
 
 How a block's winner is chosen. The practical guide is [become-a-validator.md](become-a-validator.md); amounts are in
 [tokenomics.md](tokenomics.md); how the block itself gets built is [leaderless-assembly.md](leaderless-assembly.md).

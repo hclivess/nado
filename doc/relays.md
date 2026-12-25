@@ -1,7 +1,7 @@
 # Relays — where a web wallet talks to the chain, and how it switches
 
 A **relay** is any NADO node's HTTP API as seen from a browser. The web wallet (`static/interface.js`)
-reads balances, mining status and blocks from one, and submits every signed transaction through it. The
+reads balances, collecting status and blocks from one, and submits every signed transaction through it. The
 relay is not trusted with anything that matters — a transaction binds to `chain_id`, the node it lands on
 validates it fully, and balances are re-derived by every node — but it *is* a single point of
 availability: when `get.nadochain.com` stalls, every wallet loaded from it goes "relay offline" together.
@@ -48,7 +48,7 @@ Every node speaks **plain HTTP** on the API port (`9173`). A wallet served over 
 `http://…` — browsers block mixed content — so to a wallet on `https://get.nadochain.com` a bare
 `http://ip:9173` peer is invisible. Two consequences:
 
-- A miner who loads the wallet from their **own node over http** (`http://<ip>:9173/`) gets the whole
+- A participant who loads the wallet from their **own node over http** (`http://<ip>:9173/`) gets the whole
   peer set as failover candidates with no configuration at all.
 - For everyone else, failover targets have to be nodes whose operators put **TLS** in front and
   **advertise** the public origin. That is the opt-in below.

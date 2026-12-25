@@ -69,7 +69,7 @@ failure never disrupts consensus). Each runs at most **once per epoch**:
 
 | Behavior | Default | Config key | Env override | Notes |
 |---|---|---|---|---|
-| **Auto-bond** | **on (99%, `AUTO_BOND_DEFAULT_PERCENT`)** | `auto_bond_percent` (0–100) | `NADO_AUTO_BOND_PERCENT` | Bonds this % of *newly-mined* spendable earnings into the bonded lane; no upper stop (bonded weight is linear in stake); accrues below a dust floor instead of emitting fee-dominated txs. |
+| **Auto-bond** | **on (99%, `AUTO_BOND_DEFAULT_PERCENT`)** | `auto_bond_percent` (0–100) | `NADO_AUTO_BOND_PERCENT` | Bonds this % of *newly earned* spendable earnings into the bonded lane; no upper stop (bonded weight is linear in stake); accrues below a dust floor instead of emitting fee-dominated txs. |
 | **Auto-collect** | **on** | `auto_collect_dividend` | `NADO_AUTO_COLLECT` | Sweeps the accrued **presence dividend**. Skipped unless the node is an **open-lane member** (bonded-only nodes accrue none, so it never burns a wasted fee). |
 | **Auto-register** | **retired** (gen 25) | — | — | PoSW registration is gone: an identity is an attested device. The `auto_register` key and `NADO_AUTO_REGISTER` are ignored; a node bound once to a hardware wallet renews its lease statement-free (`ops/node_attest.py`). |
 
@@ -78,7 +78,7 @@ Config lives in `private/config.json`; env vars take precedence (handy for syste
 default; `--no-exec` leaves it out — without it the dividend accrues but is never auto-collected) as systemd
 services with `NADO_AUTO_BOND_PERCENT` in the unit.
 
-To keep a node in the free lane, bind it once from the wallet's Mining page (*Attest a node you run*): a node
+To keep a node in the free lane, bind it once from the wallet's Wallet page (*Attest a node you run*): a node
 bound to a Ledger or Trezor renews its lease statement-free from then on. There is no env var for this.
 
 ## What is *not* here (yet)

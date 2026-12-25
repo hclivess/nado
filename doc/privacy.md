@@ -125,7 +125,7 @@ The Phase-1 machinery is correctness-first; these are the documented upgrades fo
 - **Nullifier accumulator.** The nullifier digest is an O(n) hash today; swap in an incremental accumulator
   (or a sparse-Merkle nullifier tree) at large scale.
 - **STARK verification is off the phone** — on the execution node — so proof *verification* cost never
-  touches L1 or a mining phone.
+  touches L1 or a collecting phone.
 
 ## 6. What's built vs pending
 

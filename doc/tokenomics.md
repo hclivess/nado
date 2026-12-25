@@ -16,7 +16,7 @@ Related deep-dives: [treasury.md](treasury.md) (governance), [presence-dividend.
 | Ticker / unit | **NADO** |
 | Smallest unit | **1 NADO = 10¹⁰ raw** (10 decimals) |
 | Premine | **None** — `TREASURY_GENESIS = 0`, no pre-funded balances |
-| Launch | Fair: open-lane mining + a base subsidy earn real coins from block 1 |
+| Launch | Fair: open-lane rewards + a base subsidy earn real coins from block 1 |
 | Emission | Elastic per-block reward, **floored** and **capped** (see below) |
 | Per-block reward | **≈0.0166 NADO** (floor) … **0.1 NADO** (max) |
 | Max supply | **Uncapped** — perpetual tail emission at ≥ the floor |
@@ -52,7 +52,7 @@ payload (see `hashing.canonical_bytes`). Reference amounts:
 treasury. The chain starts at zero coins and mints them into existence one block at a time.
 The treasury is a **keyless reserved account** (`TREASURY_ADDRESS = "treasury"`) that can only
 ever be *credited by the protocol* (its 10 % per-block cut) and *spent by bonded-quorum vote* —
-nobody holds its key. A zero-coin miner in the **open lane** earns real coins from block 1,
+nobody holds its key. A zero-coin participant in the **open lane** earns real coins from block 1,
 which then circulate and pay fees; there is no capital requirement to start.
 
 ## 3. Emission — flat base, bond-elastic multiplier (super hard money)
@@ -78,7 +78,7 @@ at the floor, ~240 NADO/day. (Block cadence is a network parameter, so treat the
 illustrative — emission is defined **per block**, not per day.)
 
 Fees themselves are **destroyed**, not paid to the producer, and emission does not depend on them —
-usage shrinks supply rather than enriching one miner.
+usage shrinks supply rather than enriching one participant.
 
 ## 4. The split by lane
 
@@ -99,13 +99,13 @@ Each epoch's `EPOCH_LENGTH = 60` slots are split by a beacon-keyed permutation i
 
 - an **OPEN lane** — `OPEN_BPS = 3000` (**30 %**, `K_OPEN = 18` slots/epoch): permissionless,
   zero capital, one renewable device-attested registration (a *presence lease*). This is the Sybil-bounded
-  fair-mining lane.
+  fair-lane.
 - a **BONDED lane** — the remaining **70 %**: selection weight proportional to locked stake.
 
 The **DIVIDEND_POOL** (`"dividend"`, a keyless L1 account) accrues the redistributed share.
-It is paid out off-L1 by the execution node to the **currently-present open miners**, weighted
+It is paid out off-L1 by the execution node to the **currently-present open participants**, weighted
 by fidelity, and **collected on demand** (a provable claim settled against the state root). So
-open miners earn both their block tips *and* a continuous share of the dividend pool — including
+open participants earn both their block tips *and* a continuous share of the dividend pool — including
 a slice funded by the bonded lane. Full mechanics: [presence-dividend.md](presence-dividend.md).
 
 ## 6. Bonded staking (the savings lane)
@@ -115,7 +115,7 @@ Locking stake buys **producer-selection shares** in the bonded lane:
 - `B_MIN = 10 NADO` — capital per selection share. Bonded stake is *refundable locked stake*,
   **not** spendable balance.
 - No per-identity bond cap (removed 2026-08-25). The former `BOND_CAP = 1 000 NADO` / `MAX_SHARES = 100` was per
-  key, so a second key restored linear weight; it bound only honest single-key miners. Weight is `bonded // B_MIN`.
+  key, so a second key restored linear weight; it bound only honest single-key participants. Weight is `bonded // B_MIN`.
 - `BOND_RAMP_EPOCHS = 30` — a fresh bond's selection weight ramps linearly 0 → full over ~30
   epochs (stake-weighted bond age), giving the network reaction time against a sudden takeover.
 - `BOND_UNLOCK_DELAY = 14400 blocks` (~1 day) — after an `unbond` request the stake stays locked (and
@@ -124,7 +124,7 @@ Locking stake buys **producer-selection shares** in the bonded lane:
 - **Slashing**: `SLASH_BOND_PENALTY = B_MIN` (one share) is **burned** from an identity proven to
   have equivocated (two conflicting signatures at one height). Burned, not redistributed.
 
-Yield is not a fixed APY — a bonded miner earns the bonded-lane block rewards it is selected to
+Yield is not a fixed APY — a bonded participant earns the bonded-lane block rewards it is selected to
 produce (50 % of `R` per bonded block it makes), which depends on its share of total bonded
 stake and the current reward. Early-network yields are high and fall as more stake bonds; the
 wallet's Savings tab estimates a live figure.
@@ -183,7 +183,7 @@ part of emission and hold no key:
 | `SHIELD_ESCROW = "shield"` | Locks L1 coins backing the zk-STARK shielded pool ([privacy.md](privacy.md)) |
 | `BRIDGE_ESCROW = "bridge"` | Locks L1 coins bridged to the execution layer |
 | `HTLC_ESCROW = "htlc"` | Locks coins for cross-chain atomic swaps ([htlc.md](htlc.md)) |
-| `DIVIDEND_POOL = "dividend"` | Accrues the presence dividend for open miners (§5) |
+| `DIVIDEND_POOL = "dividend"` | Accrues the presence dividend for open participants (§5) |
 
 ---
 

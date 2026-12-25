@@ -10,7 +10,7 @@ Every account can sign with one of these schemes, all post-quantum and all final
 
 | scheme | standard | public key | signature | fee floor | why pick it |
 |---|---|---|---|---|---|
-| **ML-DSA-44** (absent `alg`) | FIPS 204 | 1,312 B | 2,420 B | x1 | smallest (before `SIG_EVERYWHERE_HEIGHT` also the only scheme for mining and messaging) |
+| **ML-DSA-44** (absent `alg`) | FIPS 204 | 1,312 B | 2,420 B | x1 | smallest (before `SIG_EVERYWHERE_HEIGHT` also the only scheme for collecting and messaging) |
 | ML-DSA-65 | FIPS 204 | 1,952 B | 3,309 B | x2 | NIST category 3 instead of 2 |
 | ML-DSA-87 | FIPS 204 | 2,592 B | 4,627 B | x2 | NIST category 5 |
 | SLH-DSA-SHA2-128s | FIPS 205 | 32 B | 7,856 B | x3 | hash-based: it survives a break of lattice cryptography, which ML-DSA does not — but signing takes ~8 s in the browser |
@@ -26,7 +26,7 @@ Turning it on means three things:
 3. Give the browser the same crate compiled to wasm. noble's `falcon.js` implements round-3 Falcon, not FN-DSA, so the
    two would not cross-verify.
 
-In the wallet, **Main** (the account the wallet creates, which mines) is made with **SLH-DSA-128f** for a wallet created
+In the wallet, **Main** (the account the wallet creates, which collects) is made with **SLH-DSA-128f** for a wallet created
 from 2026-12-09 (operator: hash-based signatures by default), and with ML-DSA-44 for every wallet made before — one seed
 is two different addresses, so the persisted wallet carries `alg` (absent = ML-DSA-44) and every path that re-derives Main
 reads it (`mainAlg`; unlock, encryption, the key file's `main_alg`, the address self-heal, account index 0). A recovery
@@ -114,12 +114,12 @@ moves the account to another one:
 - **When it takes effect.** A single-key account switches as soon as the change lands. A protected account switches at
   once with its recovery phrase, or after `AUTH_DELAY` (a day) without it; the recovery phrase keeps its own scheme.
 - **What the choice says first.** Each scheme states its fee multiple and why one would pick it. The confirm dialog
-  then says what a key of another scheme cannot do (`SIG_ML44_ONLY_RECIPIENTS`: mining, the savings stake, messaging,
-  forum sign-in). It adds when this is Main, which mines; when the account holds a stake it cannot add to or unbond;
+  then says what a key of another scheme cannot do (`SIG_ML44_ONLY_RECIPIENTS`: collecting, the savings stake, messaging,
+  forum sign-in). It adds when this is Main, which collects; when the account holds a stake it cannot add to or unbond;
   and when its device registration cannot be renewed, which would end its presence dividend when it lapses.
 - **Switching back** is the same button.
 - **One wallet, accounts of different schemes.** The scheme is per account (sub-address), not per wallet: Main stays on
-  ML-DSA-44 for mining and messaging, and long-term savings can sit on SLH-DSA, all under one recovery phrase. Both
+  ML-DSA-44 for collecting and messaging, and long-term savings can sit on SLH-DSA, all under one recovery phrase. Both
   pickers say so. The account bar labels each account by the scheme that signs for it: the active one from its live
   signer, the others from a chain-scoped cache (`LS_HD_SIGN_ALGS`) that `authSync` updates. `LS_HD_ALGS` keeps the
   scheme each account was made with, which derives the address, and is never rewritten.
@@ -291,7 +291,7 @@ Consensus checks `verify() == true`, never signature bytes.
 Status: **built 2026-12-06, live from `SIG_EVERYWHERE_HEIGHT`** (an epoch boundary on generation 29; 1 on the next). The
 operator, 2026-12-06: *"you added multiple schemes into the system and have not pulled them through the system?"* — until
 this height the schemes reached transfers, multisig and auth, but every identity surface stayed ML-DSA-44, and the #216
-switch warned a user that their account would stop mining.
+switch warned a user that their account would stop collecting.
 
 **Why now.** On 2026-12-01 Anthropic published a quantum algorithm asymptotically faster against the structured-lattice
 problems under ML-KEM and ML-DSA. It is theoretical: it only pays at key sizes far beyond those in use, and an independent

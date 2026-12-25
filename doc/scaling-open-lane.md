@@ -51,7 +51,7 @@ size; registrations stop being the bound.
 ## Phase 2 — an O(log N) draw
 
 The draw must stay byte-identical on every node and in the browser (`_weighted_draw` is mirrored in JS for the
-"expected time to mine" display; only the node's result is consensus).
+"expected time to collect" display; only the node's result is consensus).
 
 **2a. Epoch-frozen registry with prefix sums.** Membership and fidelity change only at epoch boundaries (register
 lands at `max_block`, fidelity is applied at apply time, but the *draw* already reads the registry "as of the parent

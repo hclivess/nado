@@ -9,7 +9,7 @@ are optimizations; structural ones need design changes.
 
 ## Verdict in one line
 
-For what NADO is today — fair-launch, phone-mineable, low-TPS, modest validator set — it
+For what NADO is today — fair-launch, phone-validated, low-TPS, modest validator set — it
 holds up. As a design meant for high throughput **or a large validator set** in its
 current configuration, **no** — and the binding constraint is the product of two things:
 **non-aggregatable PQ signatures × O(N) per-epoch on-chain consensus messages.** (A third factor, signatures

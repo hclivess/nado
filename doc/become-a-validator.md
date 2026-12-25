@@ -12,7 +12,7 @@ All figures are constants in `protocol.py`; if this page and the code disagree, 
 | **What decides your weight** | steady presence | stake, one for one, no cap |
 | **Device** | one real device ([PoSEA](device-attestation.md)) | none |
 | **Risk** | none | stake can be slashed; about a day to unbond |
-| **How to start** | open the wallet, press *Start mining* | bond coins you have |
+| **How to start** | open the wallet, press *Start collecting* | bond coins you have |
 
 Start in the open lane: it needs no coins, and it earns the coins you may bond later. Doing both is allowed. Bonding does
 not remove you from the open lane.
@@ -23,7 +23,7 @@ not remove you from the open lane.
 
 ### Get in
 
-- **Phone or browser.** Open <https://get.nadochain.com>, create a wallet, press **Start mining** and follow the offer that
+- **Phone or browser.** Open <https://get.nadochain.com>, create a wallet, press **Start collecting** and follow the offer that
   fits your device: the NADO app on Android, Windows and Linux, or a Ledger or Trezor.
 - **A node.** One line, the only supported install:
 
@@ -32,7 +32,7 @@ not remove you from the open lane.
   ```
 
   On a machine with a vendor-certified TPM the node enrols its own chip, then registers and renews by itself. Without one,
-  use *Attest a node you run* on the wallet's Mining page, or run the node for the bonded lane.
+  use *Attest a node you run* on the wallet's Wallet page, or run the node for the bonded lane.
 
 One device backs one identity. A second address from the same device is refused while its binding is live.
 
@@ -55,7 +55,7 @@ open_weight = 2 + min(fidelity, 30) × 8 // 30          2 … 10
 ```
 
 **Fidelity** is your streak. A renewal adds 1 for every 192 epochs (about 22 hours) since the previous one, so the full
-weight takes about a month of unbroken presence, however often you renew. A lapse halves it. Mine to **one** address:
+weight takes about a month of unbroken presence, however often you renew. A lapse halves it. Collect to **one** address:
 another one needs another device.
 
 A phone key that is new to an identity earns nothing until the same key has renewed once, about 22 hours later.
@@ -73,7 +73,7 @@ the execution layer and reaches your balance in two steps:
 1. `collect_dividend` turns the accrued amount into a withdrawal. It costs the minimum fee.
 2. `dividend_withdraw` moves it to your balance, free of charge, once the execution layer has settled that epoch.
 
-| Where you mine | Collected for you? |
+| Where you collect | Collected for you? |
 |---|---|
 | Browser wallet | yes, while it is open |
 | Node with the execution node (the default) | yes, about once an epoch, when at least 0.001 NADO has accrued |
@@ -99,18 +99,18 @@ the execution layer and reaches your balance in two steps:
 
 | What you see | What it means |
 |---|---|
-| miners, open lane | identities with a running lease |
+| participants, open lane | identities with a running lease |
 | `18/60 slots` | the fixed split: 18 of the 60 slots in every epoch belong to the open lane. It is not a progress bar |
-| miners, savings lane | addresses with bonded stake |
+| participants, savings lane | addresses with bonded stake |
 | shares | all shares together, at 10 NADO each |
 
-A sudden drop in open miners means leases ran out, not that the network failed.
+A sudden drop in open participants means leases ran out, not that the network failed.
 
 ## If your node is not earning
 
 Read `/status` on the node, or `journalctl -u nado -f`:
 
-- `Ports open (mineable)` should appear in the health line. If it does not, forward port 9173.
+- `Ports open (reachable)` should appear in the health line. If it does not, forward port 9173.
 - `pq_degraded` should be `null`. Otherwise the native verifier is missing; run the install line again.
 - `latest_block_height` should match <https://get.nadochain.com/status>, read twice about a minute apart.
 - `running_commit` should match the other nodes; see [updates-and-rerolls.md](updates-and-rerolls.md).

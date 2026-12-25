@@ -1,6 +1,6 @@
 # Determinism, chain-id, and browser reproducibility
 
-Consensus requires every node — and the browser light-miner — to compute **identical** hashes,
+Consensus requires every node — and the browser light client — to compute **identical** hashes,
 txids, and signatures from the same data. Two audit items (M14, M3) were consensus-critical
 once the legacy `#compat` gates were removed, so they were fixed in this relaunch.
 

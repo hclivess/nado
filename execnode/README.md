@@ -4,7 +4,7 @@ This is the **separate execution layer** for NADO smart contracts. It does **not
 **not** part of consensus. L1 does the two things a base layer is uniquely good at — **ordering** and
 **data availability** — by carrying opaque `blob` transactions; this process replays those blobs through
 the deterministic **zkVM** and keeps the resulting contract state. A bug in this VM can never fork the
-chain. Phones mine L1 and never run any of this. See `doc/execution-layer.md` for the full design and
+chain. Phones take part in L1 and never run any of this. See `doc/execution-layer.md` for the full design and
 `doc/stwo-migration.md` for the proofs (issue #85).
 
 > **As of betanet-5 (v1.0.0-alpha.9), the zkVM is the ONLY runtime.** The old string/BLAKE2b stack VM was

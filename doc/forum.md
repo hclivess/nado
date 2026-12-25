@@ -20,7 +20,7 @@ and is something no off-the-shelf forum can do.
 - **Wallet-native identity (post-quantum).** Login = sign a server nonce with your ML-DSA key. Reuses
   `signatures.verify` server-side and the `nado-crypto.js` bundle client-side — the same crypto the wallet
   already ships. No secondary account system to breach.
-- **Sybil-resistant by construction.** Optional posting gates keyed to *on-chain* status (registered miner /
+- **Sybil-resistant by construction.** Optional posting gates keyed to *on-chain* status (registered participant /
   bonded staker), queried live from the node API — the same anti-Sybil the chain already enforces, so spam
   costs real work or stake, not a throwaway email.
 - **Governance-first.** The subdomain is `quorum.*` for a reason: threads can bind to on-chain treasury

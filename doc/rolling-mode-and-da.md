@@ -6,7 +6,7 @@ The finality figures below are stale: `FINALITY_DEPTH` is 45 and the un-crossabl
 `hard_finality` — see [finality.md](finality.md), which also covers how a re-anchor now PRESERVES the
 canonical chain on an archive node (canonical restore + background self-repair) instead of truncating it.
 Rolling mode lets a node keep only the **state plus a window of recent epochs** and drop
-older block history, so NADO stays **phone-mineable under adoption** — a phone can never
+older block history, so NADO stays **phone-validated under adoption** — a phone can never
 hold full history. The moment nodes prune, they create a **data-availability (DA)
 obligation**, and (this being a PQ chain) the DA commitments must themselves be
 post-quantum. This note designs both, and folds in the consensus-critical **idle-account
@@ -212,9 +212,9 @@ execution-layer research recommends (`doc/execution-layer-vm-research.md`).
 
 ---
 
-## 5. Why this keeps NADO phone-mineable
+## 5. Why this keeps NADO phone-validated
 
-Rolling mode is what *makes* phone-mining survive adoption: a phone keeps **state + K epochs
+Rolling mode is what *makes* participation by phone survive adoption: a phone keeps **state + K epochs
 + finalized headers**, does **DAS sampling** instead of storing blobs, bootstraps from a
 **snapshot**, and never touches full history. Without it, state + history growth quietly
 demotes phones to non-validating light clients — losing the identity. With it, the phone

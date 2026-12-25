@@ -85,7 +85,7 @@ Check your implementation on a real one: `3cc4c44a94a900f79716dc6d3822a81603b1ce
    address (the old format 1) is invalid everywhere.
 
 An address can **receive and hold** NADO with **no on-chain registration** — a transfer to a never-seen
-address creates it. (On-chain *registration* — a device-attested presence lease — is only for mining participation, not for
+address creates it. (On-chain *registration* — a device-attested presence lease — is only for collecting participation, not for
 holding or receiving.) So exchange deposit addresses are just freshly generated keypairs.
 
 ---
@@ -173,7 +173,7 @@ A transfer is a flat dict (field order is irrelevant — the txid uses a canonic
    hash the same). See `ops/transaction_ops.create_txid`.
 3. `signature = sign(private_key, unhex(txid))` in the account's scheme (ML-DSA-44 when the body carries no `alg`).
 4. The node re-derives the txid and verifies the signature identically; any encoding divergence forks the txid,
-   so match the canonical encoding exactly (the browser light-miner and CLI both do).
+   so match the canonical encoding exactly (the browser light client and CLI both do).
 
 Because `chain_id` is inside the signed body, a tx **cannot** be replayed on another network.
 
@@ -181,7 +181,7 @@ Because `chain_id` is inside the signed body, a tx **cannot** be replayed on ano
 
 * `POST /submit_transaction` with the signed dict (JSON body). `200` accepted into the pool, `403`
   rejected (bad sig / fee / balance / expiry), `429` over 30/min/IP.
-* `max_block` gives the tx a **landing window** — if it isn't mined in time it **expires** and must be
+* `max_block` gives the tx a **landing window** — if it isn't included in a block in time it **expires** and must be
   rebuilt with a fresh `timestamp`/`max_block`/`nonce`. This differs from BTC/ETH where a tx lingers in the
   mempool indefinitely; build expiry handling into your broadcaster.
 * Poll the address history / a future `/get_transaction` confirmation field to confirm the withdrawal landed

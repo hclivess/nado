@@ -36,7 +36,7 @@ $("new").addEventListener("input", onNew);
 async function loadList() {
   const r = await fetch("/reimburse/claims").then((x) => x.json()).catch(() => null);
   if (!r) return;
-  $("rate").textContent = r.ratio == null ? "" : t("reimb.rateLine", "Payout ratio now {r}: NADO mined a minute today ({a}) against the 2022 network's ({b}). It moves with how much NADO is bonded.",
+  $("rate").textContent = r.ratio == null ? "" : t("reimb.rateLine", "Payout ratio now {r}: NADO issued a minute today ({a}) against the 2022 network's ({b}). It moves with how much NADO is bonded.",
     { r: r.ratio, a: r.rate_today_per_min, b: r.rate_2022_per_min });
   $("count").textContent = r.count ? t("reimb.count", "{n} {n|one:person has|other:people have} claimed {b} of {t} NADO.", { n: r.count, b: r.claimed, t: r.snapshot_total })
     : t("reimb.none", "No claims yet.");

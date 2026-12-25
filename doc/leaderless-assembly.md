@@ -84,10 +84,10 @@ a failed push is picked up by 3.2.
 
 ### 3.2 Pull reconcile (`memserver.merge_remote_transactions`, every ~1 s)
 Nodes advertise a pool hash in `/status`. For each peer whose hash differs, a node fetches the peer's txid
-list (`/transaction_ids`, ~64 B per tx), diffs against what it holds and what is already mined, and fetches
+list (`/transaction_ids`, ~64 B per tx), diffs against what it holds and what is already in a block, and fetches
 only the missing bodies (`/transactions_by_id`). This is the correctness backstop for anything push missed
 (a node that was down, a dropped packet, a late joiner). Refused transactions cool down by reason
-(`reject_cooldown_s`): terminal refusals (bad signature, already mined…) for 60 s; transient ones ("not
+(`reject_cooldown_s`): terminal refusals (bad signature, already in a block…) for 60 s; transient ones ("not
 funded *yet*", exec-settle skew) briefly or not at all, so pools re-converge as soon as the refusal resolves.
 
 ### 3.3 Inclusion delay (`protocol.TX_INCLUSION_DELAY`, `FLEX_TX_MIN_MARGIN`)
@@ -108,7 +108,7 @@ The layers above converge pools in ~1 s passes; the `/status` agreement signal i
 are slower than a 6-second block. So, **once per tip, right before it builds**, a node asks its peers the
 exact question that matters: *what would you put in the next block on this tip?* — the set their
 `upcoming_block_hash` hashes, served from the same cache, ~64 B per tx, 1.5 s budget. From every peer **on
-the same tip** it takes the txids it lacks (never one already mined), fetches those bodies (3 s budget,
+the same tip** it takes the txids it lacks (never one already in a block), fetches those bodies (3 s budget,
 `asyncio.wait_for`), merges them through the ordinary admission path — every fetched tx is fully validated,
 nothing is trusted — and only then evaluates `B`. A peer that does not answer in time simply sits the pass out;
 nothing can hold production beyond the budget.
@@ -168,11 +168,11 @@ Symmetry: `tie_winner(a, b, X, Y) == "ours"` iff `tie_winner(b, a, Y, X) == "the
 one answer; exactly one side reorgs, once (`tests/test_leaderless_touchups.py`). Consequences: the block
 built from the more complete pool becomes canonical; the losing node can validate and adopt it immediately
 because the block *carries* the transaction it lacked; the transaction lands instead of waiting for a
-re-mine; and "propagate faster" is the winning strategy rather than a lottery. A one-block split resolves
+re-include; and "propagate faster" is the winning strategy rather than a lottery. A one-block split resolves
 inline (`_inline_tip_swap`) without entering emergency mode, so finality never freezes over it.
 
 Why not the old hash-only rule: it ignored which block was actually built from the better view, so the
-tx in the losing block was dropped and re-mined, and a bond landing on either side later flipped the
+tx in the losing block was dropped and re-included, and a bond landing on either side later flipped the
 verdict mid-reorg (the 08-31 see-saw, §7).
 
 ### 4.3 Deeper splits
@@ -276,7 +276,7 @@ block, the winner may be offline, no signature is required, no party is special.
 ## 10. Test coverage
 
 - `tests/test_leaderless_touchups.py` — tie-break rules and symmetry, next-block set == the hashed set,
-  wiring (reconcile before build, once per tip, same-tip filter, mined-tx exclusion, time bounds,
+  wiring (reconcile before build, once per tip, same-tip filter, included-tx exclusion, time bounds,
   ordinary admission, no purge).
 - `tests/test_fork_resolution.py`, `test_productive_fork_escape.py`, `test_emergency_*` — verdicts,
   adoption, budgets, escapes.

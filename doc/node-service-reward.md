@@ -10,7 +10,7 @@
 ## 1. The goal (and the trap)
 
 We want to reward the operators who actually keep NADO usable: nodes on **public, reachable IPs** that
-**serve data** (recent block bodies, DA blobs, snapshots) so phones can sync, mine, and transact. Ideally
+**serve data** (recent block bodies, DA blobs, snapshots) so phones can sync, collect, and transact. Ideally
 the reward is **consensus-routed and non-custodial** — an operator receives what the rules assign, and
 cannot skim or redirect it.
 
@@ -39,8 +39,8 @@ of anything a bot can farm more cheaply than a person can.** Stake is farm-neutr
 
 1. **Scarcity anchor = bonded stake, not IP.** The service pool is split only among **bonded** nodes,
    weighted by `min(bond, cap)`. More IPs without more bond earns nothing; the whale cap bounds the top.
-   This is the *same* Sybil economics as the bonded mining lane.
-2. **The service role is SEPARATE from phone mining.** Phones keep earning through the OPEN lane + the
+   This is the *same* Sybil economics as the bonded lane.
+2. **The service role is SEPARATE from collecting by phone.** Phones keep earning through the OPEN lane + the
    presence dividend ([presence-dividend.md](presence-dividend.md)) — none of that touches IPs. The service
    reward is an **opt-in role for infrastructure operators** (relays/archives), so rewarding public IPs here
    does not re-price phone fairness. A phone behind CGNAT is unaffected: it was never competing for the
@@ -139,7 +139,7 @@ existing primitives (attestations, quorum, slashing, reward split) — no new cr
 |---|---|---|
 | `SERVICE_BPS` | `500` (5%) | block-reward slice to the service pool (comes out of producer share, not treasury/dividend) |
 | `SERVICE_MIN_BOND` | `B_MIN × 100` | minimum bond to register as a service node (spam floor) |
-| `SERVICE_BOND_CAP` | = mining bond cap | whale cap on service weight |
+| `SERVICE_BOND_CAP` | = block-lane bond cap | whale cap on service weight |
 | `K_CHAL` | `16` | challengers assigned per node per epoch |
 | service quorum | `2/3` (reuse `SETTLE_*`) | PASS fraction of the committee to be "in service" |
 | `SERVICE_LATENCY_MS` | `3000` | max challenge round-trip to count as served |

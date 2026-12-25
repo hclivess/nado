@@ -328,7 +328,7 @@ exec root) move value in/out of the private pool; transfers inside prove on-devi
 (`privacy.md`, `execnode/shielded_stwo.py`, `/exec/field_leaves`). The unshield exit uses the **same
 settled-root Merkle-proof pattern** as the bridge.
 
-### 7.3 Dividend tunnel (presence dividend: pool → miner) — **BUILT**
+### 7.3 Dividend tunnel (presence dividend: pool → participant) — **BUILT**
 The open-lane **presence dividend** accrues off-L1 on the exec layer and is withdrawn in aggregate via
 `dividend_withdraw`, proven against the settled root (`presence-dividend.md`). Same exit pattern.
 
@@ -359,7 +359,7 @@ directly.
 
 ## 8. The wallet (interface) binding
 
-The mining wallet's **Settlement tab** (`static/interface.*`, `/settlement`) shows, read-only and fail-soft:
+The collecting wallet's **Settlement tab** (`static/interface.*`, `/settlement`) shows, read-only and fail-soft:
 the L1 settled root & cursor (`/get_settled`), this exec node's tip (`/exec/settlement`), the **gap** awaiting
 settlement, whether **your** exec root agrees with the quorum, and **your role** (Settling / Bonded-not-settling
 / Observer) from your bonded stake. Bridge, shielded, and dividend tunnels are driven from their own tabs.

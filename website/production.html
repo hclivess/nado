@@ -207,7 +207,7 @@ td.m{color:var(--amber)}
        favour of the better pool.</p>
     <div class="grid">
       <div class="card"><h3>The more complete block wins</h3><p>Both sides fetch the other's first divergent block and compare transaction sets. A strict superset wins; otherwise the larger set; only equal sets fall back to the lowest hash. Everyone computes the same answer, once.</p></div>
-      <div class="card"><h3>Adoption is instant</h3><p>The winning block carries the transaction the loser lacked, so the losing node can validate and adopt it immediately — the tx lands, nothing is re-mined, and “propagate faster” is the winning strategy rather than a coin flip.</p></div>
+      <div class="card"><h3>Adoption is instant</h3><p>The winning block carries the transaction the loser lacked, so the losing node can validate and adopt it immediately — the tx lands, nothing is redone, and “propagate faster” is the winning strategy rather than a coin flip.</p></div>
       <div class="card"><h3>Weight still rules</h3><p>The tie-break only decides exact ties. Fork choice is cumulative bonded weight, and finality is a stake-signed checkpoint plus a hard floor no rollback may cross — a split can never undo what is final.</p></div>
     </div>
   </section>
@@ -237,7 +237,7 @@ td.m{color:var(--amber)}
        the tie-break proof of symmetry, the failure modes and how each resolves, and the incidents that shaped the rules.</p>
     <div class="grid">
       <div class="card"><h3>Leaderless block assembly</h3><p><a href="https://github.com/hclivess/nado/blob/main/doc/leaderless-assembly.md">doc/leaderless-assembly.md</a> — the design document.</p></div>
-      <div class="card"><h3>Mining &amp; the draw</h3><p><a href="https://github.com/hclivess/nado/blob/main/doc/mining.md">doc/mining.md</a> — two lanes, the beacon, fidelity, win-while-offline.</p></div>
+      <div class="card"><h3>Earning &amp; the draw</h3><p><a href="https://github.com/hclivess/nado/blob/main/doc/mining.md">doc/mining.md</a> — two lanes, the beacon, fidelity, win-while-offline.</p></div>
       <div class="card"><h3>Finality</h3><p><a href="https://github.com/hclivess/nado/blob/main/doc/finality.md">doc/finality.md</a> — stake-signed checkpoints and the un-crossable floor.</p></div>
     </div>
   </section>
@@ -260,7 +260,7 @@ td.m{color:var(--amber)}
       <a href="https://x.com/nadochain">X</a> ·
       <a href="https://reimburse.nadochain.com/">2022 claims</a>
     </div>
-    <span>NADO · a phone-mineable, fair-launch, post-quantum blockchain · shared block production: every node builds every block</span>
+    <span>NADO · a phone-validated, fair-launch, post-quantum blockchain · shared block production: every node builds every block</span>
   </div>
 </footer>
 

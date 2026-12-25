@@ -1,7 +1,7 @@
 # NADO relaunch documentation
 
 Every document in this directory, with what it covers. Start with [whitepaper.md](whitepaper.md) for the mechanism,
-[become-a-validator.md](become-a-validator.md) to mine, or [api.md](api.md) to build. `protocol.py` and `ops/` are the
+[become-a-validator.md](become-a-validator.md) to collect, or [api.md](api.md) to build. `protocol.py` and `ops/` are the
 source of truth; a consensus change since genesis rides a height gate, listed in the GATE LEDGER in `protocol.py`
 ([reroll.md](reroll.md)).
 
@@ -12,12 +12,12 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 
 | Doc | Contents |
 |-----|----------|
-| [whitepaper.md](whitepaper.md) | **Authoritative overview** — two-lane mining, economics, PQ crypto, LMDB storage, the security model with an explicit implemented-vs-planned split, and the full constants table |
+| [whitepaper.md](whitepaper.md) | **Authoritative overview** — the two-lane draw, economics, PQ crypto, LMDB storage, the security model with an explicit implemented-vs-planned split, and the full constants table |
 | [leaderless-assembly.md](leaderless-assembly.md) | **Leaderless block assembly** — why every node builds every block (no proposer to censor or wait for), the one weakness (same-height splits from pool skew), and the touch-ups: pre-assembly tx-set reconcile, most-complete-pool tie-break, no sender-wide purge |
 | [relays.md](relays.md) | **Relays** — how the web wallet fails over between nodes (the relay pool: `/relays` discovery, chain + height checks, drift back home), why an HTTPS wallet can only use TLS relays, and how an operator publishes one (`public_relay_url`) |
 | [mining.md](mining.md) | How a block's winner is chosen: the open and bonded lanes, weights, leases and fidelity, the beacon, the frozen registry and the draw |
 | [ip-spoofing-and-sybil.md](ip-spoofing-and-sybil.md) | **Fair distribution** of the open lane: the lane cap, one identity per device, the lease; why an IP is never a consensus input; what was tried and retired |
-| [reward-capture-theorem.md](reward-capture-theorem.md) | **Theorem** — the "one miner takes all the rewards" worst case: capture ≤ `30% + 70%·s`, so a free/Sybil attacker is capped at 30% and total monopoly requires owning ~all the stake. Proof, corollaries, and the five assumptions that hold it |
+| [reward-capture-theorem.md](reward-capture-theorem.md) | **Theorem** — the "one participant takes all the rewards" worst case: capture ≤ `30% + 70%·s`, so a free/Sybil attacker is capped at 30% and total monopoly requires owning ~all the stake. Proof, corollaries, and the five assumptions that hold it |
 | [presence-dividend.md](presence-dividend.md) | **Design proposal** — smooth the open lane from a per-block jackpot into a fidelity-weighted *presence dividend*: split the open block reward into a small producer tip + a redistributed pool, accrued off-L1 on the execution layer and withdrawn in aggregate. `O(1)` on L1, Sybil-bounded by fidelity and the open lane's share, no dust bloat |
 | [storage.md](storage.md) | The current schemaless **LMDB** key-value index (`ops/kv_ops.py`), atomic `incorporate_block`/rollback, snapshot sync, the state root on every block, and why no disk operation may hang the node |
 | [memoization.md](memoization.md) | Every cache in the node, exec layer, STARK/native crates and browser — what it memoizes, its key, eviction rule, consensus relevance, and the incidents behind the rules |
@@ -28,7 +28,7 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 | [protocol-constants.md](protocol-constants.md) | Reference table of every constant in `protocol.py` (values, meaning, which are provisional) |
 | [execution-layer.md](execution-layer.md) | The separate **RISC-V execution layer** — sovereign (Phase 1) → settled (Phase 2), opaque `blob`s, one bounded proof verifier, PQ-sound proving; what touches L1 vs. never does |
 | [l2-settlement.md](l2-settlement.md) | **Settlement layer / ultimate scaling** — NADO as a shared ordering + DA + settlement layer for L2 rollups; bonded-quorum settlement (built) → one STARK validity proof → recursive aggregation, where **L1 cost is O(1) per batch regardless of L2 throughput** |
-| [settlement-layer.md](settlement-layer.md) | **Implementation spec** for the settlement layer — data/tx formats, the node↔execnode↔interface wiring, the `settlement_justified` verifier seam, namespaces, the mining-wallet Settlement tab, phased checklist + tests |
+| [settlement-layer.md](settlement-layer.md) | **Implementation spec** for the settlement layer — data/tx formats, the node↔execnode↔interface wiring, the `settlement_justified` verifier seam, namespaces, the wallet Settlement tab, phased checklist + tests |
 | [rollups-and-settlement.md](rollups-and-settlement.md) | **Complete architecture** — the exec node, blobs/DA, **namespaces (built)**, what a rollup is, settlement, and the **tunnels** (bridge + shielded + dividend + cross-rollup); security invariants + a built-vs-designed table + file map |
 | [exchange-integration.md](exchange-integration.md) | **Exchange/custodian guide** — REST endpoints, `ndo` address checksums, credit-at-`finalized_height`, ML-DSA withdrawal signing; why the RPC is not Bitcoin/ETH JSON-RPC |
 | [dex-bridge.md](dex-bridge.md) | **Decentralized exchange & bridge — no authority** — HTLC atomic-swap bridge + an ownerless on-chain order book (exec-layer contract), matching, cross-chain preimage settlement, intra-NADO atomic swaps, watchtowers, the free-option problem, MEV/ordering, and a phased build plan. The trustless alternative to a custodial/multisig bridge  — order book now `otc` (§4), shipped AMM noted, concrete BTC/ETH HTLC leg templates (§6.5) |
@@ -44,6 +44,7 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 | [tpm-attestation-without-a-ca.md](tpm-attestation-without-a-ca.md) | CA-free TPM enrolment: commit-reveal challengers instead of a certificate authority (live) |
 | [windows-tpm-attester.md](windows-tpm-attester.md) | `nado-tpm-attest`, the helper that makes a TPM usable when Windows Hello will not attest |
 | [become-a-validator.md](become-a-validator.md) | How to bond and run a validator |
+| [google-play-listing.md](google-play-listing.md) | The Android app's Google Play text and what to declare there |
 | [api.md](api.md) | HTTP API reference for the node and the exec node |
 | [cli.md](cli.md) | The CLI and headless automation: everything the wallet does except device attestation |
 | [messaging.md](messaging.md) | Off-chain, end-to-end-encrypted messaging (live) |
@@ -171,7 +172,7 @@ a write transaction.
 
 ## Key source files
 
-- `protocol.py` — single source of truth for all protocol/economic/mining constants + the reward splits (`split_bonded_block_reward`, `split_open_block_reward`).
+- `protocol.py` — single source of truth for all protocol/economic/lane constants + the reward splits (`split_bonded_block_reward`, `split_open_block_reward`).
 - `hashing.py` — `canonical_bytes` + the blake2b hash helpers.
 - `ops/account_ops.py` — accounts, balances, bonded stake, totals.
 - `ops/block_ops.py` — block construction, the flat bond-elastic reward, indexing, penalty.

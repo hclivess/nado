@@ -10,7 +10,7 @@ capital-free open lane?
 unlimited keys from one seed; a bonded identity costs nothing beyond its capital, a 30-epoch producer ramp
 (one-time, ~3 h) and no ongoing work at all. A whale facing a progressive per-key levy splits into N keys
 with stake `S/N` each, pays the lowest bracket on every one, and its total is untouched. This is *exactly*
-the flaw the bond cap had — the cap was per key, so it never bound a whale, only the honest miner who did
+the flaw the bond cap had — the cap was per key, so it never bound a whale, only the honest participant who did
 not bother to split — and a progressive per-key tax would be the same mistake dressed as fairness.
 
 The corollary: **the only levers that actually reach a whale are lane-level (global) parameters**, which
@@ -26,11 +26,11 @@ not "add brackets".
 | stream | split | NADO/day | who |
 |---|---|---|---|
 | bonded blocks (1,008/day) | producer 70 % · **dividend 20 %** · treasury 10 % | 705.6 / 201.6 / 100.8 | producers by stake |
-| open blocks (432/day) | tip 20 % · **dividend 70 %** · treasury 10 % | 86.4 / 302.4 / 43.2 | present open miners (weight 2..10 by fidelity) |
-| **dividend pool** | | **504 / day (35 % of emission)** | 238 present miners, fidelity-weighted |
+| open blocks (432/day) | tip 20 % · **dividend 70 %** · treasury 10 % | 86.4 / 302.4 / 43.2 | present open participants (weight 2..10 by fidelity) |
+| **dividend pool** | | **504 / day (35 % of emission)** | 238 present participants, fidelity-weighted |
 
 Measured now (`/get_open_weights`): 238 present, weights only 2–3 (the chain is five days old, fidelity
-has barely ramped), so the dividend is ~2.1 NADO/day per present miner. The bonded leader (272 NADO,
+has barely ramped), so the dividend is ~2.1 NADO/day per present participant. The bonded leader (272 NADO,
 ~13.5 % of shares) takes ~95 NADO/day from bonded blocks and compounds it at 99 % auto-bond. Rich ≈ 40× poor
 per day, and the gap widens geometrically — that is plain proof-of-stake and the cap never changed it.
 
@@ -42,7 +42,7 @@ per day, and the gap widens geometrically — that is plain proof-of-stake and t
 | B. Progressive `BONDED_DIVIDEND_BPS` by the producer's share of total stake | no — split keys, drop to the bottom bracket | dead on arrival |
 | C. Brackets by absolute bonded amount (income-tax style) | no — same; plus brackets need indexing as supply grows | dead |
 | D. Levy on liquid+bonded wealth | no — split; and liquid coins move between keys the epoch a slot is known (beacon reveals slots an epoch ahead), so it is gameable within the rules | dead |
-| E. Dividend weight discounted for present miners who also hold stake | weak — mine open from a fresh key; costs one fidelity ramp (30 d) once, forever | not worth the complexity |
+| E. Dividend weight discounted for present participants who also hold stake | weak — collect in the open lane from a fresh key; costs one fidelity ramp (30 d) once, forever | not worth the complexity |
 | F. Raise `OPEN_BPS` | enforceable, but **pinned ≤ 3333** — the bonded lane must keep the 2/3 quorum | already at the ceiling |
 | G. Demurrage on bonded stake | flat: hits the poor identically; progressive: split keys | dead |
 | H. Lower `OPEN_TIP_BPS` (more of open blocks to the pool) | enforceable, but §6 of presence-dividend.md: the tip is the only reason an open producer bothers to build the block | tune with liveness data, not for redistribution |
@@ -60,7 +60,7 @@ capital" so the security budget (why anyone bonds) holds. Today it is not close:
 705 NADO/day → the bonded lane yields ~35 %/**day**. Halving the producer's keep still leaves a return no
 rational holder walks away from.
 
-| `BONDED_DIVIDEND_BPS` | producer keep | bonded → pool/day | pool/day | per present miner/day (238) |
+| `BONDED_DIVIDEND_BPS` | producer keep | bonded → pool/day | pool/day | per present participant/day (238) |
 |---|---|---|---|---|
 | 2000 (now) | 70 % | 202 | 504 | 2.1 |
 | 3000 | 60 % | 302 | 605 | 2.5 |

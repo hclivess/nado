@@ -529,8 +529,8 @@ async function addAccount() {
   alg = await uiChoose({
     title: i18("sig.pickTitle", "Signature scheme for the new account"),
     body: i18("sig.pickBody2", "Every scheme here is post-quantum. The address keeps the scheme it is made with; the key that signs for it can be moved to another scheme later (Security → Account keys). To restore this account from your recovery phrase, add it again with the same scheme.")
-      + " " + (sigEverywhereLive() ? i18("sig.tipAll2", "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography.")
-        : i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography.")),
+      + " " + (sigEverywhereLive() ? i18("sig.tipAll2", "Every scheme collects, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography.")
+        : i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for collecting and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography.")),
     choices: offered.map((a) => ({ value: a, label: SIG_NAMES[a], note: schemeNote(a) })),
     confirmText: i18("acct.add", "+ Add"),
   });
@@ -4338,8 +4338,8 @@ function schemeChoices(current) {
 // What the account would lose by signing with `to`, as lines for the confirm dialog. Pure: tests pin it.
 function schemeSwitchLosses(to, acc, isMain) {
   if (to === SIG_ML44 || sigEverywhereLive()) return [];     // every surface takes every scheme from the height
-  const out = [i18("sig.loseList", "A key of this scheme cannot mine, stake in savings, send encrypted messages or sign in to the forum — those need ML-DSA-44. Switching back is the same button.")];
-  if (isMain) out.push(i18("sig.loseMain", "This is your Main account, the one that mines: mining stops on it until you switch back."));
+  const out = [i18("sig.loseList", "A key of this scheme cannot collect, stake in savings, send encrypted messages or sign in to the forum — those need ML-DSA-44. Switching back is the same button.")];
+  if (isMain) out.push(i18("sig.loseMain", "This is your Main account, the one that collects: collecting stops on it until you switch back."));
   if (acc && Number(acc.bonded || 0) > 0) out.push(i18("sig.loseBond", "Your savings stake stays yours, but you cannot add to it or unbond it until you switch back."));
   if (acc && (acc.registered === 1 || acc.registered === true)) out.push(i18("sig.loseReg", "Your device registration cannot be renewed with this key: your presence dividend stops when it lapses, unless you switch back first."));
   return out;
@@ -4349,8 +4349,8 @@ async function authSchemeStart() {
   const cur = state.authAcct.signerAlg || schemeOf(state.wallet);
   const to = await uiChoose({ title: i18("sig.switchTitle", "Change the signature scheme"),
     body: i18("sig.switchBody", "Your address, balance, stake and history stay exactly as they are; only the key that signs for this account changes. It signs with {s} now.", { s: SIG_NAMES[cur] || cur })
-      + " " + (sigEverywhereLive() ? i18("sig.tipAll2", "Every scheme mines, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography.")
-        : i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for mining and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography.")),
+      + " " + (sigEverywhereLive() ? i18("sig.tipAll2", "Every scheme collects, stakes, messages and signs in. SLH-DSA is hash-based: it survives a break of lattice cryptography.")
+        : i18("sig.tip", "One wallet can hold accounts of different schemes: keep Main on ML-DSA-44 for collecting and messaging, and put long-term savings on SLH-DSA, which survives a break of lattice cryptography.")),
     choices: schemeChoices(cur), confirmText: i18("sig.switchNext", "Next") });
   if (to == null) return;
   const acc = await getAccount(state.authAcct.address);
@@ -5890,7 +5890,7 @@ async function startMining() {
   if (!state.wallet) return;
   if (state.starting || state.mining) return;   // idempotency guard: a start is already in flight
   // below SIG_EVERYWHERE_HEIGHT a validator identity signs blocks and attestations with ML-DSA-44 only; from it, any scheme
-  if (ml44Only(state.wallet, i18("sig.whatMining", "Mining"))) return;
+  if (ml44Only(state.wallet, i18("sig.whatMining", "Collecting"))) return;
   // gen 25: Start does NOT arm an attestation prompt — only the explicit Register / Renew / hardware buttons do
   // (user 2026-09-07: "the attestation window should only pop up after one clicks register").
   state.mining = true;
@@ -7952,7 +7952,7 @@ async function doAliasOp(op) {
   const fee = op === "register" ? (aliasMarketLive() ? Number(P.ALIAS_REGISTRATION_FEE_V2) : ALIAS_REGISTRATION_FEE) : await currentFeeRaw();
   const acc = await getAccount(state.wallet.address);
   if (op === "register" && aliasMarketLive() && Number((acc && acc.registered) || 0) !== 1) {
-    setMsg("aliasMsg", i18("alias.needIdentity", "Only a registered identity can claim a new name — register this device first (Mine tab)."), "err"); return;
+    setMsg("aliasMsg", i18("alias.needIdentity", "Only a registered identity can claim a new name — register this device first (“Start collecting”)."), "err"); return;
   }
   const balance = BigInt((acc && acc.balance) || 0);
   if (BigInt(fee) > balance) { setMsg("aliasMsg", `Insufficient balance for the ${rawToNado(fee)} NADO fee.`, "err"); return; }
@@ -11649,8 +11649,8 @@ async function exLoadOverview() {
       ["Epoch", num(ms.epoch) + `  (len ${num(ms.epoch_length)})`],
       ["Next block", "#" + num(ms.next_block)],
       ["Block time", num(ms.block_time) + "s"],
-      ["OPEN lane", `${num(ms.open_registry_size)} miners · ${num(ms.k_open)}/${num(ms.epoch_length)} slots`],
-      ["BONDED lane", `${num(ms.bonded_registry_size)} miners · ${num(ms.total_bonded_shares)} shares`],
+      ["OPEN lane", `${num(ms.open_registry_size)} collectors · ${num(ms.k_open)}/${num(ms.epoch_length)} slots`],
+      ["BONDED lane", `${num(ms.bonded_registry_size)} collectors · ${num(ms.total_bonded_shares)} shares`],
     ]);
   } catch { $("exMining").innerHTML = `<div class="faint small">${i18("ex.miningUnavail", "collecting status unavailable")}</div>`; }
 }

@@ -62,7 +62,7 @@ A multisig account is P2SH-style: the "pubkey" slot holds the domain-tagged hash
 (`blake2b(DOMAIN_MSIG, M, members)`, `ops/multisig_ops.py`), and it carries its OWN prefix,
 **`msig`** (`protocol.MSIG_PREFIX` — starts non-hex ✓), exactly the `1`-vs-`3` split: a keyed address = hash of one pubkey,
 `msig…` = hash of an M-of-N policy whose members are themselves keyed addresses. Wallets
-and explorers can then label them, refuse identity ops (bond/mine/vote) client-side before the
+and explorers can then label them, refuse identity ops (bond/collect/vote) client-side before the
 consensus rule even fires, and — critically — future migrations can IDENTIFY them (see below).
 
 **⚠ Cutover caveat (found the hard way, before it bit):** multisig addresses do NOT survive a

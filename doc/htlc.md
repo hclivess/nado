@@ -65,7 +65,7 @@ yours. (NADO is the longer timelock `T₁` in the example above.)
 
 ## 5. Client (Swap tab)
 
-The light-miner's **Swap** tab drives all three ops. Creating a lock generates a 32-byte secret via the
+The light client's **Swap** tab drives all three ops. Creating a lock generates a 32-byte secret via the
 browser's WebCrypto and shows both the `hashlock` (to hand a counterparty) and the **secret** (which you must
 save — it's the only way to claim/prove). It lists your swaps (as sender or claimant) with role, status, and
 expiry, offers Claim/Refund at the right times, and — once a lock is claimed — surfaces the **revealed

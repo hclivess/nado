@@ -305,9 +305,9 @@ class MessageClient(PassLoop):
             faults.note()
             pass
 
-        # --- Reachability / mining ports ----------------------------------
+        # --- Reachability: inbound ports ----------------------------------
         if self.memserver.can_mine:
-            components["Ports"] = ("ok", "open (mineable)")
+            components["Ports"] = ("ok", "open (reachable)")
         else:
             components["Ports"] = ("warn", "closed — not accepting inbound")
 

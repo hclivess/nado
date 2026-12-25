@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="autogame.title">NADO Autogame — the road is committed, the dice are not</title>
-<meta name="description" content="A side-scrolling warrior march over a committed road: the sixteen tiles ahead are fixed by a mined block hash, the dice come from a block that doesn't exist yet. Answer the terrain you can see, commit, and live with the roll. No house, no server.">
+<meta name="description" content="A side-scrolling warrior march over a committed road: the sixteen tiles ahead are fixed by a finished block hash, the dice come from a block that doesn't exist yet. Answer the terrain you can see, commit, and live with the roll. No house, no server.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://autogame.nadochain.com/">
 <meta property="og:type" content="website">
@@ -228,7 +228,7 @@ details:not([class]) b{color:var(--txt)}
   <!-- no data-i18n: renderAnswerBar owns this line and sets a per-state translated string; an attribute
        here would be re-stamped over it by every relocalize() (i18n apply() ignores its root argument) -->
   <div class="legend" id="roadHelp">This is the next sixteen steps, already
-    fixed by a mined block. The dice that resolve them come from a block that does not exist yet.</div>
+    fixed by a finished block. The dice that resolve them come from a block that does not exist yet.</div>
   <div id="answerBar" style="margin-top:10px">
     <div class="seg" id="ansSeg"></div>
     <div class="hint" id="ansHint" style="margin:6px 0 10px"></div>

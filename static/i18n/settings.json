@@ -639,7 +639,7 @@
   "settings.officialGames": "Oficjalne aplikacje (zawsze dozwolone):",
   "settings.officialWildcard": "…a każda oficjalna subdomena *.nadochain.com jest zaufana automatycznie.",
   "settings.relay": "URL węzła przekaźnika",
-  "settings.relayAuto": "Przełącz przekaźnik automatycznie, jeśli wydobywanie przestanie odpowiadać",
+  "settings.relayAuto": "Przełącz przekaźnik automatycznie, jeśli zbieranie przestanie odpowiadać",
   "settings.relayAutoNote": "Zmienia się tylko backend — ta strona, jej kod i twój klucz nigdy się nie przenoszą. Przekaźnik zapasowy jest używany tylko wtedy, gdy jego sfinalizowany łańcuch zgadza się z twoim przekaźnikiem domowym (sprawdzane co 5 minut), a płatności na aliasy są weryfikowane krzyżowo. Wyłączone: portfel pokazuje tryb offline.",
   "settings.relayNote": "Domyślnie origin tej strony. Twój klucz nigdy nie opuszcza tej strony: przekaźnik otrzymuje tylko podpisane transakcje. Przekaźnik może jednak odpowiedzieć błędnie, więc portfel sprawdza przypięty lub zapasowy przekaźnik względem twojego przekaźnika domowego (hash sfinalizowanego bloku, adresy aliasów), a każde potwierdzenie płatności pokazuje dokładny adres. Wczytuj portfel tylko z get.nadochain.com lub z własnego węzła.",
   "settings.relaySel": "Przekaźnik",

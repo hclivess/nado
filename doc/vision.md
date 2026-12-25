@@ -156,7 +156,7 @@ rather than operators. By ~2035 we expect the following to be normal, not exotic
 - **AI-run nodes as the default participant.** Producing, validating, serving DA, and proving are already
   no-judgment, fully-specified jobs (that is what soundness-by-proof *buys* you). An agent runs a node the way it
   runs any deterministic workload — spinning capacity up and down against demand, migrating across hosts, self-
-  healing — so the network's floor is set by agents, and phone-mining humans join a mesh that is already dense.
+  healing — so the network's floor is set by agents, and people with phones join a mesh that is already dense.
 
 - **Multi-agent quorum integration.** Bonded-stake finality (§5) and treasury governance become a substrate for
   **panels of independent agents** that attest, vote, and settle — each an adversarial check on the others, the

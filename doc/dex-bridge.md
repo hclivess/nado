@@ -284,9 +284,9 @@ A pure off-chain order relay (0x/Serum-style "post signed orders to a server") r
 relay can hide your order, show you a stale book, front-run your fill, or censor a maker. Putting the *binding*
 book in an exec-layer contract removes all of that:
 
-- **No hiding / censorship** — an order is a mined transaction; every node has it. A relay that drops it
+- **No hiding / censorship** — an order is a included transaction; every node has it. A relay that drops it
   changes nothing.
-- **No fake fills** — a fill is a mined `fill()`; the contract enforces first-valid-wins deterministically.
+- **No fake fills** — a fill is an included `fill()`; the contract enforces first-valid-wins deterministically.
 - **No reorder front-running** — fills carry the standard `min_block` inclusion delay and land in the
   deterministic shared mempool (block-timing note), so a matcher cannot reorder or sandwich them; every node
   builds the identical next block.
@@ -514,7 +514,7 @@ both assets are already inside the NADO ecosystem. HTLC is only for genuinely *f
 
 ## 9. Ordering, MEV, and front-running
 
-A DEX's worst non-custodial failure mode is ordering abuse: a matcher/miner reordering or sandwiching fills.
+A DEX's worst non-custodial failure mode is ordering abuse: a matcher or block-builder reordering or sandwiching fills.
 NADO's block pipeline removes the usual levers:
 
 - **Deterministic shared mempool + inclusion delay** (`TX_INCLUSION_DELAY`, block-timing note): a fill is only

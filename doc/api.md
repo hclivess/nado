@@ -4,7 +4,7 @@ NADO runs **two HTTP services**:
 
 | Service | Default port | Public (live) | Purpose |
 |---|---|---|---|
-| **L1 node** ("relay") | `9173` | `https://get.nadochain.com` (`/…`) | Consensus chain: transactions, blocks, accounts, mempool, mining, messaging. |
+| **L1 node** ("relay") | `9173` | `https://get.nadochain.com` (`/…`) | Consensus chain: transactions, blocks, accounts, mempool, block draw, messaging. |
 | **Execution node** | `9273` | `https://get.nadochain.com/exec/…`, `/da/…` | Rollup/execution layer: contracts, bridge, shielded pools, dividends, games, data-availability. |
 
 Both speak JSON over HTTP. All state-changing actions go through **one** endpoint — `POST /submit_transaction` on the L1 node — as a signed transaction; the execution layer only ever *reads* the ordered L1 stream, so exec-layer actions are L1 transactions too (a `blob` tx, or a recipient-typed tx). The exec node's endpoints are all **reads** except the DA `POST`s (`/da/publish`, `/da/accept`, `/da/announce`) and `POST /exec/verify_call` (checks a proven call without executing it). There is no delegated prover: it took a spending key over HTTP and was removed (security review 2026-09-23, Z7); the wallet proves on the device.
@@ -58,10 +58,10 @@ Signing is over `create_txid(body)` (blake2b of the canonical body minus `public
 | GET | `/msig_address` | `?threshold=&members=` (comma-separated) | the canonical M-of-N descriptor and its multisig address (pure derivation; 400 on a bad descriptor) |
 | GET | `/wallet_view` | `?address=&since=` | everything a wallet polls per tick in one call: `latest`, `account`, `mining_status`, `unbond`, `mempool`, `tags` |
 
-### Mining, governance, dividends
+### Block draw, governance, dividends
 | Method | Path | Params | Returns |
 |---|---|---|---|
-| GET | `/mining_status` | `?address=` | the address's mining view (lane, presence, share odds) |
+| GET | `/mining_status` | `?address=` | the address's view of the draw (lane, presence, share odds) |
 | GET | `/get_open_weights` | `[?epoch=]` | open-lane weights; with `?epoch=` the committed (or reconstructed) weights of that epoch. `?epoch=` REFUSES (410) epochs whose recert lookback crosses the idle-GC row-retention horizon (a cold exec node bootstraps from a settled checkpoint instead) |
 | GET | `/mining_history` | `?address=&days=` | what the address earned per UTC day, split by source (`open`, `bonded`, `dividend`, `total`) |
 | GET | `/duty_committee` | `[?epoch=&address=]` | the epoch's duty committee `{epoch, seats}`; with `?address=` also `in_committee`, `seats_of` |

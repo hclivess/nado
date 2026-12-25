@@ -1188,7 +1188,7 @@ async function btcSpendFlow(od, mode) {
       : LT("btcNoReclaim", "Nothing here to reclaim (largest: {m}).", { m: most / 1e8 }));
   }
   if (!utxo.status.confirmed && !await uiConfirm({ title: LT("btcUnconfTitle", "That coin is still unconfirmed"),
-    body: LT("btcUnconfBody", "It has not been mined yet, so this spend may not be accepted. Continue anyway?"), danger: true })) return;
+    body: LT("btcUnconfBody", "It has not been confirmed yet, so this spend may not be accepted. Continue anyway?"), danger: true })) return;
   const rec = otcRec(od.o);
   if (!rec.k) return alertBar(LT("btcNoKey", "This browser doesn't hold the swap key for this order (use the device you posted/filled from, or scripts/otc_btc_leg.py)."));
   const payout = ((await uiPrompt({ title: LT("btcWhere", "Where should the coins go?"),

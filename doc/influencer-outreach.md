@@ -6,7 +6,7 @@
 > The descriptions are now kept plain and factual. — Claude
 
 Outreach targets for the NADO relaunch. Built around what NADO actually is: a **fair-launch
-(no premine), self-minable, privacy + post-quantum** coin from the Bismuth lineage. Positioning
+(no premine), open to anyone with a phone, privacy + post-quantum** coin from the Bismuth lineage. Positioning
 drives targeting — the audience that matters is the fair-launch / mining / privacy / cypherpunk
 crowd, not mainstream pump influencers.
 
@@ -40,18 +40,18 @@ work, not to argue about; 80+ = drop everything, 60–79 = this week, 40–59 = 
   May 2026), and Google's March 2026 paper moved the quantum-threat-to-ECDSA from theoretical to
   near-term. NADO sits at the intersection both narratives point to: **privacy _and_
   post-quantum**. Lead with that, not "new coin go up."
-- **The phone-miner demographic already exists — in the KAS/OCTA/early-PoW crowd.** The Chinese
+- **The fair-launch demographic already exists — in the KAS/OCTA/early-PoW crowd.** The Chinese
   mining-KOL sphere (Tier CN) made 100x careers out of being first into mineable fair launches.
-  "Mine it from the phone you're reading this on, day one, no premine" is precisely their content.
+  "Take part from the phone you're reading this on, day one, no premine" is precisely their content.
 - **Mainstream pump influencers are misaligned.** They want premined bags to dump; NADO has no
   premine and no marketing budget, so they're pay-to-play and off-narrative. Skip them.
 - **The real audience is the fair-launch / mining / cypherpunk segment** — the same OG Crypto
   Twitter crowd that covered Bismuth in 2017-18 (notsofast literally covered Bismuth). These are
-  genesis miners, not just promoters.
+  genesis participants, not just promoters.
 
 ## The pitch (fits every tier)
 
-> Fair-launch (no premine), self-minable **from a phone browser tab**, privacy via **transparent
+> Fair-launch (no premine), collected with **the phone you already own**, privacy via **transparent
 > post-quantum STARKs** — no trusted setup, quantum-safe by construction. Riding the exact
 > privacy + PQ convergence everyone's watching in 2026. From the founder of Bismuth (2017).
 
@@ -68,17 +68,17 @@ interaction here is social proof for the colder tiers. Sorted by fit, not size.
 | 100ⓧ 观察 | **90** | [@100XInsight](https://x.com/100XInsight) | CN mining-KOL: FIL/XCH/ETH era, then KAS 100x / OCTA 500x early-miner calls. His entire brand is "mine the next fair launch early." | Phone-mineable day-one fair launch = his exact content. Gateway into the CN miner sphere (Tier CN). | ☐ Not contacted |
 | Ƀ Chris | **78** | [@CryptoChrisG](https://x.com/CryptoChrisG) | OG; bio literally "#Bitcoin privacy is a human right." | Privacy + PQ narrative; zk-STARK shielded pool in a browser. | ☐ Not contacted |
 | ひろまれ (Decred JP) | **74** | [@mhiro_recruit](https://x.com/mhiro_recruit) | Decred Japan admin — true-decentralization ideology, staking-literate audience. | Fair launch + two-lane decentralization; the interface ships full Japanese localization — offer a JP-first walkthrough. | ☐ Not contacted |
-| gainzy | **72** | [@gainzy222](https://x.com/gainzy222) | OG-CT trader with big organic reach; one organic post moves the OG crowd. | No pitch deck — just get him to try the one-tap phone miner. | ☐ Not contacted |
+| gainzy | **72** | [@gainzy222](https://x.com/gainzy222) | OG-CT trader with big organic reach; one organic post moves the OG crowd. | No pitch deck — just get him to try the one-tap sign-up. | ☐ Not contacted |
 | Dennahz | **65** | [@Dennahz](https://x.com/Dennahz) | OG 2013 #Bitcoin account. | OG-to-OG: no premine, no VC, founder building since Bismuth's first commit (2014-era lineage). | ☐ Not contacted |
 | Jim | **60** | [@jimtalksdata](https://x.com/jimtalksdata) | Pathology/markets/AI — technical reader. | The design substance: PQ signatures + browser STARK prover; ask for feedback, not promotion. | ☐ Not contacted |
 | Wassie (Lena) | **58** | [@wassiecapital](https://x.com/wassiecapital) | Frontier-tech startup scout (ex Play Ventures), gaming angle. | "Frontier tech you can demo in 10 seconds on a phone" + the wassie-adjacent OG crowd. | ☐ Not contacted |
-| 二十 | **56** | [@rsh79918341](https://x.com/rsh79918341) | CN "打新" (new-launch hunting) diary account. | Day-one mining = 打新 with zero capital. Pair with @100XInsight for the CN push. | ☐ Not contacted |
+| 二十 | **56** | [@rsh79918341](https://x.com/rsh79918341) | CN "打新" (new-launch hunting) diary account. | Taking part on day one = 打新 with zero capital. Pair with @100XInsight for the CN push. | ☐ Not contacted |
 | allincrypto 熬鹰资本 | **52** | [@thankucrypto_](https://x.com/thankucrypto_) | CN trader, large Binance sub-account following. | Reach within CN CT; secondary to the two above. | ☐ Not contacted |
 | Grinding Poet | **48** | [@GrindingPoet](https://x.com/GrindingPoet) | Indie builder (dexfolio, games). | Builder-to-builder; possible integration/collab energy rather than shill. | ☐ Not contacted |
 | Defi Priest | **45** | [@0xBispo](https://x.com/0xBispo) | KOL-lead account, degen reach. | Light touch; only if a Tier 0 wave is already rolling. | ☐ Not contacted |
-| sleepy | **42** | [@sleepyXBT](https://x.com/sleepyXBT) | CT trader, self-deprecating style, good organic reach. | Meme angle: a coin you can passively mine while you trade. | ☐ Not contacted |
+| sleepy | **42** | [@sleepyXBT](https://x.com/sleepyXBT) | CT trader, self-deprecating style, good organic reach. | Meme angle: a coin you can collect while you trade. | ☐ Not contacted |
 | bella | **38** | [@bitcoinbella_](https://x.com/bitcoinbella_) | Attorney, bitcoin-adjacent. | Soft touch; regulatory-clean fair launch (no premine, no sale) is the talking point. | ☐ Not contacted |
-| Blockhead | **36** | [@OhYouBlockhead](https://x.com/OhYouBlockhead) | Author/screenwriter — storyteller. | The narrative arc: 2017 Bismuth founder returns with a phone-mineable PQ coin. Story, not chart. | ☐ Not contacted |
+| Blockhead | **36** | [@OhYouBlockhead](https://x.com/OhYouBlockhead) | Author/screenwriter — storyteller. | The narrative arc: 2017 Bismuth founder returns with a phone-validated PQ coin. Story, not chart. | ☐ Not contacted |
 | ™³k | **33** | [@_tm3k](https://x.com/_tm3k) | Markets account, OG-adjacent. | Light engagement; no hard pitch. | ☐ Not contacted |
 
 > **Owned channel, not outreach:** [@BismuthPlatform](https://x.com/BismuthPlatform) follows you and
@@ -102,7 +102,7 @@ Cover "what should I mine next" and new PoW launches. Highest conversion for a m
 
 A distinct, high-fit ecosystem: the KAS/OCTA/ALPH early-miner crowd turned "mine the fair launch
 early" into a genre. Content is Telegram/WeChat-first with X as the storefront; a single credible
-CN thread ("手机就能挖" — you can mine it from your phone) travels far. Entry points are the two
+CN thread ("手机就能参与" — you can take part from your phone) travels far. Entry points are the two
 **warm** accounts in Tier 0 (@100XInsight, @rsh79918341) — this tier lists the cold extensions.
 
 | Who | Score | Handle | Why they fit | Status |
@@ -124,7 +124,7 @@ Won't shill, but a mention or "interesting design" nod carries weight with the p
 | Zooko Wilcox | **62** | [@zooko](https://x.com/zooko) | X | Zcash founder, cypherpunk OG — privacy + ZK. Natural fit for a privacy + transparent-STARK coin. | ☐ Not contacted |
 | Bisq | **62** | [@bisq_network](https://x.com/bisq_network) | X | Decentralized, non-KYC exchange; values-aligned (self-custody, no gatekeepers). Play: ethos/builder alignment — a fair-launch privacy coin is on-mission; engage as peers, long-shot mention/listing. | ☐ Not contacted |
 | fluffypony (Riccardo Spagni) | **60** | [@fluffypony](https://x.com/fluffypony) | X | Monero founder; technical privacy audience. | ☐ Not contacted |
-| zcashjesus | **58** | [@zcashjesus](https://x.com/zcashjesus) | X | Zcash privacy-maxi meme account ("zcash vs a gallon of gas"); privacy-native, meme-native audience. Play: make the one-tap phone miner screenshot-worthy — organic only, no pitch. | ☐ Not contacted |
+| zcashjesus | **58** | [@zcashjesus](https://x.com/zcashjesus) | X | Zcash privacy-maxi meme account ("zcash vs a gallon of gas"); privacy-native, meme-native audience. Play: make the one-tap sign-up screenshot-worthy — organic only, no pitch. | ☐ Not contacted |
 | Umbrel | **55** | [@umbrel](https://x.com/umbrel) | X | Self-hosted home-cloud / node OS; self-sovereignty audience. Play: values fit now, "run a NADO node as an Umbrel app" later — builder-to-builder, not a shill. | ☐ Not contacted |
 | Andreas Antonopoulos | **55** | [@aantonop](https://x.com/aantonop) | X / YouTube | Cypherpunk cred; long-shot but on-narrative. | ☐ Not contacted |
 | Loomdart | **58** | [@loomdart](https://x.com/loomdart) | X | Crypto OG (eGirl Capital angel, created the Wassies), semi-retired derivatives trader, FTX-2.0/self-custody advocate. OG-CT cred, degen-adjacent — the same OG crowd that knew Bismuth. Verify fit. | ☐ Not contacted |
@@ -136,7 +136,7 @@ Won't shill, but a mention or "interesting design" nod carries weight with the p
 
 The OG CT crowd from ~2013–2017 — degen/trader-adjacent, reachable **organically** (not
 pay-to-play mega). Same lineage that covered Bismuth; a couple of Tier 0 engagements make these
-warm-ish. None will "review a coin" — the play is getting them to touch the one-tap phone miner.
+warm-ish. None will "review a coin" — the play is getting them to touch the one-tap sign-up.
 
 | Who | Score | Handle (verify) | Platform | Who they are | Status |
 |---|---|---|---|---|---|
@@ -160,10 +160,10 @@ warm-ish. None will "review a coin" — the play is getting them to touch the on
 | Smokey | **42** | [@SmokeyHosoda](https://x.com/SmokeyHosoda) | X | Ichimoku TA trader; @WOO_X partner (affiliate). Chart-native — the emission chart is the shareable. | ☐ Not contacted |
 | VKTR | **46** | [@0xVKTR](https://x.com/0xVKTR) | X | Trading-tools sphere (@insilicotrading, @orionterminal). Light touch; reach-only. | ☐ Not contacted |
 | MagUra | **46** | [@MagUraCrypto](https://x.com/MagUraCrypto) | X | #bitcoin/#crypto since 2013 (OG-ish), TAO/ETH/BTC, self-described sarcastic. Meme-tolerant; light. | ☐ Not contacted |
-| stockmart | **46** | [@stockmart_](https://x.com/stockmart_) | X | Ex-CFO "Down Bad Global," @Blockworks podcast orbit → possible pod mention. Angle: the narrative (Bismuth founder returns, phone-mineable PQ), not a chart. | ☐ Not contacted |
+| stockmart | **46** | [@stockmart_](https://x.com/stockmart_) | X | Ex-CFO "Down Bad Global," @Blockworks podcast orbit → possible pod mention. Angle: the narrative (Bismuth founder returns, phone-validated PQ), not a chart. | ☐ Not contacted |
 | King | **46** | [@0xgodking](https://x.com/0xgodking) | X | @ritserlabs / @uwaterloo / @yamafinance — builder + DeFi-adjacent, technical (Waterloo). Can engage on design substance. | ☐ Not contacted |
-| CRONK | **46** | [@CryptoCronkite](https://x.com/CryptoCronkite) | X | "Crypto Reporter" — a story channel, not a shill. Angle: pitch the fair-launch story (no premine, phone-mineable, PQ) as news. | ☐ Not contacted |
-| showerhead | **45** | [@dapmeupfam](https://x.com/dapmeupfam) | X | CT anon (handle confirmed by owner 2026-07-05). Degen/OG-adjacent; treat like the other anon CT rows — organic engagement first, the one-tap phone-miner demo IS the pitch. | ☐ Not contacted |
+| CRONK | **46** | [@CryptoCronkite](https://x.com/CryptoCronkite) | X | "Crypto Reporter" — a story channel, not a shill. Angle: pitch the fair-launch story (no premine, phone-validated, PQ) as news. | ☐ Not contacted |
+| showerhead | **45** | [@dapmeupfam](https://x.com/dapmeupfam) | X | CT anon (handle confirmed by owner 2026-07-05). Degen/OG-adjacent; treat like the other anon CT rows — organic engagement first, the one-tap sign-up demo IS the pitch. | ☐ Not contacted |
 | Tyler | **45** | [@TylerDurden](https://x.com/TylerDurden) ⚠ verify | X | Bitcoin trader (Soap Capital). Verify the handle — it's a heavily-squatted name. | ☐ Not contacted |
 | A | **44** | [@missoralways](https://x.com/missoralways) | X | Narrative trader — and NADO is a narrative-dense asset (privacy+PQ+phone). | ☐ Not contacted |
 | Nik | **44** | [@cointradernik](https://x.com/cointradernik) | X | Macro / "regime rotation" newsletter (substack + macromarketmodel). The privacy+PQ macro thesis could land as a regime note. | ☐ Not contacted |
@@ -171,7 +171,7 @@ warm-ish. None will "review a coin" — the play is getting them to touch the on
 | Brent | **44** | [@Brentsketit](https://x.com/Brentsketit) | X | Partner @ manoman; art/culture-crypto crossover. Organic. | ☐ Not contacted |
 | vers la Lune | **42** | [@vers_laLune](https://x.com/vers_laLune) | X | Charts account (David Holt / @IDrawCharts orbit). Chart-native — the emission chart is the shareable. | ☐ Not contacted |
 | Adam | **42** | [@abetrade](https://x.com/abetrade) | X | Derivatives (@tradingriot; Breakout Prop, acq. by Kraken). Trader; light touch. | ☐ Not contacted |
-| Pas | **40** | [@passytee](https://x.com/passytee) | X | Game designer, ex-surgeon (@ohbabygames) — builder/games crossover. Builder-to-builder / gamified-mining angle. | ☐ Not contacted |
+| Pas | **40** | [@passytee](https://x.com/passytee) | X | Game designer, ex-surgeon (@ohbabygames) — builder/games crossover. Builder-to-builder / gamified-rewards angle. | ☐ Not contacted |
 | RunnerXBT | **40** | [@RunnerXBT](https://x.com/RunnerXBT) | X | CT trader; reach-only, light touch. | ☐ Not contacted |
 | Ping | **30** | [@DegenPing](https://x.com/DegenPing) | X | CT account; lower priority for now. | ☐ Not contacted |
 | Fullbeerbottle | **25** | [@Fullbeerbottle](https://x.com/Fullbeerbottle) ⚠ verify | X | Small/anon CT account — no public profile info found; confirm identity before contacting. | ☐ Not contacted |
@@ -179,7 +179,7 @@ warm-ish. None will "review a coin" — the play is getting them to touch the on
 ### Batch — 2026-07-06 follower/audit additions (organic-only; verify each before contacting)
 
 A fresh follower/audit sweep surfaced these smaller / anon OG-CT accounts. The play is the same for
-every row: organic engagement first, the one-tap phone-miner demo is the message. Verify identity
+every row: organic engagement first, the one-tap sign-up demo is the message. Verify identity
 and real reach before spending effort; scores are gut estimates, capped low until confirmed. Promote
 a row up into the table above once it proves out.
 
@@ -211,7 +211,7 @@ a row up into the table above once it proves out.
 
 ### Batch — 2026-07-07 paste additions (organic-first; verify each before contacting)
 
-Smaller / newer accounts from the paste. Organic engagement first — the one-tap phone-miner demo is
+Smaller / newer accounts from the paste. Organic engagement first — the one-tap sign-up demo is
 the message. Scores are gut estimates, capped low until reach/fit is confirmed; promote a row into
 the table above once it proves out.
 
@@ -246,13 +246,13 @@ three OWN this exact narrative; a credible design thread is the entire play with
 | 飯塚 友裕 (Tomohiro Iizuka) | **66** | [@iizuka](https://x.com/iizuka) / [@TomohiroIizuka](https://x.com/TomohiroIizuka) | X | Codablecash founder — building a scalable L1 with distributed smart contracts + RDBMS. Builder-to-builder peer conversation (JP + EN accounts); genuine design-notes exchange, zero shill. | ☐ Not contacted |
 | Boxmining | **58** | [@boxmining](https://x.com/boxmining) | YouTube / X | Mining + tech, ~547K subs, covers new tech. | ☐ Not contacted |
 | Ivan on Tech | **50** | [@IvanOnTech](https://x.com/IvanOnTech) | YouTube / X | Technical/education audience. | ☐ Not contacted |
-| Seranged | **48** | [@Seranged](https://x.com/Seranged) | X | "Rick Rubin'ing the IDE" — AI-assisted-coding / builder voice. Builder-to-builder: the in-browser STARK prover + phone miner is a build-in-public story, not a coin pitch. | ☐ Not contacted |
+| Seranged | **48** | [@Seranged](https://x.com/Seranged) | X | "Rick Rubin'ing the IDE" — AI-assisted-coding / builder voice. Builder-to-builder: the in-browser STARK prover + phone sign-up is a build-in-public story, not a coin pitch. | ☐ Not contacted |
 | Coin Bureau (Guy Turner) | **35** | [@coinbureau](https://x.com/coinbureau) | YouTube / X | Huge reach, structured education. Pay-to-play, low fit, long shot. | ☐ Not contacted |
 | EllioTrades | **30** | [@elliotrades](https://x.com/elliotrades) | YouTube / X | Altcoin-gem reach. Pay-to-play, low fit, long shot. | ☐ Not contacted |
 
 ## Tier CZ/SK — home turf
 
-The founder is Czech; a small local wave is cheap, loyal, and seeds real nodes/miners (and the
+The founder is Czech; a small local wave is cheap, loyal, and seeds real nodes/participants (and the
 interface ships full Czech localization).
 
 | Who | Score | Handle | Why | Status |
@@ -274,7 +274,7 @@ solely as a paid reach gamble, never organic: their audience wants 100x flips, n
 | 1000xgirl | **26** | [@1000xgirl](https://x.com/1000xgirl) | X | Gem-hunter/giveaway format, OKX KOL. Pure pay-to-play; her "reply queen" engagement style can amplify a trending moment but won't create one. | ☐ Not contacted |
 | Jacob Crypto Bury | **25** | [@BuryCrypto](https://x.com/BuryCrypto) | X / YouTube | Analyst with paid group (whop). Standard sponsored-slot economics. | ☐ Not contacted |
 | CryptoEmpress | **24** | [@CryptoEmpressX](https://x.com/CryptoEmpressX) | X | Web3 marketing/affiliate stack (Kraken, CMC KOL). This IS the pay-to-play machine — only if a paid push is ever budgeted. | ☐ Not contacted |
-| Crypto Messiah | **38** | [@lowkeyfr](https://x.com/lowkeyfr) | X | "Very deep in the trenches" — degen KOL reach; trench culture could vibe with a no-premine phone miner as an anti-VC statement, but expect a fee. | ☐ Not contacted |
+| Crypto Messiah | **38** | [@lowkeyfr](https://x.com/lowkeyfr) | X | "Very deep in the trenches" — degen KOL reach; trench culture could vibe with a no-premine, phone-validated coin as an anti-VC statement, but expect a fee. | ☐ Not contacted |
 | JR5 | **20** | [@JR5_Crypto](https://x.com/JR5_Crypto) | X | Ex-Rollbit support, memecoin degen with TG group. Marginal. | ☐ Not contacted |
 | Eddy | **20** | [@EddyXBT](https://x.com/EddyXBT) | X | Memecoin trader / market research. Marginal. | ☐ Not contacted |
 | フォリス (follis) | **30** | [@follis_](https://x.com/follis_) | X | Chroma Trading founder, Kraken Pro head of voice, Tealstreet co-owner. Exchange/trading-tools sphere — reach into pro traders, zero mining fit. | ☐ Not contacted |

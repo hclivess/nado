@@ -19,7 +19,7 @@ A later valid claim for the same 2022 address replaces the earlier one, so a hol
 
 ## What a claim is worth
 
-**Max claimable = the 2022 balance × (NADO mined a minute today ÷ NADO mined a minute on the 2022 network)** — operator
+**Max claimable = the 2022 balance × (NADO issued a minute today ÷ NADO mined a minute on the 2022 network)** — operator
 2026-11-29: "decided by nado mined per minute in protocol core", today's **actual** rate against 2022's maximum.
 
 - **Today:** the chain's newest block reward (`BASE_SUBSIDY` × the bond-elastic multiplier, `ops/block_ops.get_block_reward`)

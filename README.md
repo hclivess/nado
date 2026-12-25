@@ -10,9 +10,12 @@
 
 # NADO
 
-**A phone-mineable, fair-launch, post-quantum, lightweight blockchain.**
+**A phone-validated, fair-launch, post-quantum, lightweight blockchain.**
 
-One browser page is the wallet, the block explorer, the miner and the alias manager. Every node serves it, and
+A registered phone, PC or hardware wallet can win block rewards and collects a share of a presence dividend. The device
+does no mining computation: its secure chip proves that it is a genuine device, and the chain draws the winners.
+
+One browser page is the wallet, the block explorer and the alias manager. Every node serves it, and
 <https://get.nadochain.com> is the public one: open it on any device and you can use the whole chain, with no install,
 no sync and no account. Block production is a **deterministic weighted draw** instead of a hash race, so a phone wins
 blocks on equal terms with a datacenter. There is **no premine**: every coin was minted as a block reward. Every
@@ -23,9 +26,9 @@ signature is **post-quantum**.
 > parameters may still change. The current network's name is the `chain_id` field of any node's `/status`. Read
 > [Security](#security) for what protects the chain and what is still open.
 
-**Contents:** [Features](#key-features) · [How mining works](#how-mining-works) · [Economics](#economics) ·
-[Run a node](#quickstart--run-a-node) · [Mining identities (PoSEA)](#proof-of-secure-element-attestation-posea) ·
-[Mine from a phone](#mine-from-a-phone) · [Clients](#clients) · [Security](#security) ·
+**Contents:** [Features](#key-features) · [How blocks are won](#how-blocks-are-won) · [Economics](#economics) ·
+[Run a node](#quickstart--run-a-node) · [Device identities (PoSEA)](#proof-of-secure-element-attestation-posea) ·
+[Take part from a phone](#take-part-from-a-phone) · [Clients](#clients) · [Security](#security) ·
 [Cryptography](#cryptography--determinism) · [Storage](#storage) · [Learn more](#learn-more) ·
 [For developers](#for-developers)
 
@@ -33,12 +36,12 @@ signature is **post-quantum**.
 
 ## Key features
 
-- **One page, any device.** Wallet, explorer, miner, aliases, multisig, staking, governance, assets and contracts, in 17
+- **One page, any device.** Wallet, explorer, aliases, multisig, staking, governance, assets and contracts, in 17
   languages. Sharing NADO is sending a link.
-- **Everyone present earns.** Most of each free-lane block goes to a **presence dividend** shared by every present miner,
+- **Everyone present earns.** Most of each free-lane block goes to a **presence dividend** shared by every present participant,
   weighted by how steadily they show up. It accrues off-chain and is swept into your balance
   ([doc/presence-dividend.md](doc/presence-dividend.md)).
-- **One device, one identity.** Mining for free takes a genuine device whose secure chip vouches for it, checked by every
+- **One device, one identity.** Collecting for free takes a genuine device whose secure chip vouches for it, checked by every
   node against vendor roots pinned in the protocol ([PoSEA](#proof-of-secure-element-attestation-posea)).
 - **Two lanes.** 30 % of blocks are free to win with no coins; 70 % are won with refundable stake.
 - **Post-quantum, in the scheme you choose.** ML-DSA-44/65/87 or SLH-DSA-128s/128f, for every transaction type.
@@ -51,7 +54,7 @@ signature is **post-quantum**.
 
 ---
 
-## How mining works
+## How blocks are won
 
 > **Just want to start?** [How to become a NADO validator](doc/become-a-validator.md) is the practical version.
 
@@ -113,7 +116,7 @@ The other 42 slots, won in proportion to stake, from 10 NADO (`B_MIN`).
 | Treasury | spent only by a 2/3 vote of bonded stake, at most 25 % of the balance per proposal; 1 % of the idle balance burns every 14,400 blocks |
 
 The more of the supply is bonded, the less is minted, and fees are destroyed, so real use pulls supply down. Stake cannot
-be earned for free: the only way from no coins to a bond is the block rewards and dividend a free-lane miner earns.
+be earned for free: the only way from no coins to a bond is the block rewards and dividend a free-lane participant earns.
 
 ---
 
@@ -137,7 +140,7 @@ data are never touched, and an older install is converted in place. A node set u
 |---|---|
 | `--user <name>` | run as a dedicated account (recommended) |
 | `--no-exec` | leave out the execution node on port 9273. Without it the node earns its presence dividend but does not collect it |
-| `--auto-bond <pct>` | share of mined rewards to bond automatically |
+| `--auto-bond <pct>` | share of block rewards to bond automatically |
 | `--home <dir>` | keep chain data in `<dir>/nado` |
 | `--dir <path>` | where an existing node lives, if not in a standard place |
 
@@ -166,14 +169,14 @@ and keeps keys and peers.
   | below `hard_finality` | `DEAD_FORK` | clear chain data and resync, after repeated confirmation |
   | no majority answers | `UNKNOWN` | change nothing |
 
-- **Mines.** With a vendor-certified TPM it enrols its own chip and keeps its open-lane lease. Without one, bind it to a
-  device from the wallet's Mining page (*Attest a node you run*).
+- **Produces blocks.** With a vendor-certified TPM it enrols its own chip and keeps its open-lane lease. Without one, bind it to a
+  device from the wallet's Overview page (*Attest a node you run*).
 - **Compounds and collects.** By default it bonds 99 % of its block rewards, at most once an epoch (`auto_bond_percent` in
   `private/config.json`; `0` keeps everything spendable), and it collects its presence dividend.
 
 ### Windows and macOS
 
-Not node platforms; use a Linux VM or WSL2. To mine from them, use the browser wallet, with the NADO app on Windows or a
+Not node platforms; use a Linux VM or WSL2. To take part from them, use the browser wallet, with the NADO app on Windows or a
 hardware wallet on a Mac.
 
 ### Local testnet
@@ -189,8 +192,8 @@ node.
 
 ## Proof of Secure Element Attestation (PoSEA)
 
-Any mining rule written *per identity* (a waiting time, a per-address cap, a work proof) costs a farm exactly what it
-costs an honest miner, so it only works if identities are scarce. NADO makes an identity a **physical secure chip**:
+Any earning rule written *per identity* (a waiting time, a per-address cap, a work proof) costs a farm exactly what it
+costs an honest participant, so it only works if identities are scarce. NADO makes an identity a **physical secure chip**:
 one device, one identity. Before this rule about a thousand farmed identities took roughly 40 % of all emission.
 
 The device signs one challenge chosen by the chain, inside its secure hardware. Every node checks the result offline
@@ -207,11 +210,11 @@ It proves a genuine device. It is not a login, and it never touches your wallet 
 - **Bound for life** means the device vouches once and renewals need only a signature. A phone's key rotates, so it
   attests again at each renewal.
 - **Without a device of your own** (iPhone, iPad, a Mac without a hardware wallet): *Attest from another device* on the
-  Mining page lets an accepted device vouch for your wallet. Your coins never leave it, and that device can then back no
+  Wallet page lets an accepted device vouch for your wallet. Your coins never leave it, and that device can then back no
   second identity.
 - **Refused:** virtual TPMs, emulators, rooted phones, FIDO2 security keys and Apple passkeys, because nothing in them
   identifies a single unit. Windows Hello identities made earlier keep renewing; new Windows PCs use the NADO app.
-- **Holding, sending and staking need no device.** Attestation is for free-lane mining and the presence dividend.
+- **Holding, sending and staking need no device.** Attestation is for free-lane rewards and the presence dividend.
 
 Design, verifier and every rule: [doc/device-attestation.md](doc/device-attestation.md). TPM enrolment without a
 certificate authority: [doc/tpm-attestation-without-a-ca.md](doc/tpm-attestation-without-a-ca.md), published as *Proof of
@@ -221,7 +224,10 @@ Secure Element Attestation Without a Certificate Authority*,
 
 ---
 
-## Mine from a phone
+## Take part from a phone
+
+A registered phone can win block rewards and collects a share of the presence dividend. It computes nothing to earn them:
+the app renews the phone's proof that it is a genuine device, and every node makes the draw itself.
 
 1. Open <https://get.nadochain.com> (or `http://<node-ip>:9173` for a node you run) and create a wallet.
 2. Install the NADO app when the wallet offers it, and tap **Allow** once.

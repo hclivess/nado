@@ -1,7 +1,7 @@
 # Tier 0 DM drafts (warm leads — they follow @cyphernormie)
 
 Voice: personal, like texting a mutual — not a pitch. One hook per person (the thing THEY care
-about), shared history where it exists, honest betanet framing ("nothing for sale — you mine it, you don't
+about), shared history where it exists, honest betanet framing ("nothing for sale — you earn it, you don't
 buy it; balances carry to mainnet" — OGs respect it), ONE link, end on a real question. Localized where their feed is
 non-English. Personalize the opener further if their recent timeline gives a better hook.
 
@@ -16,7 +16,7 @@ non-English. Personalize the opener further if their recent timeline gives a bet
 > premine this time, nothing to sell — and the part I think you specifically will enjoy: a phone
 > wins blocks the same as a server, because it's a draw, not a hash race.
 >
-> it's betanet — early, mine it rather than buy in; balances carry to mainnet: get.nadochain.com
+> it's betanet — early, earn it rather than buy in; balances carry to mainnet: get.nadochain.com
 > honestly just want to know what the metagame winner sees that I don't.
 
 ## 2. 100ⓧ 观察 / @100XInsight (90) — send in Chinese
@@ -36,7 +36,7 @@ non-English. Personalize the opener further if their recent timeline gives a bet
 > the same hill for years, just from the altcoin side.
 >
 > finally shipped it: private transfers where the proof happens in your browser, nothing trusted,
-> and signatures that survive quantum. no premine, nothing for sale — it's betanet, you mine it
+> and signatures that survive quantum. no premine, nothing for sale — it's betanet, you earn it
 > rather than buy it, and balances carry to mainnet. get.nadochain.com
 >
 > not asking for a shill — asking whether a privacy maxi looks at this and sees the right
@@ -57,9 +57,9 @@ non-English. Personalize the opener further if their recent timeline gives a bet
 
 ## 5. gainzy (72)
 
-> gainzy. I made a coin you mine from your phone browser. it's betanet and nothing is for sale,
-> so the only way in is mining it — and what you mine carries to mainnet.
-> get.nadochain.com — open link, you're mining, that's it. thought of you.
+> gainzy. I made a coin you collect with your phone. it's betanet and nothing is for sale,
+> so the only way in is taking part — and what you earn carries to mainnet.
+> get.nadochain.com — open the link, register your phone, that's it. thought of you.
 
 ## 6. Dennahz (65)
 
@@ -67,9 +67,9 @@ non-English. Personalize the opener further if their recent timeline gives a bet
 > poisoned: premine, VC round, "community allocation," dump.
 >
 > I've been writing chains since the Bismuth days and finally built the one with none of that.
-> zero premine, coins only exist as block rewards, and your phone mines it from a browser tab.
+> zero premine, coins only exist as block rewards, and a registered phone can win them.
 >
-> betanet right now, nothing to buy — mine it, kick the tires, balances carry to mainnet: get.nadochain.com
+> betanet right now, nothing to buy — take part, kick the tires, balances carry to mainnet: get.nadochain.com
 > does it pass the 2013 smell test? that's genuinely all I want to know.
 
 ## 7. Jim / @jimtalksdata (60)
@@ -85,10 +85,10 @@ non-English. Personalize the opener further if their recent timeline gives a bet
 ## 8. Wassie (Lena) / @wassiecapital (58)
 
 > lena — 10-second frontier-tech demo, no install: open get.nadochain.com on your phone. that
-> tab is a full node. wallet, explorer, and a miner that can actually win blocks while the
+> tab is a full node. wallet, explorer, and a registered phone that can actually win blocks while the
 > screen is locked.
 >
-> nothing to invest in (betanet, nothing for sale; what you mine carries to mainnet), just tech I think your
+> nothing to invest in (betanet, nothing for sale; what you earn carries to mainnet), just tech I think your
 > scout-brain will enjoy. what did the onboarding feel like — one tap too many anywhere?
 
 ## 9. 二十 / @rsh79918341 (56) — send in Chinese
@@ -106,29 +106,29 @@ non-English. Personalize the opener further if their recent timeline gives a bet
 ## 11. Grinding Poet / @GrindingPoet (48)
 
 > fellow builder — you're juggling dexfolio + games, so you'll appreciate the constraint I set
-> myself: the ENTIRE chain client had to fit in one static page. wallet, miner, explorer, even
-> the zk prover, all in-tab, no extension, no backend of mine.
+> myself: the ENTIRE chain client had to fit in one static page. wallet, collecting page, explorer, even
+> the zk prover, all in-tab, no extension, no backend of my own.
 >
 > it's live on betanet: get.nadochain.com (open source). happy to swap notes on the
 > browser-crypto stack whenever — some of the wasm/worker tricks might be useful for your stuff.
 
 ## 12. Defi Priest / @0xBispo (45)
 
-> father, I bring an offering: a coin with no premine to dump on your flock. NADO — mines from
-> a phone browser, nothing is for sale, so there's literally nothing to buy. the rare project you can bless
+> father, I bring an offering: a coin with no premine to dump on your flock. NADO — take part from
+> the phone you have, nothing is for sale, so there's literally nothing to buy. the rare project you can bless
 > with a clear conscience: get.nadochain.com 🙏
 
 ## 13. sleepy / @sleepyXBT (42)
 
 > sleepy — finally found your edge: a coin with nothing for sale anywhere, so there's no top
-> to buy. you mine it from a browser tab while doing nothing, which I believe
+> to buy. you collect it with your phone while doing nothing, which I believe
 > is also your trading strategy. get.nadochain.com
 
 ## 14. bella / @bitcoinbella_ (38)
 
 > bella — one for the attorney brain rather than the trader brain: a launch where provably
-> nothing was ever sold. zero premine, zero allocation, coins exist only as mining rewards,
-> anyone can mine from a phone browser. betanet right now, nothing for sale; mined balances carry to mainnet.
+> nothing was ever sold. zero premine, zero allocation, coins exist only as block rewards,
+> anyone with a phone can take part. betanet right now, nothing for sale; mined balances carry to mainnet.
 > get.nadochain.com — does "nothing was ever sold" read as clean from the legal side as it
 > feels from the engineering side?
 
@@ -136,13 +136,13 @@ non-English. Personalize the opener further if their recent timeline gives a bet
 
 > you write stories, so here's one: guy ships one of the first Python blockchains in 2017,
 > watches the industry turn into premine-VC-dump for a decade, disappears, comes back with the
-> version he should have built — no premine, mineable from the phone in your pocket, private,
+> version he should have built — no premine, validated by the phone in your pocket, private,
 > quantum-proof. act three is running right now: get.nadochain.com
 > not a shill ask — it just felt like your genre. tell me which act needs a rewrite.
 
 ## 16. ™³k / @_tm3k (33)
 
-> no chart, no thesis, just a toy: get.nadochain.com — your phone mines a fair-launch chain
+> no chart, no thesis, just a toy: get.nadochain.com — your phone takes part in a fair-launch chain
 > from a browser tab. betanet, nothing for sale, oddly satisfying. that's the whole message.
 
 ---

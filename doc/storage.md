@@ -90,7 +90,7 @@ field order), every revert returns a document **byte-identical** to its pre-appl
 `ops/snapshot_ops.py` lets a joining node download verified account state at a checkpoint and
 replay only the short tail. Import is an atomic wholesale replace inside one LMDB write
 transaction (`snapshot_ops.import_snapshot` replaces every `kv_ops.SNAPSHOT_DBS` sub-DB). The verified `state_root` (a blake2b Merkle root over the rows) includes
-the `bonded` field, so a snapshot commits mining stake too.
+the `bonded` field, so a snapshot commits bonded stake too.
 
 The state root is `snapshot_ops.l1_state_root()` — a Merkle root over the **consensus subset** of
 `SNAPSHOT_DBS` only (`SNAPSHOT_DBS − ROOT_EXCLUDED_DBS`). Block storage (`block_by_num`,

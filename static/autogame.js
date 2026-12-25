@@ -2155,7 +2155,7 @@ function renderAnswerBar() {
         + "can change it now — settle it to see what happens.");
     } else if (!road.length) {
       // armed, auto off, roll unscheduled, terrain not mined YET — the answer window is about to open
-      msg = t("roadPinning", "Pinning your road to a mined block… you'll pick an action for each tile the "
+      msg = t("roadPinning", "Pinning your road to a finished block… you'll pick an action for each tile the "
         + "moment it appears, in a second or two.");
     } else {
       gold = true;

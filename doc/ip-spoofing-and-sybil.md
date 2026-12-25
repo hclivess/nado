@@ -45,4 +45,4 @@ people it displaces. With no trusted authority some cost per identity is unavoid
 
 All four ended with generation 25 (`tests/test_gen25_retirements.py`), when device attestation replaced them. Two ideas
 were considered and not built: proof-of-personhood ceremonies and a refundable bond to enter the open lane. Both end the
-"open a link and you are mining" entry the lane exists for.
+"open a link and you are collecting" entry the lane exists for.

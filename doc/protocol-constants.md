@@ -1,6 +1,6 @@
 # Protocol constants reference (`protocol.py`)
 
-Single source of truth for all consensus-critical protocol/economic/mining constants. Every
+Single source of truth for all consensus-critical protocol/economic/lane constants. Every
 node must agree on these. `protocol.py` is a leaf module (imports only `hashing`) so anything
 can import it without a cycle.
 
@@ -31,7 +31,7 @@ can import it without a cycle.
 | `MIN_TX_FEE` | `1000` raw | Deterministic consensus minimum fee (anti-spam) |
 | `split_open_block_reward(R)` / `split_bonded_block_reward(R)` | fn | `(producer, dividend, treasury)` summing to exactly `R`: 20/70/10 and 50/40/10 |
 
-## Mining
+## Block draw
 
 | Constant | Value | Meaning |
 |----------|-------|---------|

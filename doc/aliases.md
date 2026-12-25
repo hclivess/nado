@@ -70,7 +70,7 @@ the same registry state it saw on apply → resolution is consistent.
 - Client builder: `transaction_ops.construct_alias_tx(keydict, op, name, max_block, fee, to=None)`.
 
 ## Clients
-The **browser light-miner** accepts an alias name in the Send field (resolves + shows `alias (→ <owner address>)`
+The **browser light client** accepts an alias name in the Send field (resolves + shows `alias (→ <owner address>)`
 for confirmation) and has an **Aliases** card (Receive tab) to register / transfer / unregister and list
 the names you own. `tests/test_alias.py` covers register, dup-reject, resolution, transfer, owner-only,
 unregister, name validation, and revert of all three ops.

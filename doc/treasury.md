@@ -22,7 +22,7 @@ treasury is the only self-sustaining mechanism available to fund it.** NADO cann
 first-mover Lindy effect or Dogecoin's meme lottery; it *can* choose to have an internal, continuous funding
 source for the work that keeps a chain alive. That is a rational bet under NADO's constraints — not a guarantee.
 
-The cost is explicit and must be owned: the treasury is a **~10% tax on emission** (dilution of miners +
+The cost is explicit and must be owned: the treasury is a **~10% tax on emission** (dilution of participants +
 stakers) in exchange for that funding mechanism. So the policy has exactly two jobs — **(1) make sure the money
 is actually deployed** (the Bismuth failure was hoarding it; a 10% tax that funds nothing is pure dilution),
 and **(2) make sure it is deployed well and cannot be captured.** Everything below serves those two.
@@ -199,7 +199,7 @@ Either way the property is the same and non-negotiable: **an un-deployed treasur
 **Voting happens in the NADO interface — that is the whole point.** A new **Quorum tab** (§3.6) makes casting
 a treasury vote as easy as sending a coin: open the app, see the open proposals and their live tallies, tap
 approve/reject. No CLI, no external governance site, no seed-phrase gymnastics — the same one-tap, PQ-signed
-experience as mining or staking. *Governance you must leave the wallet to do is governance nobody does* —
+experience as collecting or staking. *Governance you must leave the wallet to do is governance nobody does* —
 Decred's chronic ~25-31% turnout is partly a UX tax — so NADO's edge is that **the voter and the wallet are the
 same screen.**
 
@@ -262,7 +262,7 @@ participation, not just a supermajority by stake. v1 recommendation: 2/3, revisi
 ### 3.6 The Quorum tab (in the NADO interface)
 
 Voting is a first-class wallet feature, not an afterthought — *governance you have to leave the wallet to do is
-governance nobody does.* A **Quorum** tab sits beside Wallet / Mine / Savings / Shield / Explorer:
+governance nobody does.* A **Quorum** tab sits beside Wallet / Savings / Shield / Explorer:
 
 - **Everyone (no stake needed) sees:** the live treasury balance + inflow rate, the anti-hoard burn countdown,
   the full spend history, and every **open proposal with its live tally** — attesting stake vs the quorum bar,
@@ -311,7 +311,7 @@ quorum** (§3.3), and drawn from the *Core protocol & wallet dev* bucket (§3.1)
   Decred-style **quorum + supermajority** (turnout floor + 60% yes) if broad participation should be required.
 - **Burn vs withhold-don't-mint** for anti-hoard (§3.2) — recommend the burn now, migrate later if weak.
 - **Electorate breadth:** bonded-stake-weighted only (recommended, reuses the plumbing) vs a hybrid giving
-  non-bonded holders or open-lane miners a smaller voice, to soften plutocracy.
+  non-bonded holders or open-lane participants a smaller voice, to soften plutocracy.
 - **Founder role — DECIDED:** the founder is a *proposer, never a spender*. The maintainer reward is a
   **recurring, quorum-approved grant** (§3.7), **not** a protocol-level cut — guideline ~1% of treasury inflow,
   votable and revocable by the bonded quorum. The treasury address's coins move **only** via a passing stake

@@ -63,7 +63,7 @@ accusation). The resolution is not to pick a side — it is to change the struct
   the NADO treasury, proposal #N"). Non-disclosure → clawback + blacklist. Disclosed sponsorship is legitimate;
   hidden paid hype is the toxic thing that gets projects branded scams.
 - **Fund review, not just hype.** Prefer engagements that ask a KOL to *genuinely evaluate* NADO — even
-  critically — over pure promotion. "We paid a skeptic to test our phone-mining + PQ + shielded pool and say
+  critically — over pure promotion. "We paid a skeptic to test our phone participation + PQ + shielded pool and say
   what they really think" is credible *because* it invites scrutiny; a paid hype video is not. An honest,
   disclosed critique is worth more than ten shill posts.
 - **Engage before asking.** Give access, answer the hard questions, invite KOLs and respected neutrals to test
@@ -90,7 +90,7 @@ easy to *correct*:
 ## 3. Conventions, conferences & standards (paid legitimacy channels)
 
 Reputable industry events and standards/interop venues are legitimate, relationship-building, credibility-buying
-channels — and NADO has a genuinely strong, non-hype angle to bring: **post-quantum, fair-launch, phone-mineable,
+channels — and NADO has a genuinely strong, non-hype angle to bring: **post-quantum, fair-launch, phone-validated,
 private.** Fund (transparently, via quorum, ROI-throttled):
 
 - **Founder/team physical presence** at reputable conferences — being in the room, talking to people, is exactly
@@ -114,7 +114,7 @@ private.** Fund (transparently, via quorum, ROI-throttled):
 - **Roles:** core team; contributors (paid via treasury proposals, Monero-CCS milestone escrow); ambassadors
   (regional/by-language); moderators; an optional **advisory grants/community committee** (vetting + surfacing
   proposals — advisory only; the bonded-stake vote is always the authority).
-- **Onboarding is the product.** The phone-mineable interface *is* the funnel: open a link → you're a
+- **Onboarding is the product.** The phone-validated interface *is* the funnel: open a link → you're a
   participant → you share it. The growth model is the interface's shareability, not paid acquisition.
 - **Code of conduct + neutrality.** Published, enforced, and explicitly anti-favoritism (the left-out-resentment
   guard).
@@ -144,7 +144,7 @@ Everything above spends money, so it all runs through the machinery in [treasury
 ## 8. What "working" looks like (measure honestly)
 
 Track *real* engagement, not vanity metrics, and ROI-throttle spend against it (per [treasury.md](treasury.md)
-§3.4): active/retained miners, genuine (disclosed) content and its attributable reach, integrations shipped,
+§3.4): active/retained participants, genuine (disclosed) content and its attributable reach, integrations shipped,
 respected-neutral sentiment, and turnout in the Quorum tab. Scale marketing/KOL spend only *after* attribution
 shows return — the guard against the Polkadot "$37M for ~1.5% coverage" outcome.
 

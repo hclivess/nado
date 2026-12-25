@@ -121,10 +121,13 @@ def init_db():
             ("announcements", "Announcements", "Official news from the maintainers.", 0, "mod"),
             ("governance", "Governance", "Discuss treasury proposals before the Quorum vote.", 1, "user"),
             ("general", "General", "Everything NADO.", 2, "user"),
-            ("mining", "Mining & Nodes", "Running a node, the open + bonded lanes, troubleshooting.", 3, "user"),
+            ("mining", "Collecting & Nodes", "Running a node, the open + bonded lanes, troubleshooting.", 3, "user"),
             ("dev", "Development", "Protocol, exec layer, the shielded pool, the stablecoin.", 4, "user"),
         ]
         con.executemany("INSERT INTO boards(slug,title,description,position,post_min_role) VALUES(?,?,?,?,?)", seed)
+    # A NADO device mines nothing (2026-12-25): a board still under its first name takes the new one; the slug stays, links
+    # use it. A board the mods renamed is left as it is.
+    con.execute("UPDATE boards SET title='Collecting & Nodes' WHERE slug='mining' AND title='Mining & Nodes'")
     # the MCP's nado_propose links here (the operator, 2026-12-15: proposals belong on our forum, not on GitHub). A forum
     # seeded before this board existed gains it on its next start; a board the mods renamed or moved is left as it is.
     con.execute("INSERT OR IGNORE INTO boards(slug,title,description,position,post_min_role) VALUES(?,?,?,?,?)",

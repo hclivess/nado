@@ -151,7 +151,7 @@ export async function waitReceipt(url, txid, tries = 90) {
     }
     await new Promise((res) => setTimeout(res, 2000));
   }
-  throw new Error("sent (" + txid + ") but not mined yet — check the explorer");
+  throw new Error("sent (" + txid + ") but not confirmed yet — check the explorer");
 }
 // Send everything the swap's address holds to `to`: the token first (it needs the gas), then the ETH
 // minus exactly the fee of a plain transfer. Returns the txids; [] when nothing covers its own fee.

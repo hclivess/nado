@@ -54,10 +54,10 @@ limits anything a binding does not already limit. That is why a renewal may happ
 
 ## Why identity at all (operator's argument, 2026-09-08)
 
-Identity management is the only useful weapon against miner centralisation. Every per-identity rule — work proof,
-waiting time, per-address cap, per-IP budget, probation — is linear in identities, so it binds an honest miner and
+Identity management is the only useful weapon against centralisation of rewards. Every per-identity rule — work proof,
+waiting time, per-address cap, per-IP budget, probation — is linear in identities, so it binds an honest participant and
 a farm equally *per identity*, and a farm makes identities for free. It has been the holy grail of every project that
-paid people rather than capital (NANO, Idena, Nyzo, NADO's own IP mining), and each was gamed by identity farming:
+paid people rather than capital (NANO, Idena, Nyzo, NADO's own earlier per-IP rewards), and each was gamed by identity farming:
 NADO's free lane lost ~42 % of emission to ~1,000 farmed identities. Only what a farm cannot copy discriminates:
 capital, and a real identity. NADO's identity is a physical secure element bound to one wallet at a time. Without a
 real identity, identity farming is what opens the attack vector; with one, the attack costs a device per identity.
@@ -278,7 +278,7 @@ From the gate height (`transaction_ops.verify_register_device`, called from the 
 authenticatorSelection: {residentKey: "discouraged", userVerification: "preferred"}, attestation: "direct"}})`
 at every registration/renewal — no attachment restriction, so the browser offers the platform
 authenticator (phone secure element, Windows Hello TPM) or a plugged-in security key. One tap per lease
-(36 h). The setup step attests right after the key is stored, the Mining page shows what the device
+(36 h). The setup step attests right after the key is stored, the Wallet page shows what the device
 proved, Settings keeps a preview that talks to `/device_attest_probe`.
 
 **A failed sign-up or renewal reports itself.** The wallet posts the address, the step, the reason, the device model and
@@ -398,14 +398,14 @@ and become vectors before either is called supported.
 ## Attesting a node (`ops/node_attest`, 2026-09-07)
 
 A headless node has no secure element and nobody to tap, so from gen 25 it never auto-registers; a node with no
-bond earned nothing. Its OPERATOR attests it instead, at the same price every miner pays: one tap per lease.
+bond earned nothing. Its OPERATOR attests it instead, at the same price every participant pays: one tap per lease.
 
 Why the statement travels through a relay: WebAuthn runs only on an HTTPS page, a fresh node has no TLS, so the
 phone can neither open the node's wallet nor post to it (mixed content). The challenge binds only (chain id,
 sender, anchor block hash, max_block) — nothing node-specific — so the wallet on ANY HTTPS relay attests for the
 node's address and drops the statement there:
 
-1. Wallet, Mining page, *Attest a node you run*: paste the node's address; the wallet picks `max_block = tip +
+1. Wallet, Wallet page, *Attest a node you run*: paste the node's address; the wallet picks `max_block = tip +
    margin`, fetches the anchor block, calls `attestDevice(nodeAddress, anchorHash, maxBlock)` (the same function
    and challenge derivation as its own registration) and `POST /node_attest_drop {sender, max_block, device}`.
 2. Relay: shape-checks and keeps the drop in memory until `max_block` passes the tip (bounded, rate-limited),
@@ -494,7 +494,7 @@ A `register` tx is one of two shapes:
 2. **Without a statement** (`device` absent) — accepted ONLY when the sender's account has `devkey` and
    `devbind[devkey] == (sender, *, perm)`. This is the hardware identity's presence renewal: it records the
    recert, moves the lease and earns fidelity exactly like a statement renewal, and writes NOTHING to `devbind`.
-   The wallet signs it with the account key alone — no cable, no tap; the mining loop sends it while the page
+   The wallet signs it with the account key alone — no cable, no tap; the presence loop sends it while the page
    is open. Before the gate, or for any other sender, a statement-free register is invalid ("Missing device
    attestation").
 
@@ -527,7 +527,7 @@ Leased classes (phone, TPM) get the same instant move: their old identity is evi
 - A wallet whose identity is live-permanent renews without opening any prompt (automatic and manual path alike).
 - Before submitting a hardware statement the wallet asks the relay (`POST /devbind_lookup {att}`) what the
   device currently vouches for; if it is another account it says so and asks for an explicit confirmation
-  ("this Ledger vouches for another account — rebind it here? The other account stops mining"), or reports the
+  ("this Ledger vouches for another account — rebind it here? The other account stops collecting"), or reports the
   cooldown end when the device moved less than a lease ago.
 - A node attested by a hardware wallet (the drop path) becomes permanent too: the operator attests once; the
   node's poller renews statement-free while its `devbind` row is live. `/node_attest_status` reports `bind_mode`.
@@ -626,10 +626,10 @@ and capital spreads to emptier pools by itself. `/mining_status` reports `my_bon
 What it does NOT touch: `total_bonded_shares` (fork-choice weight), the FFG/settlement quorum and the duty committee
 stay uncapped and attestation-free — finality never depends on how many devices exist. The tenure ramp applies on top
 of the capped shares. `/mining_status` mirrors the draw (`bond_cap_active`, `bonded_producing`, `my_bonded_raw`,
-`bond_device_cap`), and the wallet's Mining page says whether the stake counts.
+`bond_device_cap`), and the wallet's Wallet page says whether the stake counts.
 
 Consequence at the gate on betanet-7: every bonded identity without an open-lane lease (the relay fleet included)
-stops being drawn for bonded slots until its operator attests it (Mining → *Attest another wallet or node*; a Ledger
+stops being drawn for bonded slots until its operator attests it (Wallet → *Attest another wallet or node*; a Ledger
 or Trezor does it once for life, a phone or TPM every 36 h). With a hardware wallet: bond, attest once, and the node
 keeps producing on its own with up to 1,000 NADO counting.
 
@@ -665,7 +665,7 @@ the free lane and the dividend, which this decision does not touch.
   open-lane exclusion for stakers and the dividend are untouched — an attested staker earns both.
 - **Gate**: `BOND_ATTEST_OPTIONAL_HEIGHT = 16150 if CHAIN_GENERATION == 25 else 1` — keyed on the generation, so the
   next reroll ships it from genesis with no edit. Blocks before the gate replay the attested-only draw.
-- **Wallet**: `/mining_status.bond_attest_required` (False from the gate); the Mining page's savings line says "no
+- **Wallet**: `/mining_status.bond_attest_required` (False from the gate); the Wallet page's savings line says "no
   device needed", the Overview's Savings cartouche and the pool panel likewise; the pool panel shows the solo yield
   next to each pool's "≈ per 100 NADO" so delegating is a visible comparison, not a requirement.
 - **Pools** stay as a feature; above the knee a pool pays each coin at most what solo pays.
@@ -690,7 +690,7 @@ verified end to end against a real iPad statement (a Swift Playgrounds build —
 withdrawn the same evening: its statement carries no per-device certificate (one CA for every iPhone), so one-key-per-
 device would rest on app code, and a jailbroken checkm8-class iPhone would farm identities the chain cannot see. No block
 ever carried one; everything was removed from the tree (git history: `apps/nado-attest-ios`, `doc/apple-app-attest.md`).
-Apple users mine via a hardware wallet on a Mac, or attest from another device.
+Apple users take part via a hardware wallet on a Mac, or attest from another device.
 
 ## Staking pools (`POOL_HEIGHT`, 2026-09-07 night) — RETIRED at `POOL_RETIRE_HEIGHT` = 16900 (2026-09-08 night)
 
@@ -702,7 +702,7 @@ Apple users mine via a hardware wallet on a Mac, or attest from another device.
 > below is kept as the record of the feature.
 
 
-Operator decision after the Mac complaints ("no way to continue mining"): capital without a device may RENT a device.
+Operator decision after the Mac complaints ("no way to continue collecting"): capital without a device may RENT a device.
 A holder points their bonded stake at an attested identity; the pool produces with own + delegated stake under the
 same per-device cap, and the chain splits every win at apply. Nothing about the Sybil surface changes — every unit of
 producing weight still sits on one real attested device with the 1,000 NADO cap; a whale still needs one device per
@@ -743,7 +743,7 @@ producing weight still sits on one real attested device with the 1,000 NADO cap;
 > `tests/test_open_lane_exclusion.py` (deleted with the code, e7a17f00). The section below is the record of the original rule.
 
 
-Operator decisions: (1) "exclude >10 NADO miners from the free lane" — an attested identity with `bonded >= B_MIN` is
+Operator decisions: (1) "exclude >10 NADO participants from the free lane" — an attested identity with `bonded >= B_MIN` is
 not drawn for OPEN slots from the gate (`mining_ops.open_lane_draw_registry`); it produces in the bonded lane. Per
 device, so no second free-lane wallet without a second device. The attested set (`get_open_registry`) is unchanged and
 still gates the bonded producer cap and statement-free renewals; the registry entries carry `bonded` for the draw
@@ -795,4 +795,4 @@ pinned by `tests/test_gate_reroll_transfer.py`.
    `DEVICE_ATTEST_HEIGHT` at the anchor block's timestamp, wallet attaches the attestation to every
    registration where a platform authenticator exists, fleet updater builds the crate.
 2. Renewal re-attestation over the beacon challenge (reachability), device class in /mining_status
-   and the network panel ("phones", not "miners").
+   and the network panel ("phones", not "participants").

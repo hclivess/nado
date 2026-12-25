@@ -108,7 +108,7 @@
   "games.reelwork.m3": "الفائز يأخذ المجمّع"
  },
  "cs": {
-  "games.autogame.blurb": "Válečnický pochod po zapečetěné cestě: šestnáct dlaždic před tebou už je dáno hashem vytěženého bloku a pochod čeká, dokud na ně neodpovíš. Ke každé viditelné dlaždici zvol reakci a potvrď — teprve tím se naplánují kostky, tažené z bloku, který ještě neexistuje. Cestu nelze přehodit a hod nelze předvídat: podvádět nemůžeš ty ani chain. Pochoduj hluboko a ukládej slávu — padneš-li, domů se vrátí jen čtvrtina neuloženého.",
+  "games.autogame.blurb": "Válečnický pochod po zapečetěné cestě: šestnáct dlaždic před tebou už je dáno hashem hotového bloku a pochod čeká, dokud na ně neodpovíš. Ke každé viditelné dlaždici zvol reakci a potvrď — teprve tím se naplánují kostky, tažené z bloku, který ještě neexistuje. Cestu nelze přehodit a hod nelze předvídat: podvádět nemůžeš ty ani chain. Pochoduj hluboko a ukládej slávu — padneš-li, domů se vrátí jen čtvrtina neuloženého.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -216,7 +216,7 @@
   "games.reelwork.m3": "Vítěz bere bank"
  },
  "de": {
-  "games.autogame.blurb": "Ein Kriegermarsch über eine festgeschriebene Straße: die sechzehn Felder voraus sind bereits durch einen geschürften Blockhash fixiert, und der Marsch wartet, bis du sie beantwortest. Lege für jedes sichtbare Feld eine Reaktion fest und bestätige — erst das setzt die Würfel an, gezogen aus einem Block, den es noch nicht gibt. Die Straße lässt sich nicht neu würfeln, der Wurf nicht vorhersehen: weder du noch die Chain können betrügen. Marschiere tief und sichere deinen Ruhm — stirbst du, kommt nur ein Viertel des Ungesicherten heim.",
+  "games.autogame.blurb": "Ein Kriegermarsch über eine festgeschriebene Straße: die sechzehn Felder voraus sind bereits durch einen fertigen Blockhash fixiert, und der Marsch wartet, bis du sie beantwortest. Lege für jedes sichtbare Feld eine Reaktion fest und bestätige — erst das setzt die Würfel an, gezogen aus einem Block, den es noch nicht gibt. Die Straße lässt sich nicht neu würfeln, der Wurf nicht vorhersehen: weder du noch die Chain können betrügen. Marschiere tief und sichere deinen Ruhm — stirbst du, kommt nur ein Viertel des Ungesicherten heim.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -432,7 +432,7 @@
   "games.reelwork.m3": "Winner takes the pot"
  },
  "es": {
-  "games.autogame.blurb": "Una marcha guerrera sobre un camino ya sellado: las dieciséis casillas por delante quedan fijadas por un hash de bloque minado, y la marcha espera hasta que las respondas. Elige una reacción para cada casilla visible y confirma — solo entonces se programan los dados, sacados de un bloque que aún no existe. El camino no se puede volver a tirar y la tirada no se puede prever: ni tú ni la cadena podéis hacer trampas. Marcha hondo y asegura tu renombre — si mueres, solo vuelve a casa un cuarto de lo no asegurado.",
+  "games.autogame.blurb": "Una marcha guerrera sobre un camino ya sellado: las dieciséis casillas por delante quedan fijadas por un hash de bloque terminado, y la marcha espera hasta que las respondas. Elige una reacción para cada casilla visible y confirma — solo entonces se programan los dados, sacados de un bloque que aún no existe. El camino no se puede volver a tirar y la tirada no se puede prever: ni tú ni la cadena podéis hacer trampas. Marcha hondo y asegura tu renombre — si mueres, solo vuelve a casa un cuarto de lo no asegurado.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -540,7 +540,7 @@
   "games.reelwork.m3": "El ganador se lleva el bote"
  },
  "fr": {
-  "games.autogame.blurb": "Une marche guerrière sur une route déjà scellée : les seize cases devant vous sont fixées par un hash de bloc miné, et la marche attend vos réponses. Choisissez une réaction pour chaque case visible, puis validez — c'est seulement là que les dés sont programmés, tirés d'un bloc qui n'existe pas encore. La route ne peut être rejouée, le jet ne peut être prévu : ni vous ni la chaîne ne pouvez tricher. Marchez loin et engrangez votre renom — mourez, et seul un quart du non-engrangé rentre au bercail.",
+  "games.autogame.blurb": "Une marche guerrière sur une route déjà scellée : les seize cases devant vous sont fixées par un hash de bloc terminé, et la marche attend vos réponses. Choisissez une réaction pour chaque case visible, puis validez — c'est seulement là que les dés sont programmés, tirés d'un bloc qui n'existe pas encore. La route ne peut être rejouée, le jet ne peut être prévu : ni vous ni la chaîne ne pouvez tricher. Marchez loin et engrangez votre renom — mourez, et seul un quart du non-engrangé rentre au bercail.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -756,7 +756,7 @@
   "games.reelwork.m3": "विजेता पूरा पॉट ले"
  },
  "id": {
-  "games.autogame.blurb": "Pawai pendekar di atas jalan yang telah disegel: enam belas ubin di depan sudah dipatok oleh hash blok tertambang, dan pawai menunggu sampai kau menjawabnya. Pilih reaksi untuk tiap ubin yang terlihat lalu kunci — baru itulah dadu dijadwalkan, ditarik dari blok yang belum ada. Jalan tak bisa dikocok ulang dan lemparan tak bisa diramal: kau maupun chain tak bisa curang. Berjalanlah dalam-dalam dan simpan kemasyhuranmu — mati, dan hanya seperempat yang belum disimpan pulang ke rumah.",
+  "games.autogame.blurb": "Pawai pendekar di atas jalan yang telah disegel: enam belas ubin di depan sudah dipatok oleh hash blok yang sudah selesai, dan pawai menunggu sampai kau menjawabnya. Pilih reaksi untuk tiap ubin yang terlihat lalu kunci — baru itulah dadu dijadwalkan, ditarik dari blok yang belum ada. Jalan tak bisa dikocok ulang dan lemparan tak bisa diramal: kau maupun chain tak bisa curang. Berjalanlah dalam-dalam dan simpan kemasyhuranmu — mati, dan hanya seperempat yang belum disimpan pulang ke rumah.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -864,7 +864,7 @@
   "games.reelwork.m3": "Pemenang ambil pot"
  },
  "it": {
-  "games.autogame.blurb": "Una marcia guerriera su una strada già scolpita: le sedici caselle davanti sono fissate da un hash di blocco minato, e la marcia attende finché non rispondi. Scegli una reazione per ogni casella visibile e conferma — solo allora vengono programmati i dadi, tratti da un blocco che ancora non esiste. La strada non si può ritirare e il tiro non si può prevedere: né tu né la chain potete barare. Marcia a fondo e metti al sicuro la fama — se muori, torna a casa solo un quarto di ciò che non hai messo al sicuro.",
+  "games.autogame.blurb": "Una marcia guerriera su una strada già scolpita: le sedici caselle davanti sono fissate da un hash di blocco completato, e la marcia attende finché non rispondi. Scegli una reazione per ogni casella visibile e conferma — solo allora vengono programmati i dadi, tratti da un blocco che ancora non esiste. La strada non si può ritirare e il tiro non si può prevedere: né tu né la chain potete barare. Marcia a fondo e metti al sicuro la fama — se muori, torna a casa solo un quarto di ciò che non hai messo al sicuro.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -972,7 +972,7 @@
   "games.reelwork.m3": "Il vincitore prende tutto"
  },
  "ja": {
-  "games.autogame.blurb": "刻み込まれた道を行く戦士の行軍：前方の16マスは採掘済みブロックハッシュで既に固定され、行軍はあなたが答えるまで止まって待つ。見えるマスすべてに反応を仕込んでコミット — その時はじめて、まだ存在しないブロックから引かれるサイコロが予約される。道は振り直せず、出目は先読みできない：あなたもチェーンも不正はできない。深く進み、名声を貯めよ — 倒れれば、貯めなかった分の四分の一しか家に帰らない。",
+  "games.autogame.blurb": "刻み込まれた道を行く戦士の行軍：前方の16マスは確定済みブロックハッシュで既に固定され、行軍はあなたが答えるまで止まって待つ。見えるマスすべてに反応を仕込んでコミット — その時はじめて、まだ存在しないブロックから引かれるサイコロが予約される。道は振り直せず、出目は先読みできない：あなたもチェーンも不正はできない。深く進み、名声を貯めよ — 倒れれば、貯めなかった分の四分の一しか家に帰らない。",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -1080,7 +1080,7 @@
   "games.reelwork.m3": "勝者がポットを総取り"
  },
  "ko": {
-  "games.autogame.blurb": "봉인된 길 위의 전사 행군: 앞의 열여섯 타일은 이미 채굴된 블록 해시로 고정되어 있고, 행군은 당신이 응답할 때까지 멈춰 기다립니다. 보이는 타일마다 반응을 정하고 커밋하세요 — 그때에야 아직 존재하지 않는 블록에서 뽑힐 주사위가 예약됩니다. 길은 다시 굴릴 수 없고 주사위는 미리 볼 수 없습니다: 당신도 체인도 속일 수 없습니다. 깊이 행군하며 명성을 예치하세요 — 쓰러지면 예치하지 않은 것의 4분의 1만 집으로 돌아옵니다.",
+  "games.autogame.blurb": "봉인된 길 위의 전사 행군: 앞의 열여섯 타일은 이미 완료된 블록 해시로 고정되어 있고, 행군은 당신이 응답할 때까지 멈춰 기다립니다. 보이는 타일마다 반응을 정하고 커밋하세요 — 그때에야 아직 존재하지 않는 블록에서 뽑힐 주사위가 예약됩니다. 길은 다시 굴릴 수 없고 주사위는 미리 볼 수 없습니다: 당신도 체인도 속일 수 없습니다. 깊이 행군하며 명성을 예치하세요 — 쓰러지면 예치하지 않은 것의 4분의 1만 집으로 돌아옵니다.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -1188,7 +1188,7 @@
   "games.reelwork.m3": "승자가 팟 독식"
  },
  "pl": {
-  "games.autogame.blurb": "Marsz wojownika po zatwierdzonej drodze: szesnaście pól przed Tobą jest już ustalonych przez hash wydobytego bloku, a marsz czeka, aż na nie odpowiesz. Zaplanuj reakcję na każde widoczne pole, potem zatwierdź — dopiero to wyznacza rzuty kośćmi, losowane z bloku, który jeszcze nie istnieje. Drogi nie da się przelosować, a rzutu przewidzieć: ani Ty, ani łańcuch nie możecie oszukiwać. Maszeruj daleko i zabezpieczaj sławę — jeśli zginiesz, do domu wraca tylko ćwierć tego, czego nie zabezpieczyłeś.",
+  "games.autogame.blurb": "Marsz wojownika po zatwierdzonej drodze: szesnaście pól przed Tobą jest już ustalonych przez hash gotowego bloku, a marsz czeka, aż na nie odpowiesz. Zaplanuj reakcję na każde widoczne pole, potem zatwierdź — dopiero to wyznacza rzuty kośćmi, losowane z bloku, który jeszcze nie istnieje. Drogi nie da się przelosować, a rzutu przewidzieć: ani Ty, ani łańcuch nie możecie oszukiwać. Maszeruj daleko i zabezpieczaj sławę — jeśli zginiesz, do domu wraca tylko ćwierć tego, czego nie zabezpieczyłeś.",
   "games.autogame.m0": "Jeden krok na blok",
   "games.autogame.m1": "Gra, gdy śpisz",
   "games.autogame.m2": "Ryzykuj lub zabezpiecz",
@@ -1296,7 +1296,7 @@
   "games.reelwork.m3": "Zwycięzca bierze pulę"
  },
  "pt": {
-  "games.autogame.blurb": "Uma marcha guerreira sobre uma estrada já selada: as dezesseis casas à frente estão fixadas por um hash de bloco minerado, e a marcha espera até você respondê-las. Escolha uma reação para cada casa visível e confirme — só isso agenda os dados, tirados de um bloco que ainda não existe. A estrada não pode ser re-rolada e a rolagem não pode ser prevista: nem você nem a chain podem trapacear. Marche fundo e guarde seu renome — morra, e só um quarto do que não guardou volta para casa.",
+  "games.autogame.blurb": "Uma marcha guerreira sobre uma estrada já selada: as dezesseis casas à frente estão fixadas por um hash de bloco concluído, e a marcha espera até você respondê-las. Escolha uma reação para cada casa visível e confirme — só isso agenda os dados, tirados de um bloco que ainda não existe. A estrada não pode ser re-rolada e a rolagem não pode ser prevista: nem você nem a chain podem trapacear. Marche fundo e guarde seu renome — morra, e só um quarto do que não guardou volta para casa.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -1404,7 +1404,7 @@
   "games.reelwork.m3": "O vencedor leva o bolo"
  },
  "ru": {
-  "games.autogame.blurb": "Поход воина по уже закреплённой дороге: шестнадцать клеток впереди зафиксированы хешем добытого блока, и поход стоит, пока вы не ответите на них. Назначьте реакцию каждой видимой клетке и зафиксируйте — только это назначает кости, взятые из блока, которого ещё не существует. Дорогу нельзя переиграть, бросок нельзя предугадать: ни вы, ни цепь не можете сжульничать. Идите глубже и кладите славу в банк — погибнете, и домой вернётся лишь четверть неубранного.",
+  "games.autogame.blurb": "Поход воина по уже закреплённой дороге: шестнадцать клеток впереди зафиксированы хешем готового блока, и поход стоит, пока вы не ответите на них. Назначьте реакцию каждой видимой клетке и зафиксируйте — только это назначает кости, взятые из блока, которого ещё не существует. Дорогу нельзя переиграть, бросок нельзя предугадать: ни вы, ни цепь не можете сжульничать. Идите глубже и кладите славу в банк — погибнете, и домой вернётся лишь четверть неубранного.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -1512,7 +1512,7 @@
   "games.reelwork.m3": "Победитель забирает банк"
  },
  "tr": {
-  "games.autogame.blurb": "Mühürlenmiş bir yol üzerinde savaşçı yürüyüşü: öndeki on altı kare kazılmış bir blok hash'iyle çoktan sabitlenmiş, yürüyüş sen yanıtlayana dek bekliyor. Görebildiğin her kareye bir tepki seç ve onayla — zarlar ancak o zaman, henüz var olmayan bir bloktan çekilmek üzere planlanır. Yol yeniden atılamaz, atış öngörülemez: ne sen ne de zincir hile yapabilir. Derine yürü ve ününü kasaya koy — ölürsen, kasaya girmemiş olanın yalnızca çeyreği eve döner.",
+  "games.autogame.blurb": "Mühürlenmiş bir yol üzerinde savaşçı yürüyüşü: öndeki on altı kare tamamlanmış bir blok hash'iyle çoktan sabitlenmiş, yürüyüş sen yanıtlayana dek bekliyor. Görebildiğin her kareye bir tepki seç ve onayla — zarlar ancak o zaman, henüz var olmayan bir bloktan çekilmek üzere planlanır. Yol yeniden atılamaz, atış öngörülemez: ne sen ne de zincir hile yapabilir. Derine yürü ve ününü kasaya koy — ölürsen, kasaya girmemiş olanın yalnızca çeyreği eve döner.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -1620,7 +1620,7 @@
   "games.reelwork.m3": "Kazanan potu alır"
  },
  "vi": {
-  "games.autogame.blurb": "Cuộc hành quân của chiến binh trên con đường đã niêm phong: mười sáu ô phía trước đã được cố định bởi hash của khối đã đào, và cuộc hành quân đứng chờ đến khi bạn trả lời chúng. Chọn phản ứng cho từng ô nhìn thấy rồi xác nhận — chỉ khi đó xúc xắc mới được lên lịch, rút từ một khối còn chưa tồn tại. Con đường không thể gieo lại và cú gieo không thể đoán trước: cả bạn lẫn chuỗi đều không thể gian lận. Hành quân thật sâu và cất danh tiếng vào két — gục ngã, chỉ một phần tư số chưa cất kịp về được nhà.",
+  "games.autogame.blurb": "Cuộc hành quân của chiến binh trên con đường đã niêm phong: mười sáu ô phía trước đã được cố định bởi hash của khối đã hoàn tất, và cuộc hành quân đứng chờ đến khi bạn trả lời chúng. Chọn phản ứng cho từng ô nhìn thấy rồi xác nhận — chỉ khi đó xúc xắc mới được lên lịch, rút từ một khối còn chưa tồn tại. Con đường không thể gieo lại và cú gieo không thể đoán trước: cả bạn lẫn chuỗi đều không thể gian lận. Hành quân thật sâu và cất danh tiếng vào két — gục ngã, chỉ một phần tư số chưa cất kịp về được nhà.",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",
@@ -1728,7 +1728,7 @@
   "games.reelwork.m3": "Người thắng ôm trọn quỹ"
  },
  "zh": {
-  "games.autogame.blurb": "在一条已封存的路上行军：前方十六格早已由挖出的区块哈希钉死，行军停下等你逐格作答。为每一格看得见的地形排好应对，然后提交——唯有此时骰子才被排定，取自一个尚不存在的区块。路不能重掷，骰不能预知：你和链都无法作弊。走得越深，把声望存入越多——倒下时，未存入的只有四分之一能回家。",
+  "games.autogame.blurb": "在一条已封存的路上行军：前方十六格早已由已完成的区块哈希钉死，行军停下等你逐格作答。为每一格看得见的地形排好应对，然后提交——唯有此时骰子才被排定，取自一个尚不存在的区块。路不能重掷，骰不能预知：你和链都无法作弊。走得越深，把声望存入越多——倒下时，未存入的只有四分之一能回家。",
   "games.autogame.m0": "One step per block",
   "games.autogame.m1": "Plays while you sleep",
   "games.autogame.m2": "Push or bank",

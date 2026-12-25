@@ -1371,7 +1371,7 @@ fn hand_back(relay: &Relay, address: &str, id: &str, device: &Value,
     // owner to complete this flow: they registered successfully, ran the helper again, and were told to
     // confirm something the wallet had no reason to show.
     if present_on_chain(relay, address) {
-        println!("  That address is ALREADY registered with a device and mining, so there is nothing to");
+        println!("  That address is ALREADY registered with a device and collecting, so there is nothing to");
         println!("  confirm right now. The proof has been left on the relay anyway: your wallet will pick");
         println!("  it up by itself if the registration ever lapses and needs renewing.");
         return Ok(());

@@ -20,7 +20,7 @@ the reward path that is *not* consensus-bound:
 - **But a ≥2/3 bonded coalition can *misallocate* the pool** (pay itself instead of the honest present set)
   and L1 cannot reject it. That trust equals the finality assumption — acceptable, but not *consensus-bound*.
 
-We cannot close it by having L1 re-derive the split every epoch: that is O(present miners) per epoch, which
+We cannot close it by having L1 re-derive the split every epoch: that is O(present participants) per epoch, which
 `presence-dividend.md` §3 forbids (the O(1)-per-block wall that keeps a phone able to validate). The
 scalability-preserving answer is an **optimistic fraud proof**: settle cheaply by quorum, but let anyone
 **challenge** a dishonest settlement with an O(present) proof that L1 checks *once*, on demand.
@@ -30,7 +30,7 @@ scalability-preserving answer is an **optimistic fraud proof**: settle cheaply b
 ### Part A — Deterministic accrual over finalized state (the precondition)
 
 Today `accrue_dividend` runs once per *catch-up batch* using the **tip** present-weights and the current pool
-**balance**. Two miners with different batch boundaries can produce different roots — it is not a pure
+**balance**. Two participants with different batch boundaries can produce different roots — it is not a pure
 function of committed state, so "the correct root" isn't even well-defined, and nothing can be *proved* wrong.
 
 Make accrual a pure function of **finalized L1 state**, computed **per epoch**:
