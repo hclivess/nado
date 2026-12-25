@@ -344,9 +344,12 @@ def sample_once(chain_id):
         return None
     try:
         prices, res, fills = sample(amm, otc)
-    except Exception:
-        faults.note()
-        return None                                   # no exec node here (fleet nodes run none) or it is restarting
+    except Exception as e:
+        # A refused connection is a machine that runs no exec node (two of the fleet's six), or one restarting: normal,
+        # every pass. INVARIANT: only that one is quiet; an exec node that answers badly or never is a recorded fault.
+        if not isinstance(getattr(e, "reason", e), ConnectionRefusedError):
+            faults.note()
+        return None
     now = int(time.time())
     doc = fold(load(chain_id), prices, res, fills, now)
     try:

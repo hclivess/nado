@@ -152,6 +152,26 @@ check("…while the history keeps every hour since the first (the 24-hour wall t
       [c[0] for c in hist["pools"]["x:btc"]] == [T0 + i * H for i in range(48)]
       and hist["pools"]["x:btc"][0][0] < doc["pools"]["x:btc"][0][0] - 86400)
 check("…each hour its own candle after a restart too", all(c[2] == 16.0 and c[3] == 10.0 for c in hist["pools"]["x:btc"][2:]))
+
+# /status "faults" (#266): a machine without an exec node refuses the connection at every pass, and that is normal
+import urllib.error
+from ops import faults
+
+
+def failing(exc):
+    def sample(amm, otc):
+        raise exc
+    return sample
+
+
+for exc, recorded, name in (
+        (urllib.error.URLError(ConnectionRefusedError(111, "refused")), False, "no exec node on this machine is no fault"),
+        (urllib.error.URLError(TimeoutError("timed out")), True, "an exec node that never answers is a fault on record"),
+        (KeyError("storage"), True, "an exec node that answers something else is a fault on record")):
+    faults.reset()
+    D.sample = failing(exc)
+    check(name, D.sample_once("c9") is None and bool(faults.report()) is recorded, str(faults.report()))
+faults.reset()
 D.time, D.contract_ids, D.sample = _time, _ids, _sample
 check("the history file is not committed: it is this node's own data", "static/market/history.json" in open(os.path.join(ROOT, ".gitignore")).read().split())
 
