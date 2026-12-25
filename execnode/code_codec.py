@@ -5,6 +5,7 @@ incorporation and must never import the exec state) can share ONE implementation
 EXEC_ROOT_V2_HEIGHT): the decoder, the cid derivation and the fixed-name allowlist. Pure: no state, no network, no disk."""
 import base64
 import json
+import re
 
 import zstandard as _zstd
 
@@ -18,6 +19,26 @@ CONTRACT_CODE_MAX_BYTES = 4 * 1024 * 1024
 # namespace can't be squatted.
 FIXED_CIDS = {"faucet": "3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f",        # format 2 of ebd27698… (gen 28)
               "sovereign": "3cc4c44a94a900f79716dc6d3822a81603b1ce7862ce03572f"}
+
+
+MAX_NESTING = 64                # brackets inside brackets; no honest payload comes near it
+# INVARIANT: one pass, linear in the text. A string left open must match to the end of the text: when it did not match, the
+# search began again at each escaped quote inside it, and a megabyte of them held the verifier for hours.
+_BRACKET_OR_STRING = re.compile(r'"(?:[^"\\]|\\.)*(?:"|\\?\Z)|[\[\]{}]', re.S)
+
+
+def json_nesting(text):
+    """How deep `text`'s JSON brackets nest (strings skipped). INVARIANT: whatever every node must judge alike is refused
+    by this fixed number before json.loads sees it, never by json.loads itself: the depth at which that gives up depends
+    on the Python version and on how deep the caller already is."""
+    depth = deepest = 0
+    for c in _BRACKET_OR_STRING.findall(text):
+        if c in "[{":
+            depth += 1
+            deepest = max(deepest, depth)
+        elif c in "]}":
+            depth -= 1
+    return deepest
 
 
 def bounded_unzstd(body, cap):

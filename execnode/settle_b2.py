@@ -47,7 +47,6 @@ L1 derives from its state (ops/settle_chain.py). Everything here is therefore co
 import copy
 import json
 import os
-import re
 import subprocess
 import tempfile
 import threading
@@ -57,6 +56,7 @@ from execnode import block_apply, csmt, runtimes, zkvm2
 from execnode import exec_root_b2 as B2
 from execnode import csmt_partial
 from execnode.csmt_partial import Missing
+from execnode.code_codec import MAX_NESTING, json_nesting
 from execnode.exec_root_b2 import (T_ASSET_ALLOW, T_ASSET_BAL, T_ASSET_META, T_BRIDGE_BAL, T_BRIDGE_WD, T_DIGEST,
                                 T_DIV_BAL, T_DIV_WD, T_UNSHIELD_WD, asset_meta_digest, leaf_digest, msg_outbox_leaf)
 from execnode.state import ExecState
@@ -824,30 +824,13 @@ def _dec(v):
 
 # ---- THE WIRE FORM ---------------------------------------------------------------------------------------------------------
 BUNDLE_VERSION = 2              # 2 (#247, 2026-12-22): one cut tree per half (csmt_partial), and pack()'s raw byte sections
-MAX_NESTING = 64                # brackets inside brackets in the JSON part; honest bundles use fewer than ten
-
-
-# INVARIANT: one pass, linear in the text. A string left open must match to the end of the text: when it did not match, the
-# search began again at each escaped quote inside it, and a megabyte of them held the verifier for hours.
-_BRACKET_OR_STRING = re.compile(r'"(?:[^"\\]|\\.)*(?:"|\\?\Z)|[\[\]{}]', re.S)
-
-
-def _nesting(text):
-    """how deep `text`'s JSON brackets nest (strings skipped)"""
-    depth = deepest = 0
-    for c in _BRACKET_OR_STRING.findall(text):
-        if c in "[{":
-            depth += 1
-            deepest = max(deepest, depth)
-        elif c in "]}":
-            depth -= 1
-    return deepest
+# MAX_NESTING (code_codec): brackets inside brackets in the JSON part; honest bundles use fewer than ten
 
 
 def _header_checked(text):
     # INVARIANT: refused by a fixed number, never by Python's recursion limit: that depends on the interpreter version and on
     # how deep the caller already is, so two nodes could give one bundle two verdicts.
-    if _nesting(text) > MAX_NESTING:
+    if json_nesting(text) > MAX_NESTING:
         raise ValueError("the bundle nests too deep")
     return text
 

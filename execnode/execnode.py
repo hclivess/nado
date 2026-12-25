@@ -1543,7 +1543,7 @@ def _da_grace_over(commitment):
     return time.monotonic() - first >= DA_SKIP_GRACE_S
 
 
-def _block_carries_stwo_spend(block, resolved):
+def _block_carries_stwo_spend(block, resolved, h):
     """True when any field_transfer in `block` carries a bundle apply_field_transfer would send to the Stwo verifier.
     DECIDED ON THE PARSED BUNDLE (state.field_transfer_bundle + state.carries_stwo_spend), with the DA bytes injected
     exactly as the dispatch loop below injects them — never on raw text: a JSON escape (`stwo\\u005fjs`) hid a spend from
@@ -1557,7 +1557,7 @@ def _block_carries_stwo_spend(block, resolved):
         if tx.get("txid") in resolved:                 # the dispatch loop's injection, byte for byte
             _field, _bytes = resolved[tx["txid"]]
             d = {**d, _field: _bytes}
-        bundle, _err = field_transfer_bundle(d)
+        bundle, _err = field_transfer_bundle(d, h)
         if bundle is not None and carries_stwo_spend(bundle):
             return True
     return False
@@ -1643,7 +1643,7 @@ async def _apply_block_inner(session, states_map, default_state, block, verbose=
     # other node applies and fork its exec state silently. The crate is optional until the gate is set, so this is the
     # one place its absence must stop the node rather than be survived.
     # STWO_POOL_HEIGHT (gen 28's gate, 1 from gen 29, inlined in G9): `h >= 1` kept so block 0 is judged as before.
-    if h >= 1 and _block_carries_stwo_spend(block, resolved):
+    if h >= 1 and _block_carries_stwo_spend(block, resolved, h):
         from execnode import stwo_js_native as _sjn
         from execnode.native_guard import NativeMissing as _NM
         try:

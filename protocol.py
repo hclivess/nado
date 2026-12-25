@@ -1675,6 +1675,8 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
 #                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
+#                                    BUNDLE_NESTING_HEIGHT (830100, exec block; -> 1: a private transfer's bundle
+#                                      nests at most 64 deep),
 #                                    BLOCK_LEDGER_HEIGHT (827400; -> 1: stake, treasury, names and VM steps are
 #                                      counted over the whole block),
 #                                    UNBOND_STOPS_EARNING_HEIGHT (777000, L1 height = epoch 12950; -> 1: stake with a
@@ -2666,6 +2668,11 @@ UNBOND_STOPS_EARNING_HEIGHT = 777000 if CHAIN_GENERATION == 29 else 1   # the st
 #     the block's budget or a sender's share is used up nothing more of it runs (execnode/state.py; the prover runs the
 #     same code). Judged on the block being validated / applied.
 BLOCK_LEDGER_HEIGHT = 827400 if CHAIN_GENERATION == 29 else 1
+
+# HOW DEEP A PRIVATE TRANSFER'S BUNDLE MAY NEST IS A FIXED NUMBER (2026-12-25). Its JSON text was judged by Python's own
+# nesting limit, which differs between Python versions; every exec node must read one text alike. From this height (the
+# block being applied) execnode/state.field_transfer_bundle counts first: code_codec.MAX_NESTING, as a settle bundle has it.
+BUNDLE_NESTING_HEIGHT = 830100 if CHAIN_GENERATION == 29 else 1
 
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:

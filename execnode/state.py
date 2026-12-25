@@ -33,7 +33,7 @@ _GENESIS_BEACON_FLOOR = 2           # the beacon_floor a from-genesis node sets 
 # The decoder, the cid derivation and the fixed-name allowlist moved to execnode/code_codec.py (2026-09-23,
 # S1): L1's block summary and the settlement verifier's event replay need them too, and must not import this
 # module to get them. These names stay as aliases for the callers that grew up with them.
-from execnode.code_codec import (FIXED_CIDS, decode_code as _decode_code, contract_id as _contract_id)
+from execnode.code_codec import (FIXED_CIDS, MAX_NESTING, json_nesting, decode_code as _decode_code, contract_id as _contract_id)
 
 # Coin-amount ceiling for exits and shielded public values: CONSENSUS, at every height. The Stwo pool's
 # parse_transfer refuses an unshield or fee above it (execnode/shielded_stwo.py), every exit record is created under
@@ -45,17 +45,24 @@ from execnode.code_codec import (FIXED_CIDS, decode_code as _decode_code, contra
 MAX_EXIT_VALUE = 1 << 61
 
 
-def field_transfer_bundle(payload):
+def field_transfer_bundle(payload, height):
     """A field_transfer payload -> (bundle dict, None) or (None, the skip reason) — THE parse apply_blob dispatches on
     (inline `bundle`, or `bundle_json` decoded by json.loads, DA bytes injected into it by execnode).
     INVARIANT (review 2026-10-11, traced): execnode._block_carries_stwo_spend must decide on THIS result, never on raw
     text. It used to look for the substring "stwo_js" in the JSON string, and `{"stark": {"stwo\\u005fjs": ...}}` has no
     such substring while json.loads makes the key `stwo_js`: a node without the native verifier then raised NativeMissing
     inside apply_blob, whose catch-all made it a "skip", while every node with the library applied the spend — an exec
-    state fork for one blob. One parse, called by both, closes the class."""
+    state fork for one blob. One parse, called by both, closes the class.
+    `height`: the block being applied. From BUNDLE_NESTING_HEIGHT the text nests at most code_codec.MAX_NESTING deep."""
+    from protocol import BUNDLE_NESTING_HEIGHT
     bj = payload.get("bundle_json")
     if bj is not None:
         try:
+            if height >= BUNDLE_NESTING_HEIGHT:
+                if isinstance(bj, (bytes, bytearray)):        # the text json.loads would read it as
+                    bj = bj.decode(json.detect_encoding(bj), "surrogatepass")
+                if json_nesting(bj) > MAX_NESTING:
+                    return None, "skip: bundle_json nests too deep"
             bundle = json.loads(bj)
         except Exception:
             return None, "skip: bad bundle_json"
@@ -1865,7 +1872,7 @@ class ExecState:
                 # The bundle rides as an OPAQUE JSON STRING so its big ints survive JSON.
                 # THE ONE PARSE (field_transfer_bundle): execnode._block_carries_stwo_spend decides whether to stall on
                 # exactly this bundle, so the two can never disagree about what a payload carries.
-                bundle, err = field_transfer_bundle(payload)
+                bundle, err = field_transfer_bundle(payload, self.applying_height())
                 if bundle is None:
                     return err
                 return self.apply_field_transfer(bundle)

@@ -144,10 +144,10 @@ src = open(os.path.join(_harness.ROOT, "execnode", "settle_b2.py")).read()
 for name, text in (("a string left open over escaped quotes", '"' + '\\"' * 300_000),
                    ("the same, ending in a backslash", '"' + '\\"' * 300_000 + "\\")):
     t = time.process_time()
-    deep = S._nesting(text)
+    deep = S.json_nesting(text)
     spent = time.process_time() - t
     T.check(f"5e. {name}: read in one pass", deep == 0 and spent < 5, f"{spent:.1f} s")
-T.check("5f. brackets inside strings do not count, escaped quotes included", S._nesting('{"[[[\\"[[":["]"]}') == 2)
+T.check("5f. brackets inside strings do not count, escaped quotes included", S.json_nesting('{"[[[\\"[[":["]"]}') == 2)
 for cursor in ("Infinity", "-Infinity", "NaN", "null", "[]"):
     bad = dict(b, cursor=json.loads(cursor))
     ok, why, _root = S.verify_span(7, "00" * 32, [], None, S.unpack(S.pack(bad)))
