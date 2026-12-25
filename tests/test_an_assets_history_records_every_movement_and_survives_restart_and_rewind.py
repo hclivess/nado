@@ -208,6 +208,20 @@ s2.sink("default")([rec(3, "1")])
 s2.flush_block(4, ["default"])
 check("...a record that is not of the flushed block is dropped, not written under the wrong cursor", n_rows(s2) == 0)
 
+# ---- 5b. a visitor's own numbers reach SQLite, which binds no integer above 2^63 - 1 -----------------------------------
+def dex(handler, **q):
+    r = asyncio.new_event_loop().run_until_complete(handler(_R(**q)))
+    return r.status, json.loads(r.body)
+
+
+HUGE = 10 ** 30
+before_huge = ask(id=ART)[1]["events"]
+for name, answer in (("a history page", ask(id=ART, before=HUGE)), ("a pool's trades", dex(EN.h_dex_trades, pid=HUGE)),
+                     ("a trades page", dex(EN.h_dex_trades, before=f"{HUGE},0")), ("a pool's candles", dex(EN.h_dex_candles, pid=HUGE))):
+    check(f"5b. {name} asked for with a number no database holds is an ordinary answer", answer[0] == 200, answer)
+    check("...and the index goes on answering everyone else",
+          not EN._asset_history.disabled and before_huge and ask(id=ART)[1]["events"] == before_huge)
+
 # ---- 6. failure never reaches block application ---------------------------------------------------------------------
 bad = os.path.join(_T, "corrupt.sqlite")
 with open(bad, "wb") as f:

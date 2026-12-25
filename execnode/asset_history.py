@@ -54,8 +54,9 @@ def _log(msg):
 
 
 class AssetHistoryStore:
-    """The sqlite store. Every public method is failure-proof: an exception is logged, the store is DISABLED (every
-    later call is a no-op) and the caller gets a neutral answer. `disabled` is what the endpoint reports."""
+    """The sqlite store. Every public method is failure-proof: an exception is logged and the caller gets a
+    neutral answer. A failed WRITE also DISABLES it (every later call is a no-op; `disabled` is what the endpoint
+    reports): it may have left a gap. A failed read does not (_read_failed)."""
 
     def __init__(self, path):
         self.path = path
@@ -93,6 +94,11 @@ class AssetHistoryStore:
         except Exception:
             pass
         self._db = None
+
+    def _read_failed(self, what, e):
+        """INVARIANT: a failed READ never disables the store. Only a failed write can leave a gap, and a query carries a
+        visitor's own numbers: one that SQLite cannot bind raises here, and must cost that visitor an empty answer."""
+        _log(f"{what} failed ({type(e).__name__}: {e}) — answered empty, index unaffected")
 
     def close(self):
         with self._lock:
@@ -312,7 +318,7 @@ class AssetHistoryStore:
                     "WHERE ns=? AND aid=? AND cursor>=? AND cursor<=? ORDER BY cursor, seq",
                     (ns, str(aid), lo, hi)).fetchall()
             except Exception as e:
-                self._fail("query", e)
+                self._read_failed("query", e)
                 return [], None
         out, at = [], {}
         for cur, _seq, txid, sender, op, method, args, value, call_asset, holder, delta in rows:
@@ -331,7 +337,7 @@ class AssetHistoryStore:
         return out, (lo if len(groups) >= limit else None)
 
 
-    # ---- DEX reads (execnode/dex_trades.py) — the same failure rule: a broken query disables the store ----------------
+    # ---- DEX reads (execnode/dex_trades.py) — a query that fails answers empty (_read_failed) ----
     def _dex(self, fn, empty, *a):
         if self.disabled:
             return empty
@@ -339,7 +345,7 @@ class AssetHistoryStore:
             try:
                 return fn(self._db, *a)
             except Exception as e:
-                self._fail("dex query", e)
+                self._read_failed("dex query", e)
                 return empty
 
     def dex_trades(self, ns, cid, pid=None, limit=DX.LIMIT_DEFAULT, before=None, trader=None):
@@ -351,7 +357,7 @@ class AssetHistoryStore:
     def dex_stats(self, ns, cid, now=None):
         return self._dex(DX.stats, {}, ns, cid, now)
 
-    # ---- airdrop reads (execnode/airdrop_index.py) — same failure rule ------------------------------------------------
+    # ---- airdrop reads (execnode/airdrop_index.py) — likewise ------------------------------------------------
     def airdrops_for(self, ns, st, address, now, cache):
         return self._dex(AD.for_address, [], ns, st, address, now, cache)
 
