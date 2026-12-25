@@ -1276,8 +1276,11 @@ async def fetch_snapshot(target, port, logger=None, concurrency=8, timeout=120):
                 and sum(int(m.get("rows", 0)) for m in chunk_meta) == ec):
             _log(logger, "warning", f"Snapshot manifest from {target} has inconsistent counts — rejecting")
             return None, None
-        total = sum(int(m.get("bytes", 0)) for m in chunk_meta)
-        if not (0 <= total <= MAX_SNAPSHOT_TOTAL):
+        # INVARIANT: every size is >= 0, not only their sum: each one is a read cap below, and a negative size would
+        # cancel out a huge one in the total.
+        sizes = [int(m.get("bytes", 0)) for m in chunk_meta]
+        total = sum(sizes)
+        if min(sizes, default=0) < 0 or total > MAX_SNAPSHOT_TOTAL:
             _log(logger, "warning", f"Snapshot from {target} exceeds size ceiling ({total} bytes) — rejecting")
             return None, None
 
@@ -1294,7 +1297,7 @@ async def fetch_snapshot(target, port, logger=None, concurrency=8, timeout=120):
                     # chunk_meta[cid]['bytes'] is NOT self-hash-covered, but the per-read cap + the total
                     # bytes ceiling (<= MAX_SNAPSHOT_TOTAL, checked above) still bound what the donor feeds
                     # us; the imported state is re-derived and root-checked regardless.
-                    cap=int(chunk_meta[cid].get("bytes", 0)))
+                    cap=sizes[cid])
                 if code != 200:
                     raise IOError(f"chunk {cid} HTTP {code}")
                 chunks[cid] = body
