@@ -68,7 +68,10 @@ def assemble(text):
         if not line:
             continue
         if line.endswith(":"):
-            labels[line[:-1].strip()] = len(out)
+            name = line[:-1].strip()
+            if name in labels:                                 # the later one used to win: every jump went there, silently
+                raise zkvm2.ZkVMError(f"label @{name} is written twice")
+            labels[name] = len(out)
             continue
         toks = line.replace(",", " ").split()
         op = toks[0].upper()
@@ -86,6 +89,8 @@ def assemble(text):
             # so a slot address costs just MOVI+ADD, and the frontend computes the identical slot from
             # (field, key) with no hashing. Keys (game/table/seat ids) are frontend ints < 2^32 -> enumerable.
             d = _reg(toks[1]); field = _imm(toks[2], 256); k = _reg(toks[3])
+            if d == k:                                         # the MOVI below would overwrite the key: every key, one slot
+                raise zkvm2.ZkVMError(f"slot dest must differ from the key ({line!r})")
             out.append(["MOVI", d, 0, field << 32])
             out.append(["ADD", d, k, 0])
         elif op == "LT":                                       # lt d s  ->  LT d s (exact over the whole word)
