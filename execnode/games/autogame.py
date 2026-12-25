@@ -1243,7 +1243,21 @@ def build():
         # depth reached — the cash-out side of the push-or-bank decision.
         _own_or_die(m)
         _live(m)
-        _r(m, RRT).set(m.const(1))
+        # A COMMITTED LEG WHOSE DICE ARE DOWN IS PLAYED OUT FIRST (2026-12-25). The roll hash is public from
+        # the moment its block exists, so without this an owner could read that the leg kills them and retire
+        # ahead of the permissionless advance(), keeping everything. Same shared loop as advance() and march().
+        # Before the dice exist (cursor < RNH) nobody can know the outcome, so retiring then stays open.
+        # The settle stands whatever it brings; only a run still on its feet after it is marked retired.
+        _resolve_legs(m)
+        _s(m, S_T0).set(_r(m, RAV).get() == 1)
+        _s(m, S_T1).set(_r(m, RDN).get() == 0)
+        _s(m, S_T0).set(_s(m, S_T0).get() * _s(m, S_T1).get())
+        _s(m, S_T1).set(_r(m, RMI).get() == 0)
+        _s(m, S_T0).set(_s(m, S_T0).get() * _s(m, S_T1).get())
+        _r(m, RRT).set(_s(m, S_T0).get())
+        _r(m, RNH).set(m.const(0))                              # terminal ⇒ no dice scheduled, always
+        for i in range(NSCRATCH):                               # clear scratch: no residue in the state root
+            _s(m, i).set(m.const(0))
         m.ret(_r(m, RDP).get())
 
     with c.method("advance") as m:

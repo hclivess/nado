@@ -41,7 +41,8 @@ PINS = {
     # NADO sent with it (the revert refunds the escrow) instead of keeping it where no method can pay it out — the 21
     # game contracts in tests/test_nado_sent_to_a_game_method_that_takes_none_comes_back.py, each upgraded in place on
     # its cid. Payable methods are byte-identical; the old pins are in git history (4ea4f960).
-    "autogame": "a944aa98febeaa4506033e917d151194", "battleship": "56e4d17ea1a854496f9ca1807a22b43d",
+    # autogame re-pinned 2026-12-25: retire() plays out a committed leg whose dice are down before it retires the run.
+    "autogame": "f881c090e2bf1be92a05593e557bf5c5", "battleship": "56e4d17ea1a854496f9ca1807a22b43d",
     # battleship re-pinned DELIBERATELY on 2026-12-25: join refuses a cancelled table
     # (tests/test_a_cancelled_table_takes_no_new_stake_in_any_two_player_game.py); was 0a7a160cec08433a663e27b3e7e4a2b0
     # bet re-pinned DELIBERATELY on 2026-12-22 (#249): free picks for points instead of a stake pool and a fixed-odds

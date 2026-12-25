@@ -471,6 +471,8 @@ def t_worst_case_advance_has_headroom():
                 break                               # the run ended; nothing left to stress
             # the standalone advance first — the keeper/mists path must never brick…
             ok, _r, probe, _ = _call("advance", [rid], dict(st), caller=999, cursor=nh + 1)
+            ok_rt, _r, _rt, _ = _call("retire", [rid], dict(st), cursor=nh + 1)
+            assert ok_rt, f"retire reverted at leg {leg} inside {HEADROOM:.0%} of the trace budget"
             assert ok, (f"advance reverted at leg {leg} inside {HEADROOM:.0%} of the trace budget — this is "
                         f"the brick case: a lucky kit made a step too expensive to ever settle")
             if probe.get(A.RAV * (1 << 32) + rid, 0) != 1 or probe.get(A.RDN * (1 << 32) + rid, 0) != 0:
@@ -747,6 +749,61 @@ def t_march_stands_down_on_death():
     assert not ok, "march on a dead run must revert"
 
 
+def t_retire_plays_out_a_leg_whose_dice_are_down():
+    """The roll hash is public once its block exists. An owner who reads that the leg kills them must not be
+    able to retire ahead of the permissionless advance() and keep everything: retire settles that leg first,
+    through the loop advance() runs, and only a run still standing after it is retired."""
+    survived, _d, _st = _retire_each_leg(75, 4, M.ST_GUARDED, 0, 35, legs=3)
+    _s, died, st = _retire_each_leg(76, A.AGG_MAX, M.ST_AGGRESSIVE, 100, 0, legs=30)
+    assert survived and died, f"both outcomes must be exercised (survived {survived}, died {died})"
+
+    # past the horizon the mists conclude the run, whichever call arrives first: no retire bonus
+    cell = lambda s, f: s.get(f * (1 << 32) + 76, 0)
+    ok, _r, fog, _ = _call("retire", [76], dict(st), cursor=cell(st, A.RLH) + A.HORIZON)
+    assert ok and cell(fog, A.RMI) == 1 and cell(fog, A.RRT) == 0 and cell(fog, A.RNH) == 0
+
+
+def _retire_each_leg(rid, agg, stance, focus, heal, legs):
+    """Walk a run leg by leg, trying retire() before and after each roll. -> (survived, died, last committed state)"""
+    cell = lambda s, f: s.get(f * (1 << 32) + rid, 0)
+    st = {}
+    _ok, _r, st, _ = _call("constructor", [], st)
+    _ok, _r, st, _ = _call("begin", [rid], st, cursor=100)
+    _ok, _r, st, _ = _call("plan", [rid, agg, stance, focus, heal], st, cursor=100)
+    word = _leg_word([A.A_STRIKE] * A.LEG)
+    lh = cell(st, A.RLH)
+    ok, _r, st, _ = _call("commit", [rid, word], st, cursor=lh + 1)
+    assert ok
+    survived = died = 0
+    for leg in range(legs):
+        nh = cell(st, A.RNH)
+        # before the dice exist nobody knows the outcome: retiring is open, settles nothing, parks the dice
+        ok, _r, early, _ = _call("retire", [rid], dict(st), cursor=nh - 1)
+        assert ok and cell(early, A.RRT) == 1 and cell(early, A.RLG) == cell(st, A.RLG)
+        assert cell(early, A.RNH) == 0, "a retired run carries no scheduled dice"
+        # from the first block that can read the roll: the same bytes as advance(), then the retirement
+        ok, _r, settled, _ = _call("advance", [rid], dict(st), caller=999, cursor=nh)
+        assert ok
+        for cur in (nh, nh + 1):
+            ok, _r, late, _ = _call("retire", [rid], dict(st), cursor=cur)
+            assert ok, "retire must settle the landed leg, not strand the player on a revert"
+            if cell(settled, A.RAV) == 1 and not cell(settled, A.RDN):
+                ok, _r, want, _ = _call("retire", [rid], dict(settled), cursor=cur)
+                assert ok and cell(late, A.RRT) == 1
+                survived += 1
+            else:
+                want = settled
+                assert cell(late, A.RRT) == 0, "a run killed by its own committed leg was retired on its feet"
+                died += 1
+            nz = lambda d: {k: v for k, v in d.items() if v}
+            assert nz(late) == nz(want), "retire settled the leg differently from advance()"
+        if cell(settled, A.RAV) != 1:
+            break
+        ok, _r, st, _ = _call("commit", [rid, word], settled, cursor=nh + 1)
+        assert ok
+    return survived, died, st
+
+
 def t_js_engine_matches_the_model():
     """The browser engine is the THIRD implementation, and the client uses it to preview your answers
     before you commit them. A preview that disagrees with settlement is worse than no preview, so it gets
@@ -945,6 +1002,7 @@ if __name__ == "__main__":
     check("march runs the pipelined cadence the client sends", t_march_pipelined_cadence)
     check("march commit half stands down where it must", t_march_edges)
     check("march stands down on death and keeps the settlement", t_march_stands_down_on_death)
+    check("retire plays out a leg whose dice are down", t_retire_plays_out_a_leg_whose_dice_are_down)
     check("storage view decodes into the maps the client reads", t_storage_view_actually_decodes)
     check("per-tile answers, and a roll that is not scheduled until you give them",
           t_per_tile_answers_and_the_unscheduled_roll)

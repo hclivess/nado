@@ -452,7 +452,8 @@ async function refreshAll() {
       // chain reached the committed leg with dice scheduled, or moved past it.
       case "commit": return Number(chain.leg) > Number(f.leg)
         || (Number(chain.leg) === Number(f.leg) && !!chain.nh);
-      case "retire": return !!chain.retired;
+      // retire settles a leg whose dice are already down before it retires, so the run may end that way instead
+      case "retire": return !!(chain.retired || chain.done || chain.mists || !chain.alive);
       default: return true;
     }
   });
@@ -2587,7 +2588,8 @@ async function boot() {
     begin: t("doneBegin", "✓ You're on the road — the march has begun."),
     plan: t("donePlan", "✓ Battle orders are live on the chain."),
     commit: t("doneCommit", "✓ Answers committed — the dice are scheduled."),
-    retire: t("doneRetire", "✓ Retired on your feet — renown banked."),
+    // read when the call lands: a leg settled by the retire itself can end the run, and the clock line says how
+    get retire() { return chain && chain.retired ? t("doneRetire", "✓ Retired on your feet — renown banked.") : null; },
     // advance stays silent on land: it settles every leg, and the animation IS its feedback
   });
   dapp.onReturn((pend, ok, err) => { poke(); dapp.showReturn(pend, ok, err, {

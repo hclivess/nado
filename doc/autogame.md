@@ -139,6 +139,9 @@ On top of that sits the **road bonus**: `COMPLETE_BONUS = 200 000` for reaching 
 every step forward raises what walking away is worth, and the question "one more leg, or take the money?"
 is live at every depth.
 
+Retiring is a decision about the road ahead, never about a leg already rolled: once a committed leg's dice are down,
+`retire()` plays that leg out first (the same loop `advance()` runs) and banks only a run still on its feet after it.
+
 It is a genuine fork, not a trap. Retiring at the right moment is the best *median* strategy
 (189 664 vs 123 937 for never banking); never banking keeps the best *ceiling* (511 761 vs 303 260). The
 flat shape matters: as a ×4 multiplier the bonus compounded with the greed streak and the one build that
