@@ -24,6 +24,6 @@ for (const f of readdirSync(S).filter((x) => x.endsWith('.js'))) {
     if (!/^\s*(this\.)?dapp\s*,\s*\[/.test(m[1])) bad.push(`${f}: stickyInputs(${m[1].slice(0, 60)}`);
   }
 }
-check(`every one of the ${n} calls passes the dapp first and an id array second`, n > 10 && bad.length === 0, bad.join(' | '));
+check(`every one of the ${n} calls passes the dapp first and an id array second`, n >= 10 && bad.length === 0, bad.join(' | '));
 console.log(fails ? `\nFAILED: ${fails}` : '\nall checks passed');
 process.exit(fails ? 1 : 0);

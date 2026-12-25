@@ -1,4 +1,4 @@
-"""Coinflip, sixfold and stormhold cross a reroll WITH all their storage once nothing is in flight, and REFUSE
+"""Sixfold, minelayer and stormhold cross a reroll WITH all their storage once nothing is in flight, and REFUSE
 the carry — naming the game and the action that resolves it — while a round is open (tools/carry.py,
 tools/alphanet6_carryforward.exec_genesis, doc/stwo/g5-carry.md 2c). Operator rule 2026-10-20: everything is carried,
 losslessly; a contract that cannot be carried refuses, it is never reset.
@@ -8,10 +8,10 @@ pins are OLD-CHAIN heights and block hashes, so a carried open round would resol
 chain's blocks — a party could lose to the move, or an outcome be re-rolled. This is the v2 -> v2 carry: live-shaped
 exec states (zkvm2, the BLAKE2s exec root), tools/carry.py on a saved copy, the builder's exec_genesis, the real genesis
 loader. (Replaces the gen-28 -> gen-29 test G9 slice 3a retired with the field VM; SCHEDULED_CLEANUPS.md 2026-10-27.)
-  1. coinflip: a joined, unrevealed game and a lobby game block (naming settle / cancel), and tools/carry.py refuses
-     the saved state; settled and cancelled, the contract carries with every slot unchanged — and on the new chain the
-     carried contract plays a fresh commit-reveal round while the finished game's record reads as before;
-  2. sixfold (the sealed duels): a duel awaiting a rival or a reveal blocks; settled or cancelled, it carries;
+  1. sixfold (the sealed duels): a duel awaiting a rival or a reveal blocks, and tools/carry.py refuses the saved state;
+     settled or cancelled, it carries with every slot unchanged — and on the new chain the finished duel reads as before
+     while the carried contract plays a fresh one;
+  2. minelayer: the same, for a duel that waits for a move;
   3. stormhold: a game in play blocks; a SETTLED hidden-hands game carries even with its secrets unrevealed (a
      post-settle reveal moves no value, and blocking on it would let anyone hold the reroll forever), its move words,
      cfg and commitments kept verbatim.
@@ -32,7 +32,7 @@ import time
 
 import protocol as PR
 from execnode.state import ExecState
-from execnode.games import coinflip as CF, sixfold as SX, stormhold as SH, _lib
+from execnode.games import sixfold as SX, stormhold as SH, _lib
 from execnode import exec_genesis as EG
 from tools import carry
 import tools.alphanet6_carryforward as C
@@ -102,34 +102,7 @@ def unchanged_but(st, cid, rec, moved=()):
             and rec["code"] == json.loads(json.dumps(st.contracts[cid]["code"])))
 
 
-# ---- 1. coinflip ------------------------------------------------------------------------------------------------------
-st = st_cf = fresh("cf.json")
-cf = deploy(st, CF)
-s1, s2 = 0xABCDEF1234567, 0x7654321FEDCBA
-call(st, cf, A, "open", [11, vh(s1)], BIG)
-call(st, cf, B, "join", [11, vh(s2)], BIG)
-call(st, cf, A, "open", [12, vh(5)], BIG)
-why = CF.carry_in_flight(st.contracts[cf]["storage"])
-T.check("coinflip: a joined unrevealed game and a lobby game block, naming settle and the opener's cancel",
-        len(why) == 2 and "game 11" in why[0] and "settle(11)" in why[0] and "cancel(12)" in why[1], why)
-_r, msg = try_carry(st, cf)
-T.check("coinflip: the carry refuses while they are open", msg is not None and "in flight" in msg and "game 11" in msg, msg)
-code, out = carry_cli(st)
-T.check("coinflip: tools/carry.py on the saved state refuses too, naming the game", code != 0 and "game 11" in out,
-        (code, out[-600:]))
-call(st, cf, A, "reveal", [11, s1])
-call(st, cf, B, "reveal", [11, s2])
-r = call(st, cf, CC, "settle", [11])
-call(st, cf, A, "cancel", [12])
-ws = rd(st, cf, CF.WS, 11)
-T.check("coinflip: settled and cancelled, nothing is in flight", ws in (1, 2) and CF.carry_in_flight(st.contracts[cf]["storage"]) == [], r)
-cf_rec, msg = try_carry(st, cf)
-T.check("coinflip: at rest the contract carries, every slot unchanged (stakes, commitments, secrets kept)",
-        msg is None and unchanged_but(st, cf, cf_rec) and cf_rec["storage"]["slots"][str((CF.S1 << 32) + 11)] == s1, msg)
-code, out = carry_cli(st)
-T.check("coinflip: ...and tools/carry.py carries the saved state", code == 0 and "contracts carried: 1" in out, out[-600:])
-
-# ---- 2. sixfold: every sealed duel (execnode/games/_sealed.py) carries by the same rule -------------------------------
+# ---- 1. sixfold: every sealed duel (execnode/games/_sealed.py) carries by the same rule -------------------------------
 st = st_sx = fresh("sx.json")
 sx = deploy(st, SX)
 SEAL = lambda g, run, salt: SX._sealed.commit(SX.TAG, g, run + (salt << SX.RUN_BITS))
@@ -140,13 +113,19 @@ why = SX.carry_in_flight(st.contracts[sx]["storage"])
 _r, msg = try_carry(st, sx)
 T.check("sixfold: a duel awaiting its reveal and one awaiting a rival both block, and the carry refuses",
         len(why) == 2 and msg is not None and "in flight" in msg, (why, msg))
+code, out = carry_cli(st)
+T.check("sixfold: tools/carry.py on the saved state refuses too, naming the game", code != 0 and "game 5" in out, (code, out[-600:]))
 call(st, sx, A, "cancel", [6])
 r = call(st, sx, A, "reveal", [5, 9 << SX.RUN_BITS])
 sx_rec, msg = try_carry(st, sx)
 T.check("sixfold: revealed and cancelled, nothing is in flight; the contract carries with every slot unchanged",
         SX.carry_in_flight(st.contracts[sx]["storage"]) == [] and msg is None and unchanged_but(st, sx, sx_rec), (msg, r))
 
-# ---- 2b. minelayer: a duel asks for a move, not only a reveal; it too crosses only when finished -------------------------
+code, out = carry_cli(st)
+T.check("sixfold: ...and tools/carry.py carries the saved state", code == 0 and "contracts carried: 1" in out, out[-600:])
+old_view = st.decode_view(st.contracts[sx])
+
+# ---- 2. minelayer: a duel asks for a move, not only a reveal; it too crosses only when finished -------------------------
 from execnode.games import minelayer as ML
 st = fresh("ml.json")
 ml = deploy(st, ML)
@@ -187,11 +166,10 @@ T.check("stormhold: at rest the contract carries; the cfg word, move words and c
         msg is None and unchanged_but(st, shc, sh_rec) and ss.get(str((SH.CFG << 32) + G)) == CFGW
         and ss.get(str((SH.MV_BASE << 32) + G)) == ENC and ss.get(str((SH.C1 << 32) + G)) == vh(x1), msg)
 
-# ---- the new chain: the carried coinflip and sixfold play on, through the real genesis loader --------------------------
-reg_all = {**st_cf.zk_addrs, **st_sx.zk_addrs}           # one registry over every caller both carried contracts saw
-_dmap, reg = carry.digest_map(reg_all)
-recs = {cf: cf_rec, sx: sx_rec}
-pots = {c: int(s.bridge.get(c, 0)) for c, s in ((cf, st_cf), (sx, st_sx)) if int(s.bridge.get(c, 0))}
+# ---- the new chain: the carried sixfold plays on, through the real genesis loader --------------------------
+_dmap, reg = carry.digest_map(st_sx.zk_addrs)
+recs = {sx: sx_rec}
+pots = {c: int(s.bridge.get(c, 0)) for c, s in ((sx, st_sx),) if int(s.bridge.get(c, 0))}
 json.dump({"generation": PR.CHAIN_GENERATION, "contracts": recs, "bridge": {c: str(v) for c, v in pots.items()},
            "zk_addrs": reg}, open(os.environ["NADO_EXEC_GENESIS"], "w"))
 EG._CACHE.clear()
@@ -201,25 +179,12 @@ T.check("new chain: the carried genesis loads and its root is genesis_root()",
 new.cursor = 10
 for w in (A, B, CC):
     new.credit_deposit(w, 10 ** 15)
-view = new.decode_view(new.contracts[cf])
-T.check("new chain: coinflip's finished game reads as before — the same players, the same winner",
-        view["p1"][str(11)] == A and view["p2"][str(11)] == B and int(view["ws"][str(11)]) == ws, view.get("p1"))
-t1, t2 = 0x5151, 0x6262
-call(new, cf, A, "open", [21, vh(t1)], BIG)
-call(new, cf, B, "join", [21, vh(t2)], BIG)
-call(new, cf, A, "reveal", [21, t1])
-call(new, cf, B, "reveal", [21, t2])
-pa, pb = new.bridge.get(A, 0), new.bridge.get(B, 0)
-r = call(new, cf, CC, "settle", [21])
-w = rd(new, cf, CF.WS, 21)
-expect = (vh(t1 + t2 + 21) & 0xFFFFFFFF) % 2 + 1
-paid = (new.bridge.get(A, 0) - pa, new.bridge.get(B, 0) - pb)
-T.check("new chain: the carried coinflip plays a fresh commit-reveal round and pays the winner the pot",
-        w == expect and paid == ((2 * BIG, 0) if w == 1 else (0, 2 * BIG)), (r, w, expect, paid))
+T.check("new chain: sixfold's finished duel reads as before — the same players, stakes and result",
+        old_view and new.decode_view(new.contracts[sx]) == old_view, (old_view, new.decode_view(new.contracts[sx])))
 a0 = new.bridge.get(A, 0) + new.bridge.get(B, 0)
 call(new, sx, A, "open", [7, SEAL(7, 0, 4)], BIG)
 call(new, sx, B, "join", [7, 0], BIG)
 r = call(new, sx, A, "reveal", [7, 4 << SX.RUN_BITS])
 T.check("new chain: the carried sixfold plays a fresh sealed duel and every stake is paid back out",
         rd(new, sx, SX._sealed.SD, 7) == 1 and new.bridge.get(A, 0) + new.bridge.get(B, 0) == a0, r)
-T.done("ALL PASS — commit-reveal tables cross a reroll only at rest")
+T.done("ALL PASS — commit-reveal duels cross a reroll only at rest")

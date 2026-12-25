@@ -6806,7 +6806,7 @@ async function resumePendingForumLogin() {
   }
 }
 
-// ---- dApp exec-call signing: a NADO dApp (e.g. coinflip.nadochain.com) bounces the user here to sign & submit
+// ---- dApp exec-call signing: a NADO dApp (e.g. chess.nadochain.com) bounces the user here to sign & submit
 // ONE execution-layer contract call with their wallet, then returns. Same redirect pattern as the forum SSO,
 // but this signs a REAL (fee-only) blob tx — so we confirm explicitly, only return to an ALLOWLISTED dApp
 // origin, and it can never move funds beyond the network fee (a `blob` tx has amount 0).
@@ -6814,7 +6814,7 @@ async function resumePendingForumLogin() {
 // restore scan reads it, so an app left off it has no private account: the DEX and lending (and five games) were
 // missing until tests/test_every_official_app_offers_a_shadow_account.py pinned it to every static page that loads
 // nadodapp.js.
-const EXEC_SIGN_ALLOW = ["https://hamster.nadochain.com", "https://coinflip.nadochain.com", "https://roulette.nadochain.com", "https://eightbox.nadochain.com", "https://chess.nadochain.com", "https://crossweave.nadochain.com", "https://sixfold.nadochain.com", "https://pets.nadochain.com", "https://slots.nadochain.com", "https://tictactoe.nadochain.com", "https://bet.nadochain.com", "https://battleship.nadochain.com", "https://minelayer.nadochain.com", "https://twentyfold.nadochain.com", "https://connect4.nadochain.com", "https://reversi.nadochain.com", "https://scrapline.nadochain.com", "https://stormhold.nadochain.com", "https://autogame.nadochain.com", "https://trailpaws.nadochain.com", "https://flipside.nadochain.com", "https://wheelwright.nadochain.com", "https://reelwork.nadochain.com", "https://hexholm.nadochain.com", "https://pool.nadochain.com", "https://sovereign.nadochain.com", "https://dex.nadochain.com", "https://lend.nadochain.com", "https://nft.nadochain.com", "https://land.nadochain.com"];
+const EXEC_SIGN_ALLOW = ["https://eightbox.nadochain.com", "https://chess.nadochain.com", "https://crossweave.nadochain.com", "https://sixfold.nadochain.com", "https://pets.nadochain.com", "https://tictactoe.nadochain.com", "https://bet.nadochain.com", "https://battleship.nadochain.com", "https://minelayer.nadochain.com", "https://twentyfold.nadochain.com", "https://connect4.nadochain.com", "https://reversi.nadochain.com", "https://scrapline.nadochain.com", "https://stormhold.nadochain.com", "https://autogame.nadochain.com", "https://trailpaws.nadochain.com", "https://flipside.nadochain.com", "https://wheelwright.nadochain.com", "https://reelwork.nadochain.com", "https://hexholm.nadochain.com", "https://pool.nadochain.com", "https://sovereign.nadochain.com", "https://dex.nadochain.com", "https://lend.nadochain.com", "https://nft.nadochain.com", "https://land.nadochain.com"];
 // USER-CONFIGURABLE allowlist (Settings → "Allowed dApp sites"): extra origins the user trusts to request
 // signatures, on TOP of the built-in official games above. Stored as a JSON array of "https://host" origins.
 const ALLOW_LS = "nado_allowed_origins";
@@ -7365,7 +7365,7 @@ function showWalletUI() {
   renderInviteBanner(); // a pending #invite link: say what is waiting and the next step (claimed from pollOnce)
   resumePendingForumLogin(); // if the forum bounced us here to sign a login challenge, prompt + sign now
   resumePendingLandLogin();  // the same for Land (land.nadochain.com)
-  resumePendingExecSign();   // if a dApp (e.g. coinflip) bounced us here to sign a contract call, prompt + sign
+  resumePendingExecSign();   // if a dApp (e.g. chess) bounced us here to sign a contract call, prompt + sign
 }
 
 // An imported wallet takes the place of the one on this device.

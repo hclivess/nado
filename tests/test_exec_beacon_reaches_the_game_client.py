@@ -1,11 +1,10 @@
-"""A finalized exec beacon reaches the game client and yields the outcome the contract pays.
+"""A finalized exec beacon reaches the game client as the number a contract reads.
 
   * GET /exec/beacon?epochs= (execnode.h_beacon, called through aiohttp) returns {cursor, beacons: {epoch: hex|null}}
     from the FINALIZED state: a known epoch as the unreduced hex, an unknown one as null, junk ignored;
   * the shipped client (NadoDapp.beacons / bc) requests exactly the epochs it lacks, caches what came back and
     never re-requests a cached epoch; bc() of a missing epoch stays undefined;
-  * BankedGame.prefetchBeacons asks only for live seats of the active table whose beacon epoch has begun;
-  * chainResultAlg(bc(gb), "0", seat, 37) equals a roulette seat bound to that epoch settled in the contract.
+  * chainResultAlg(bc(5), "0", 10, 37) equals the roll a contract stores when it settles from that epoch's beacon (tests/_beacon_bank.py).
 
 Run: python3 tests/test_exec_beacon_reaches_the_game_client.py
 """
@@ -24,7 +23,7 @@ sys.path.insert(0, ROOT)
 from aiohttp.test_utils import make_mocked_request                     # noqa: E402
 from execnode import execnode as EN                                    # noqa: E402
 from execnode.state import ExecState                                   # noqa: E402
-from execnode.games import roulette                                    # noqa: E402
+import _beacon_bank                                                    # noqa: E402
 
 FAILED = []
 
@@ -67,26 +66,28 @@ else:
         check("a cached epoch is never requested again", js["afterCache"] == 1, js["afterCache"])
         check("bc() returns the cached beacons; a null epoch stays uncached",
               js["bc5"] == format(B5, "x") and js["bc6"] == format(B6, "x") and js["bc7"] is None, js)
-        check("prefetchBeacons asks only for live, begun seats of the active table", js["asked"] == [5, 6], js["asked"])
 
-        # the contract: a roulette seat (id 10) bound to epoch 5 settles to the client's roll
+        # a contract that reads the beacon (the VM's BEACON opcode) gets the very number the client shows for that epoch
         st2 = ExecState(os.path.join(os.environ["HOME"], "s2.json"))
-        st2.cursor = 3 * 60 + 7                     # epoch 3 -> gb = 5
+        st2.cursor = 3 * 60 + 7                     # epoch 3 -> bound to epoch 5
         for a in ("ndoBANK", "ndoPLAYER"):
             st2.credit_deposit(a, 10 ** 13)
-        code = roulette.build()
-        st2.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": roulette.ABI, "nonce": "n"}, "ndoBANK", "d")
+        code = _beacon_bank.build()
+        st2.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "nonce": "n"}, "ndoBANK", "d")
         cid = st2.contract_id("ndoBANK", code, "n")
-        st2.apply_blob({"op": "call", "contract": cid, "method": "open", "args": [1], "value": 10 ** 12}, "ndoBANK", "o")
-        st2.apply_blob({"op": "call", "contract": cid, "method": "bet", "args": [10, 1, (1 << 18) - 1], "value": 10 ** 9},
-                       "ndoPLAYER", "b")
+        call = lambda who, m, args, value, tx: st2.apply_blob(
+            {"op": "call", "contract": cid, "method": m, "args": args, **({"value": value} if value else {})}, who, tx)
+        call("ndoBANK", "open", [1], 10 ** 12, "o")
+        call("ndoPLAYER", "bet", [10, 1, 7], 10 ** 9, "b")
+        slot = lambda f: int((st2.contracts[cid]["storage"].get("slots") or {}).get(str((f << 32) + 10), 0))
+        early = call("ndoBANK", "settle", [10], 0, "e")
+        check("before its epoch is final the bet cannot settle", slot(_beacon_bank.DONE) == 0, early)
         st2.beacons[5] = B5
         st2.cursor = 5 * 60
-        st2.apply_blob({"op": "call", "contract": cid, "method": "settle", "args": [10]}, "ndoBANK", "s")
-        slots = st2.contracts[cid]["storage"].get("slots") or {}
-        gr = int(slots.get(str(roulette.GR * (1 << 32) + 10), 0))
-        check("the seat bound to epoch 5 settled", gr > 0, gr)
-        check("the client's roll from bc(5) equals the contract's", gr - 1 == js["roll"], (gr - 1, js["roll"]))
+        r = call("ndoBANK", "settle", [10], 0, "s")
+        check("the bet bound to epoch 5 settled and paid", slot(_beacon_bank.DONE) == 1
+              and st2.bridge["ndoPLAYER"] == 10 ** 13 + (10 ** 9 if js["roll"] % 2 else 0), (r, st2.bridge["ndoPLAYER"]))
+        check("the client's roll from bc(5) equals the contract's", slot(_beacon_bank.ROLL) == js["roll"], (slot(_beacon_bank.ROLL), js["roll"]))
 
 print("ALL PASS" if not FAILED else f"{len(FAILED)} FAILURES")
 sys.exit(1 if FAILED else 0)

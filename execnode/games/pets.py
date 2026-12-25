@@ -33,7 +33,8 @@ Pet fields (key = pid < 2^32): 1(slot: global burn tally) · 2 ow 3 bh 4 gn 5 gl
   32-bit halves — JS floats can't hold a 256-bit word) 7 sp 8 si 9 ap 10 pw 11 fu 12 tf 13 ex 14 nm
   15 th 16 ti 17 tr 18 mp 19 wins 20 loss. Trained bonus per stat: field 30+i (i 0..9) keyed pid.
 Offers (key = offerId): 40 ob 41 op 42 ov 43 os. Battles (key = bid): 50 wa 51 wb 52 ws 53 wp 54 wh
-  55 wn 56 ww 57 wd 44 wx1 45 wx2 46 wr1 47 wr2 48 wm 49 wrd 58 wc1 59 wc2 (commit-reveal). Indexes: pets (cnt slot 0, list field 60) · offers (cnt slot 2, list field 61) ·
+  55 wn 56 ww 57 wd 44 wx1 45 wx2 46 wr1 47 wr2 48 wm 49 wrd 58 wc1 59 wc2 (commit-reveal)
+  65 wo (the challenger's account). Indexes: pets (cnt slot 0, list field 60) · offers (cnt slot 2, list field 61) ·
   battles (cnt slot 3, list field 62). Battle scratch: 950+i keyed bid (scrubbed on success; a failed
   call reverts to a no-op).
 Methods: mint(pid)[EGG_PRICE[tier]] · hatch(pid) · rebirth(pid)[0.1 NADO] · feed(pid)[meal] · transfer(pid,to) ·
@@ -82,6 +83,7 @@ WA, WB, WS, WP, WH, WN, WW, WD = 50, 51, 52, 53, 54, 55, 56, 57
 #   58 wc1 / 59 wc2 — the challenger's / accepter's commitment HASH(secret)
 WX1, WX2, WR1, WR2, WM, WRD = 44, 45, 46, 47, 48, 49
 WC1, WC2 = 58, 59
+WO = 65                        # the account that issued the challenge and paid its stake (0 = issued before 2026-12-25)
 REVEAL_WINDOW = 1200          # blocks after acceptance in which BOTH sides reveal (~2 h at 6 s); a side that
                               # misses it forfeits, and when neither reveals the battle is void (stakes back)
 REBIRTH_FEE = 10**9           # 0.1 NADO per rebirth, burned into the slot-1 tally like every other pets fee
@@ -569,6 +571,9 @@ CHALLENGE = "\n".join(
     + [f"slot r4 {EX} r1", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6",  # rested
        f"slot r4 {EX} r2", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]
     + ["mov r5 r1", "eq r5 r2", "notb r5", "require r5"]
+    # INVARIANT: a challenge records WHO issued it, because the pet is not locked while the challenge stands: it can be
+    # sold, given away or released, and neither the fight nor the stake may pass to whoever holds it then.
+    + ["ctx r5 caller"] + _sl(WO) + ["sstore r4 r5"]
     + _sl(WA) + ["sstore r4 r1"] + _sl(WB) + ["sstore r4 r2"]
     + ["ctx r3 value"] + _sl(WS) + ["sstore r4 r3"] + _sl(WP) + ["sstore r4 r3"]
     + _sl(WN) + ["movi r5 1", "sstore r4 r5"]
@@ -824,6 +829,12 @@ def _accept():
     + _sl(WN) + ["sload r5 r4", "movi r6 1", "eq r5 r6", "require r5"]
     + _sl(WB) + ["sload r1 r4"] + _sl(WA) + ["sload r2 r4"]
     + ["ctx r5 caller", f"slot r4 {OW} r1", "sload r6 r4", "eq r6 r5", "require r6"]   # defender consents
+    # INVARIANT: the challenging pet is still its challenger's, because its owner now stakes the animal's life on this
+    # duel: a buyer never agreed to it, and the winner's pot goes to the pet's owner. (_refund_stakes and _award pay the
+    # current owners, which is right only while this holds — it does, the fight is settled in this same call.)
+    # A challenge from before wo was recorded (wo == 0) keeps the rule it was issued under.
+    + _sl(WO) + ["sload r5 r4", f"slot r4 {OW} r2", "sload r6 r4", "eq r6 r5",
+                  "nez r5", "notb r5", "add r6 r5", "require r6"]
     + ["ctx r3 value"] + _sl(WS) + ["sload r5 r4", "eq r5 r3", "require r5"]
     + _alive_pid("r1") + _alive_pid("r2")
     + [f"slot r4 {EX} r1", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6",
@@ -841,11 +852,14 @@ def _accept():
     + _resolve_battle())   # GB_BASE etc. are defined below; built at build() time
 
 
+# INVARIANT: the stake returns to the account that paid it (wo), never to whoever owns the pet now: the pet may have been
+# sold or released since. Only a challenge from before wo was recorded falls back to the pet's owner.
 CANCEL_BATTLE = "\n".join(
     _sl(WN) + ["sload r5 r4", "movi r6 1", "eq r5 r6", "require r5"]
-    + _sl(WA) + ["sload r1 r4"]
-    + ["ctx r5 caller", f"slot r4 {OW} r1", "sload r6 r4", "eq r6 r5", "require r6"]
-    + [f"slot r4 {OW} r1", "sload r5 r4"] + _sl(WP) + ["sload r6 r4", "pay r5 r6"]
+    + _sl(WO) + ["sload r1 r4", "jnz r1 @cb_who"]
+    + _sl(WA) + ["sload r1 r4", f"slot r4 {OW} r1", "sload r1 r4"]
+    + ["cb_who:", "ctx r5 caller", "eq r5 r1", "require r5"]
+    + _sl(WP) + ["sload r6 r4", "pay r1 r6"]
     + _sl(WN) + ["movi r5 3", "sstore r4 r5"] + _sl(WP) + ["movi r5 0", "sstore r4 r5", "ret r0"])
 
 # refund_battle(bid): void an accepted battle nobody settled. wm == 0: past wh + STALE (its seed blocks are
@@ -1367,6 +1381,7 @@ ABI = {
                  "ir": {"field": IR, "index": "items"}, "ie": {"field": IE, "index": "items"},
                  "irp": {"field": IRP, "index": "items"},
                  "wa": {"field": WA, "index": "battles"}, "wb": {"field": WB, "index": "battles"},
+                 "wo": {"field": WO, "index": "battles"},
                  "ws": {"field": WS, "index": "battles"}, "wp": {"field": WP, "index": "battles"},
                  "wh": {"field": WH, "index": "battles"}, "wn": {"field": WN, "index": "battles"},
                  "ww": {"field": WW, "index": "battles"}, "wd": {"field": WD, "index": "battles"},
@@ -1378,7 +1393,7 @@ ABI = {
         "indexes": {"pets": {"cnt": 0, "list": PLIST}, "offers": {"cnt": OCNT_SLOT, "list": OLIST},
                     "bases": {"cnt": BCNT_SLOT, "list": BLIST}, "items": {"cnt": ICNT_SLOT, "list": ILIST},
                     "battles": {"cnt": WCNT_SLOT, "list": WLIST}},
-        "addr": ["ow", "nm", "ob", "bo", "io"],
+        "addr": ["ow", "nm", "ob", "bo", "io", "wo"],
         "board": {"name": "tb", "base": TB_BASE, "cells": 10, "stride": 10, "index": "pets"},
         # gear points per stat (parallel to tb) and each item's three rolled affixes
         "board2": {"name": "gb", "base": GB_BASE, "cells": 10, "stride": 10, "index": "pets"},

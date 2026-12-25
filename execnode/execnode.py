@@ -3434,10 +3434,6 @@ _VIEW_SLOTS = 4                  # concurrent contract views (h_view); one event
 _VIEW_BUSY = [0]
 
 
-# (coinflip read endpoints removed — the Coin Flip dApp reads its state from the generic /exec/contract
-# endpoint, since it is now an on-chain contract, not a native module)
-
-
 async def h_blockhash(request):
     """One or more L1 block hashes for the BLOCKHASH randomness (?height=H  or  ?heights=H1,H2,…). Returns
     {height: hex|null} — null if the height is in the future or older than the node retains. Lets a game UI

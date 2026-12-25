@@ -25,6 +25,6 @@ for js in sorted(f for f in os.listdir(S) if f.endswith(".js") and f != "nadodap
         html = read(page) + src
         missing = [i for i in ids if not re.search(r'id=\\?["\']%s\\?["\']' % re.escape(i), html)]
         T.check(f"{page}: every card its mode switch opens is on the page", not missing, missing)
-T.check("the scan still finds pages with a switch", n >= 3, n)
+T.check("the scan still finds pages with a switch", n >= 1, n)
 T.check("lending shows no game switch", "playModes" not in read("lend.js") and "installModes" not in read("lend.js"))
 T.done()

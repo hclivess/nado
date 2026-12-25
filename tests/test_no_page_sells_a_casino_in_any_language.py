@@ -7,7 +7,9 @@ Every game became a skill duel on 2026-12 (#249: no NADO decided by luck, no hou
 "Run a casino — just bankroll it" in 17 languages while the wallet called quick signing "Fast casino play". Another
 session noticed, no test did. INVARIANT: text about the games describes the duels that exist: one deal for everyone,
 stakes held by the contract, no house.
-Pure file reads. The unused coinflip/roulette/slots/hamster files are not live games and are not read here.
+The chance games themselves (coinflip, roulette, slots, hamster) were deleted on 2026-12-25 (#260): no contract source, page,
+string table or wallet signing permission of theirs may come back; their old addresses only redirect to the duels.
+Pure file reads.
 """
 import glob
 import json
@@ -16,7 +18,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RETIRED = {"coinflip.json", "roulette.json", "slots.json", "hamster.json", "book.json"}   # book = the bookmaker pages' shared text (bookgame.js)
+RETIRED = ("coinflip", "roulette", "slots", "hamster")
 # whole words: Turkish "arkasında" and Indonesian "aplikasinya" contain "kasin" and are not casinos
 SELLS = r"bankroll|slot machine|house edge|you're the house|jste banka|du bist die bank|spielautomat|🎰"
 CASINO = r"\bcasin[oò]|\bcassino|\bkasino|\bkasyn|казино|カジノ|카지노|赌场|कैसीनो|كازينو|kumarhane|sòng bạc"
@@ -47,11 +49,20 @@ for f in sorted(glob.glob(os.path.join(ROOT, "website", "*.html"))) + [os.path.j
     check(os.path.relpath(f, ROOT), s)
     n += 1
 for f in sorted(glob.glob(os.path.join(ROOT, "static", "i18n", "*.json")) + glob.glob(os.path.join(ROOT, "static", "i18n_games", "*.json"))):
-    if os.path.basename(f) in RETIRED:
-        continue
     for path, v in strings(json.load(open(f, encoding="utf-8"))):
         check(os.path.basename(f) + path, v, GAMES if "i18n_games" in f or f.endswith("site.json") else STRICT)
     n += 1
+allow = re.search(r"const EXEC_SIGN_ALLOW = \[.*?\]", open(os.path.join(ROOT, "static", "interface.js"), encoding="utf-8").read(), re.S).group(0)
+if "https://trailpaws.nadochain.com" not in allow:
+    fails.append("the wallet's EXEC_SIGN_ALLOW was not read: a live duel is missing from it")
+for g in RETIRED:
+    left = [p for p in (f"execnode/games/{g}.py", f"static/{g}.html", f"static/{g}.js", f"static/i18n_games/{g}.json")
+            if os.path.exists(os.path.join(ROOT, p))]
+    if left:
+        fails.append(f"{g}: a retired chance game is back in the tree: {left}")
+    # INVARIANT: an address the wallet signs game moves for hosts a live game
+    if f"https://{g}.nadochain.com" in allow:
+        fails.append(f"{g}: the wallet still signs for the retired page")
 if n < 20:
     fails.append(f"only {n} files read: the scan is looking in the wrong place")
 print("\n".join("FAIL " + x for x in fails[:20]) if fails else f"ALL PASS ({n} files)")

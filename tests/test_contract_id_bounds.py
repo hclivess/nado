@@ -31,8 +31,8 @@ _report = _harness.Report()
 check = _report.run
 
 
-MODULES = ("roulette slots wheelwright reelwork flipside minelayer eightbox twentyfold crossweave sixfold tictactoe connect4 reversi chess stormhold scrapline hexholm pool "
-           "coinflip lend bet trailpaws pets").split()
+MODULES = ("wheelwright reelwork flipside minelayer eightbox twentyfold crossweave sixfold tictactoe connect4 reversi chess stormhold scrapline hexholm pool "
+           "lend bet trailpaws pets").split()
 CALLER = 12345                       # a field-form caller digest; any non-zero value
 ALIAS_LOW = (9 << 32) + 88           # a high half: addresses field+9's slot 88
 ALIAS_HUGE = (1 << 62) + 5           # refused by RANGE, not by the compare
@@ -109,17 +109,6 @@ def t_every_guarded_method_refuses_an_aliased_id():
     for name in MODULES:
         mod = importlib.import_module(f"execnode.games.{name}")
         _refuses(mod, mod.build(), _plan(mod))
-
-
-def t_banked_fund_and_close_refuse_too():
-    """fund/close come from _lib (shared by exactly the two banked games): the guard is inline there."""
-    for name in ("roulette", "slots"):
-        code = importlib.import_module(f"execnode.games.{name}").build()
-        for method in ("fund", "close"):
-            for bad in (ALIAS_LOW, ALIAS_HUGE):
-                ok, _r, _s, io = _run(code, method, [bad], value=2000)[:4]
-                assert not ok and not io, f"{name}.{method}({bad}) must revert"
-        assert code["fund"][0][0] == "MOVI" and code["fund"][0][3] == 1 << 32, "the guard is the first thing"
 
 
 # ---- 3. honest calls are unchanged --------------------------------------------------------------------------

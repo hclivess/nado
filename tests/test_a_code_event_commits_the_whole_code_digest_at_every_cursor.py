@@ -26,13 +26,13 @@ import inspect
 import protocol as PR
 from hashing import blake2b_hash, canonical_bytes
 from execnode import calls_commit as CC
-from execnode.games import coinflip
+from execnode.games import tictactoe
 
 import _harness
 _report = _harness.Report()
 check = _report.check
 
-code = coinflip.build()
+code = tictactoe.build()
 n = int(blake2b_hash(["code", canonical_bytes(code).hex()]), 16)
 
 check("1. the whole digest, never reduced", CC.code_commitment(code) == n and n >= 1 << 64)

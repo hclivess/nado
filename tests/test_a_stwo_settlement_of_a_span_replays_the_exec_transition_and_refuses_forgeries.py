@@ -2,7 +2,7 @@
 doc/stwo/g4-settlement-statement.md section 5; execnode/settle_b2.py).
 
 A real exec state plays a 239-block span through execnode/block_apply.py (the code the exec node runs): a tictactoe game
-to a win and its payout, a roulette bet bound to an epoch beacon and settled from it (a BEACON chain read), RANDAO reveals,
+to a win and its payout, a bank's bet bound to an epoch beacon and settled from it (a BEACON chain read), RANDAO reveals,
 six asset ops on an asset created before the span, an emit, a bridge withdrawal, the L1 claim that garbage-collects an
 older one, a deploy, transfer_contract and lock, the dividend accrual across an epoch boundary and a collect_dividend.
 Then:
@@ -56,9 +56,10 @@ import time
 
 from execnode import block_apply, csmt, settle_b2 as S, zkvm2
 from execnode.csmt_partial import decode, encode, witness
-from execnode.games import coinflip, roulette, tictactoe
+from execnode.games import flipside, tictactoe
 from execnode.state import ExecState, asset_id
 from protocol import EPOCH_LENGTH
+from tests import _beacon_bank
 from tests._stwo_settle_build import NIGHTLY, build, build_verifier
 
 T = _harness.Report()
@@ -129,7 +130,7 @@ class World:
 
 def scenario():
     w = World(6000)
-    ttt, dc = tictactoe.build(), roulette.build()
+    ttt, dc = tictactoe.build(), _beacon_bank.build()
     w.apply([w.block([w.blob(A, {"op": "deploy", "runtime": "zkvm", "code": ttt, "nonce": "t"}),
                       w.blob(A, {"op": "deploy", "runtime": "zkvm", "code": dc, "nonce": "d"}),
                       *[{"recipient": "bridge", "sender": x, "amount": 10**7} for x in (A, B, C)]])], w.st)
@@ -157,7 +158,7 @@ def scenario():
                      w.blob(A, {"op": "emit", "to_ns": "other", "data": {"k": 1}}),
                      w.blob(B, {"op": "bridge_withdraw", "amount": 1234}),
                      {"recipient": "bridge_withdraw", "sender": C, "data": {"nonce": 1}},
-                     w.blob(C, {"op": "deploy", "runtime": "zkvm", "code": coinflip.build(), "nonce": "c"}),
+                     w.blob(C, {"op": "deploy", "runtime": "zkvm", "code": flipside.build(), "nonce": "c"}),
                      w.blob(A, {"op": "transfer_contract", "contract": t_cid, "to": C}),
                      w.blob(C, {"op": "lock", "contract": t_cid})])]
     while (w.h + 1) % EPOCH_LENGTH:
@@ -244,7 +245,7 @@ ok, why, post = S.verify_span(cur, pre_root, span, chain, bundle, BIN)
 verify_s = time.time() - t0
 T.check("1a. the honest span verifies", ok, why)
 T.check("1b. ...and lands on exactly the exec node's post root", post == real.state_root(), (post, real.state_root()))
-T.check("1c. the span did what it says: the tictactoe winner was paid, the roulette bet settled, the dividend was collected,"
+T.check("1c. the span did what it says: the tictactoe winner was paid, the bank's bet settled, the dividend was collected,"
         " the old withdrawal was collected and the new one recorded",
         real.bridge.get(A) == 10**7 - 10**6 - 500 + 1000 and real.contracts[d_cid]["storage"]["slots"]
         and "1" in real.dividend_withdrawals and "1" not in real.withdrawals and "2" in real.withdrawals,
@@ -282,8 +283,24 @@ def code_edit(b):
 
 
 refused("the contract's code", edit(code_edit), want="does not match the tree")
-refused("the witness tree (its last hash flipped)", edit(lambda b: b["tree"].update(
-    rec=b["tree"]["rec"][:-1] + "%x" % (int(b["tree"]["rec"][-1], 16) ^ 1))), want="does not hash to the pre root")
+
+
+def flip_a_hash(b):
+    """One bit of the last subtree hash the witness holds. INVARIANT: the hash is found by walking the tree, never taken as
+    "the last byte": what the witness ends in depends on the span's keys, and a flipped tag is refused as a short tree."""
+    raw, last = bytes.fromhex(b["tree"]["rec"]), []
+
+    def walk(n):
+        if hasattr(n, "l"):
+            walk(n.l), walk(n.r)
+        elif type(n).__name__ == "_Opaque":
+            last.append(n.h)
+    walk(decode(raw, bytes.fromhex(b["rec_pre"])).root_node)
+    assert raw.count(last[-1]) == 1
+    b["tree"].update(rec=raw.replace(last[-1], bytes([last[-1][0] ^ 1]) + last[-1][1:]).hex())
+
+
+refused("the witness tree (one bit of its last hash flipped)", edit(flip_a_hash), want="does not hash to the pre root")
 refused("the pre halves swapped", edit(lambda b: b.update(kv_pre=b["rec_pre"], rec_pre=b["kv_pre"])), want="pre halves")
 
 

@@ -41,11 +41,13 @@ PINS = {
     # NADO sent with it (the revert refunds the escrow) instead of keeping it where no method can pay it out — the 21
     # game contracts in tests/test_nado_sent_to_a_game_method_that_takes_none_comes_back.py, each upgraded in place on
     # its cid. Payable methods are byte-identical; the old pins are in git history (4ea4f960).
-    "autogame": "a944aa98febeaa4506033e917d151194", "battleship": "0a7a160cec08433a663e27b3e7e4a2b0",
+    "autogame": "a944aa98febeaa4506033e917d151194", "battleship": "56e4d17ea1a854496f9ca1807a22b43d",
+    # battleship re-pinned DELIBERATELY on 2026-12-25: join refuses a cancelled table
+    # (tests/test_a_cancelled_table_takes_no_new_stake_in_any_two_player_game.py); was 0a7a160cec08433a663e27b3e7e4a2b0
     # bet re-pinned DELIBERATELY on 2026-12-22 (#249): free picks for points instead of a stake pool and a fixed-odds
     # book; the old pin was 2550a8265890d7c39477b2e5e85e29ff
     "bet": "f1384c009193e5c553c519ecd7ea8bfd",
-    "chess": "e042ba6c3748b089c00daed370721f72", "coinflip": "6a7b9a6ee4a5dda164d1bf7b17a3fea5",
+    "chess": "e042ba6c3748b089c00daed370721f72",
     "connect4": "6299d8b0aa3b8b57c9af337ce09d9552",
     # dex, re-pinned DELIBERATELY on 2026-11-11 (old pin 4c0d493a50642aec6df80b08185c17ba): the launchpad (9c8ebea8) and
     # the per-block batches (65aeeb81), both 2026-11-07, were in-place upgrades of the deployed contract and neither
@@ -86,7 +88,6 @@ PINS = {
     "eightbox": "d3326fda2c8b76ca69c9a604f527de75",
     # trailpaws, 2026-12-22 (#249): replaced hamster IN PLACE on its cid (nothing was owed there); hamster's last pin was
     # e45d4f0af73898daa68605778a3d790a. Rules: the same sealed-duel test.
-    "hamster": "e45d4f0af73898daa68605778a3d790a",   # retired, its source is still in the tree
     "trailpaws": "75501a7fc7a990f47c035bbb3cddbd03",
     "nft": "418822929912f013fe3cb5292f5091e4",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
     # pets, re-pinned DELIBERATELY on 2026-12-20 (old pin 18f3cf11760a07b9709292abbf678550 — MEASURED first: the code the
@@ -100,18 +101,20 @@ PINS = {
     # pets, re-pinned DELIBERATELY on 2026-12-21 (old pin 25fc06c764e9425ed2038e323bf31570): #249 deterministic rules —
     # the gene is H(egg id) and the price follows its tier, training is a progress meter, battles are open and settle on
     # accept, finds and rerolls follow public counters. In-place upgrade of cid 46490de9...
-    "pets": "1fc89ea5c2939cbffae0637846ca6d5b",
+    # pets, re-pinned DELIBERATELY on 2026-12-25 (old pin 1fc89ea5c2939cbffae0637846ca6d5b): a challenge records its issuer
+    # (wo), binds only that account, and returns the stake to it. In-place upgrade of 46490de9..., which had held no battle.
+    "pets": "81f612ba78b75171b958c68a8989a268",
     # pool, re-pinned DELIBERATELY on 2026-12-22 (old pin 457ab138b08da1c5f69971a95c1077bb): #249 — open() marks the frame
     # rv = 2, whose rack is the table id's; a frame without the mark keeps its join block's rack. In-place upgrade of d5eabb6f...
     "pool": "112473a20d07738f69687c9148814af1", "reserve": "eab74c5320347bc2e5134e90eac510f3",
-    "reversi": "f86ea8ef99e05828c62fcb28bbd4b473", "roulette": "7d8f3a48c07d9638c838753d27f0101d",
+    "reversi": "f86ea8ef99e05828c62fcb28bbd4b473",
     # scrapline and stormhold re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrades): the shared open() writes
     # rv = 2, the open rules (every shuffle / offer from the table id). Old pins e7b0c9fe... and dcee0897... (b68d8153).
-    "scrapline": "3093371c70c550cb6000846fe4a54fb6", "slots": "d5ba1d60b56750dcc2c0ff18b12d2343",
+    "scrapline": "3093371c70c550cb6000846fe4a54fb6",
     # chess, stormhold, pool, scrapline re-pinned DELIBERATELY 2026-12-25 (old pins 77d33dd7, 3eebd57c, 122d51e2, f9e293ee): a move
     # withdraws a standing draw offer, and chess's first move has chess's clock (test_a_draw_offer_lapses_when_the_game_moves_on).
     # flipside, wheelwright, reelwork, 2026-12-22 (#249): replaced coinflip, roulette and slots IN PLACE on their cids,
-    # each once no game was in flight there. The three old sources are retired and still in the tree, so their pins stay.
+    # each once no game was in flight there. The old sources (and trailpaws' hamster) were deleted 2026-12-25 (#260).
     # Rules: the same sealed-duel test.
     "flipside": "312ecb010dde665aa03319fd8135ba25", "wheelwright": "85e9e015f52013a9b8c50919edfd8102",
     "reelwork": "5b2e1026bca0eded7c44bffc72b7b4fd",

@@ -743,7 +743,7 @@ const _prizeNote = (prize) => prize ? '<div class="small" style="margin-top:8px;
 /* ---- ONE play-mode picker + ONE daily-challenge frame -------------------------------------------
  * Every game offers roughly the same three things — play for stakes, practise free against a bot, and
  * the free provable Daily Challenge that the faucet pays out on — but each one used to present them
- * differently: hamster had "Bet | Daily" tabs, battleship "Play | Daily", hexholm and scrapline a lone
+ * differently: one had "Bet | Daily" tabs, battleship "Play | Daily", hexholm and scrapline a lone
  * button somewhere in the page, and the trio had no entry point at all. Same concepts, four shapes, so
  * a player who learned one game had to relearn the next. These two helpers own that surface instead.
  *
@@ -997,11 +997,6 @@ export function statusLabel(pend, ok, err, extra) {
 // every game's disabled state reads identically. Pattern: btn.disabled = dapp.busy(phase, k, v); if so,
 // btn.textContent = confirmingLabel() (optionally confirmingLabel(origLabel) to keep the verb visible).
 export const confirmingLabel = (verb) => (verb ? verb + " — " : "") + _t("confirmingBtn", "confirming on-chain…");
-
-// ---- the shared auto-rolling table schema (roulette / video-table games) -------------------
-// NOTE: the banked-table reader lives in ONE place — BankedGame (static/bankedgame.js): `bg.read(sto, t)` and
-// `bg.ids(sto)`. Every house game (roulette, slots) uses it; there is no second
-// table reader here.
 
 // ---- sticky inputs: what the player typed survives the wallet round-trip and the next turn --------
 // stickyInputs(dapp, ids): per-game localStorage memory for bet/stake/amount fields — a 0.001-NADO bet

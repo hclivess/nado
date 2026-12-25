@@ -13,7 +13,7 @@
 //                player gets their own deterministic daily run; claims are non-transferable.
 //
 // SOUNDNESS LIMIT (design, not code): the seed is necessarily client-known at play time, so any game
-// whose optimal play is TRIVIALLY COMPUTABLE from the RNG stream (slots, roulette, …)
+// whose optimal play is TRIVIALLY COMPUTABLE from the RNG stream (a reel, a wheel, …)
 // would turn its board into a solver race. Provable boards belong on SEARCH-HARD games only
 // (scrapline drafting, deck-builders, board games vs a deterministic bot). See doc/provable-practice.md.
 import { blake2bHash } from "./nadotx.js";

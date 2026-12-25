@@ -1906,9 +1906,9 @@ class ExecState:
         optional view schema in its abi["_view"] (doc/exec-instructions.md). This is the ONE
         place the slot model is translated back, so ported game frontends change only their cid.
 
-        Simple schema (single key set, e.g. coinflip):
+        Simple schema (single key set, e.g. tictactoe):
             {"maps": {"<name>": <field_id>, ...}, "index": {"cnt": <slot>, "list": <field_id>}, "addr": [...]}
-        Rich schema (several key sets, e.g. roulette tables + bets):
+        Rich schema (several key sets, e.g. a daily board's days + entries):
             {"maps": {"<name>": {"field": <id>, "index": "<idxname>"}, ...},
              "indexes": {"<idxname>": {"cnt": <slot>, "list": <field_id>}, ...}, "addr": [...]}
         Returns {name: {str(key): value}} — byte-compatible with the old stackvm storage. Missing schema (or a

@@ -231,7 +231,7 @@ function offersFrom(sto) {
 function battlesFrom(sto) {
   const wa = _m(sto, "wa"), out = {};
   for (const bid of Object.keys(wa)) {
-    out[bid] = { id: bid, a: String(wa[bid]), b: String(_m(sto, "wb")[bid]), ws: _m(sto, "ws")[bid] || 0,
+    out[bid] = { id: bid, by: String(_m(sto, "wo")[bid] || ""), a: String(wa[bid]), b: String(_m(sto, "wb")[bid]), ws: _m(sto, "ws")[bid] || 0,
       wp: _m(sto, "wp")[bid] || 0, wh: _m(sto, "wh")[bid] || 0, wn: _m(sto, "wn")[bid] || 0,
       ww: String(_m(sto, "ww")[bid] || ""), wd: _m(sto, "wd")[bid] || 0,
       // commit-reveal (wm == 1): commitments + revealed secrets ride as strings (256-bit words > 2^53)
@@ -1024,6 +1024,13 @@ function renderGrids() {
     + top.map((p, i) => `<tr${p.mine ? ' class="me"' : ""}><td>${i + 1}</td><td>${petMini(p, 18)} ${esc(p.label)}</td><td style="color:${p.tier.color}">${esc(AN(p.animal))}</td><td class="mono">${icon("bolt", 11)}${p.pw} · Lv${p.level}</td><td>${esc(disp(p.owner))}</td></tr>`).join("") + "</tbody></table>"
     : '<span class="dim small">' + window.t("pets.noLivingPets", "No living pets yet.") + '</span>';
 }
+// The account that issued a challenge (wo) is the one it binds: the pet may be sold or released while it stands. From then
+// on nobody can accept it (pets.py _accept) and only the challenger can take the stake back (CANCEL_BATTLE). A challenge
+// from before wo was recorded belongs to the pet's owner.
+const challengeMine = (b) => !!dapp.me && (b.by ? b.by === dapp.me : !!(PETS[b.a] && PETS[b.a].mine));
+const challengeClosed = (b) => b.wn === 1 && !!b.by && !(PETS[b.a] && PETS[b.a].owner === b.by);
+const closedText = (b) => window.t("pets.challengeClosed", "{label} left its challenger, so this challenge is closed and the pet is safe from it. The stake goes back to the challenger.",
+  { label: (PETS[b.a] || { label: "#" + String(b.a).slice(-4) }).label });
 function renderBattles() {
   const rows = [];
   const mineIds = new Set(myPets().map((p) => p.id));
@@ -1031,11 +1038,17 @@ function renderBattles() {
   // otherwise we'd sort the entire unbounded battle history every 3s just to drop almost all of it. The scan
   // itself is cheap boolean checks; the sort + row-building then run on a handful, not thousands.
   const bs = Object.values(BATTLES)
-    .filter((b) => mineIds.has(b.a) || mineIds.has(b.b) || String(activeBattle) === b.id)
+    .filter((b) => mineIds.has(b.a) || mineIds.has(b.b) || String(activeBattle) === b.id || (b.wn === 1 && challengeMine(b)))
     .sort((a, b) => Number(b.id) - Number(a.id));
   for (const b of bs) {
     if (rows.length >= 60) break;   // hard safety cap on rendered rows
-    const pa = PETS[b.a], pb = PETS[b.b]; if (!pa || !pb) continue;
+    const pa = PETS[b.a], pb = PETS[b.b];
+    if (challengeClosed(b)) {        // before the "both pets exist" test: a released pet leaves no entry, its stake is still owed
+      if (challengeMine(b) || String(activeBattle) === b.id) rows.push(`<div class="btl">${esc(closedText(b))}
+        ${challengeMine(b) ? `<div class="act"><button class="mini ghost" data-cxl="${b.id}">${window.t("pets.withdraw", "Withdraw")}</button></div>` : ""}</div>`);
+      continue;
+    }
+    if (!pa || !pb) continue;
     const inc = mineIds.has(b.b), out = mineIds.has(b.a), involved = inc || out;
     const stakeTxt = b.ws ? window.t("pets.stakeEach", "{price} NADO each", { price: rawToNado(b.ws) }) : window.t("pets.noStake", "no stake (still deadly)");
     if (b.wn === 1 && (involved || String(activeBattle) === b.id)) {
@@ -1085,6 +1098,9 @@ function renderArena() {
     return;
   }
   const pa = PETS[b.a], pb = PETS[b.b];
+  gate({ btnCancelBattle: b.wn === 1 && challengeMine(b) });
+  $("btnCancelBattle").onclick = () => cancelBattle(b.id);
+  if (challengeClosed(b) && !(pa && pb)) { $("arenaVerdict").textContent = ""; hint.textContent = closedText(b); return; }
   if (!pa || !pb) { $("arenaVerdict").textContent = ""; hint.textContent = window.t("pets.battlePetGone", "A pet in this battle is no longer on the chain."); return; }
   if (battlePlaying !== activeBattle) {           // (re)stage the fighters, idle
     $("arenaL").innerHTML = pa.hatched ? petBody(pa, "pet-idle") : eggSvg("egg-idle", 0);
@@ -1111,9 +1127,8 @@ function renderArena() {
   const past = cr && dapp.cursor != null && dapp.cursor > b.wrd;
   const forfeit = cr && nRev === 1 && (past || (b.wn === 3 && !!b.ww));
   const voided = cr && nRev === 0 && (past || b.wn === 3);
-  gate({ btnCancelBattle: b.wn === 1 && pa.mine });
-  $("btnCancelBattle").onclick = () => cancelBattle(b.id);
-  if (b.wn === 1 && open && res) {
+  if (challengeClosed(b)) { $("arenaVerdict").textContent = ""; hint.textContent = closedText(b); }
+  else if (b.wn === 1 && open && res) {
     // INVARIANT (#249): the challenged owner sees the whole result BEFORE accepting — accept settles exactly this
     const w = res.aWins ? pa : pb, l = res.aWins ? pb : pa;
     $("arenaVerdict").innerHTML = window.t("pets.openVerdict", "If accepted: <b>{w}</b> beats <b>{l}</b>", { w: esc(w.label), l: esc(l.label) })

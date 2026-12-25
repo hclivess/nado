@@ -1,14 +1,12 @@
-"""Hamster races, PvP boards and bet markets cross a reroll once nothing is in flight (their carry hooks).
+"""PvP boards and bet markets cross a reroll once nothing is in flight (their carry hooks).
 
-  * hamster: a race neither settled nor voided rides old-chain block hashes and holds stakes — it blocks the carry;
-    a settled race is at rest (claim reads only stakes and the result) and still pays on the new chain;
   * tictactoe (the PvP skeleton connect4/reversi/chess share): an open game races an old-chain deadline — it blocks
     the carry; a cancelled one is history;
   * the shared daily board: an unresolved day anchor re-pins to a new-chain block and resolves there;
   * bet: markets are TIME-based (wall-clock lock and deadline), so they carry as is — another player picks on the
     new chain and the resolver resolves.
 
-Run: python3 tests/test_races_boards_and_markets_cross_a_reroll_at_rest.py
+Run: python3 tests/test_boards_and_markets_cross_a_reroll_at_rest.py
 """
 import os, sys, json, tempfile, time
 import _harness
@@ -17,7 +15,7 @@ H = os.environ["HOME"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from execnode.state import ExecState
-from execnode.games import hamster as HM, tictactoe as TT, bet as BT, _lib
+from execnode.games import tictactoe as TT, bet as BT, _lib
 import tools.alphanet6_carryforward as C
 
 _report = _harness.Report()
@@ -67,30 +65,6 @@ def old_chain():
         st.bridge[w] = 10 ** 12
     return st
 
-
-# ---- hamster ----------------------------------------------------------------------------------------------------
-st = old_chain()
-hc = deploy(st, HM)
-U = HM.UNIT if hasattr(HM, "UNIT") else 10_000
-call(st, hc, A, "open", [5])
-st.cursor = rd(st, hc, HM.GH, 5)
-call(st, hc, A, "bet", [5, 0], 5 * U)
-call(st, hc, B, "bet", [5, 3], 4 * U)
-why = HM.carry_in_flight(st.contracts[hc]["storage"])
-check("hamster: an unsettled race blocks the carry, naming it", why == ["race 5 is not settled"], why)
-st.cursor = rd(st, hc, HM.FH, 5)
-r = call(st, hc, A, "settle", [5])
-check("hamster: once settled the race is at rest and the contract carries",
-      rd(st, hc, HM.SD, 5) == 1 and HM.carry_in_flight(st.contracts[hc]["storage"]) == []
-      and C.carry_policy(hc, st.contracts[hc]) == "keep", r)
-winner = rd(st, hc, HM.WN, 5) - 1
-wallet = A if winner == 0 else B
-pot = int(st.bridge.get(hc, 0))
-new = onto_new_chain(st, hc, st.cursor)
-b0 = int(new.bridge.get(wallet, 0))
-r = call(new, hc, wallet, "claim", [5])
-check("hamster: the winner of a settled race claims the whole pot on the new chain",
-      int(new.bridge.get(wallet, 0)) - b0 == pot and pot == 9 * U, (r, int(new.bridge.get(wallet, 0)) - b0, pot))
 
 # ---- tictactoe + the shared daily board ---------------------------------------------------------------------------
 st = old_chain()

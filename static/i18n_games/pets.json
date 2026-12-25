@@ -439,7 +439,8 @@
   "pets.trainMeter": "تكلّف كل جلسة 0.5 NADO وتضيف خطوة تقدّم معروفة: K/(K+الإحصاء) من نقطة، K={k} لـ {rarity}. النقطة الكاملة تعني +1 ويُرحَّل الباقي — كلما ارتفع الإحصاء صغرت الخطوة (بلا سقف أبدًا). الحيوانات الأندر تتدرّب أسرع.",
   "pets.trainProgTitle": "التقدّم نحو +1 التالية",
   "pets.trainProgress": "سُجّل التقدّم — قطع {label} ‏{pct}% من الطريق إلى +1 {stat}.",
-  "pets.trainRecord": "سجّل التقدّم"
+  "pets.trainRecord": "سجّل التقدّم",
+  "pets.challengeClosed": "لم يعد {label} ملكًا لصاحب التحدي، لذا أُغلق هذا التحدي والحيوان في أمان منه. ويعود الرهان إلى صاحب التحدي."
  },
  "cs": {
   "pets.aStat": "k vlastnosti",
@@ -881,7 +882,8 @@
   "pets.trainMeter": "Každý trénink stojí 0,5 NADO a přidá známý krok postupu: K/(K+stat) bodu, K={k} pro {rarity}. Celý bod je +1 a zbytek se přenáší — čím lepší statistika, tím menší krok (bez stropu, nikdy). Vzácnější zvířata trénují rychleji.",
   "pets.trainProgTitle": "postup k dalšímu +1",
   "pets.trainProgress": "Postup zapsán — {label} má {pct} % cesty k +1 {stat}.",
-  "pets.trainRecord": "Zapsat postup"
+  "pets.trainRecord": "Zapsat postup",
+  "pets.challengeClosed": "{label} už nepatří vyzyvateli, takže tato výzva je uzavřená a mazlíček je před ní v bezpečí. Sázka se vrací vyzyvateli."
  },
  "de": {
   "pets.aStat": "einen Wert",
@@ -1323,7 +1325,8 @@
   "pets.trainMeter": "Jede Einheit kostet 0,5 NADO und bringt einen bekannten Fortschrittsschritt: K/(K+Wert) eines Punkts, K={k} für {rarity}. Ein voller Punkt ist +1, der Rest bleibt erhalten — je besser der Wert, desto kleiner der Schritt (keine Obergrenze, nie). Seltenere Tiere trainieren schneller.",
   "pets.trainProgTitle": "Fortschritt zum nächsten +1",
   "pets.trainProgress": "Fortschritt eingetragen — {label} hat {pct} % des Wegs zu +1 {stat}.",
-  "pets.trainRecord": "Fortschritt eintragen"
+  "pets.trainRecord": "Fortschritt eintragen",
+  "pets.challengeClosed": "{label} gehört nicht mehr der herausfordernden Person, daher ist diese Herausforderung geschlossen und das Tier ist davor sicher. Der Einsatz geht dorthin zurück, wo er herkam."
  },
  "en": {
   "pets.aStat": "to a stat",
@@ -1765,7 +1768,8 @@
   "pets.trainMeter": "Each session costs 0.5 NADO and adds a known step of progress: K/(K+stat) of a point, K={k} for a {rarity}. A full point is +1 and the rest carries over — the better the stat, the smaller the step (no cap, ever). Rarer animals train faster.",
   "pets.trainProgTitle": "progress toward the next +1",
   "pets.trainProgress": "Progress recorded — {label} is {pct}% of the way to +1 {stat}.",
-  "pets.trainRecord": "Record the progress"
+  "pets.trainRecord": "Record the progress",
+  "pets.challengeClosed": "{label} left its challenger, so this challenge is closed and the pet is safe from it. The stake goes back to the challenger."
  },
  "es": {
   "pets.aStat": "a una estadística",
@@ -2207,7 +2211,8 @@
   "pets.trainMeter": "Cada sesión cuesta 0,5 NADO y añade un paso de progreso conocido: K/(K+estadística) de punto, K={k} para {rarity}. Un punto completo es +1 y el resto se conserva — cuanto mejor la estadística, menor el paso (sin tope, nunca). Los animales más raros entrenan más rápido.",
   "pets.trainProgTitle": "progreso hacia el siguiente +1",
   "pets.trainProgress": "Progreso registrado — {label} lleva un {pct}% del camino hacia +1 {stat}.",
-  "pets.trainRecord": "Registrar el progreso"
+  "pets.trainRecord": "Registrar el progreso",
+  "pets.challengeClosed": "{label} ya no pertenece a quien lanzó el reto, así que este reto está cerrado y la mascota queda a salvo. La apuesta vuelve a quien lo lanzó."
  },
  "fr": {
   "pets.aStat": "à une stat",
@@ -2649,7 +2654,8 @@
   "pets.trainMeter": "Chaque séance coûte 0,5 NADO et ajoute un pas de progression connu : K/(K+stat) d'un point, K={k} pour {rarity}. Un point complet donne +1 et le reste est conservé — plus la stat est bonne, plus le pas est petit (aucun plafond, jamais). Les animaux plus rares s'entraînent plus vite.",
   "pets.trainProgTitle": "progression vers le prochain +1",
   "pets.trainProgress": "Progression enregistrée — {label} est à {pct} % du chemin vers +1 {stat}.",
-  "pets.trainRecord": "Enregistrer la progression"
+  "pets.trainRecord": "Enregistrer la progression",
+  "pets.challengeClosed": "{label} n'appartient plus à l'auteur du défi : ce défi est donc clos et l'animal est à l'abri. La mise revient à l'auteur du défi."
  },
  "hi": {
   "pets.aStat": "किसी स्टैट में",
@@ -3091,7 +3097,8 @@
   "pets.trainMeter": "हर सत्र 0.5 NADO का है और प्रगति का एक तय क़दम जोड़ता है: एक अंक का K/(K+आँकड़ा), {rarity} के लिए K={k}। पूरा अंक होने पर +1, बाक़ी आगे जुड़ता है — आँकड़ा जितना बेहतर, क़दम उतना छोटा (कोई सीमा नहीं)। दुर्लभ जानवर तेज़ी से सीखते हैं।",
   "pets.trainProgTitle": "अगले +1 की ओर प्रगति",
   "pets.trainProgress": "प्रगति दर्ज — {label} +1 {stat} की ओर {pct}% पहुँच चुका है।",
-  "pets.trainRecord": "प्रगति दर्ज करें"
+  "pets.trainRecord": "प्रगति दर्ज करें",
+  "pets.challengeClosed": "{label} अब चुनौती देने वाले के पास नहीं है, इसलिए यह चुनौती बंद है और पालतू इससे सुरक्षित है। दाँव चुनौती देने वाले को वापस मिलता है।"
  },
  "id": {
   "pets.aStat": "ke sebuah stat",
@@ -3533,7 +3540,8 @@
   "pets.trainMeter": "Setiap sesi berbiaya 0,5 NADO dan menambah langkah kemajuan yang pasti: K/(K+statistik) poin, K={k} untuk {rarity}. Satu poin penuh berarti +1 dan sisanya dibawa — makin tinggi statistiknya, makin kecil langkahnya (tanpa batas, selamanya). Hewan yang lebih langka berlatih lebih cepat.",
   "pets.trainProgTitle": "kemajuan menuju +1 berikutnya",
   "pets.trainProgress": "Kemajuan dicatat — {label} sudah {pct}% menuju +1 {stat}.",
-  "pets.trainRecord": "Catat kemajuan"
+  "pets.trainRecord": "Catat kemajuan",
+  "pets.challengeClosed": "{label} bukan lagi milik penantang, jadi tantangan ini ditutup dan peliharaan itu aman. Taruhannya kembali ke penantang."
  },
  "it": {
   "pets.aStat": "a una statistica",
@@ -3975,7 +3983,8 @@
   "pets.trainMeter": "Ogni sessione costa 0,5 NADO e aggiunge un passo di progresso noto: K/(K+statistica) di punto, K={k} per {rarity}. Un punto pieno è +1 e il resto si conserva — più alta la statistica, più piccolo il passo (nessun tetto, mai). Gli animali più rari si allenano più in fretta.",
   "pets.trainProgTitle": "progresso verso il prossimo +1",
   "pets.trainProgress": "Progressi registrati — {label} è al {pct}% del percorso verso +1 {stat}.",
-  "pets.trainRecord": "Registra i progressi"
+  "pets.trainRecord": "Registra i progressi",
+  "pets.challengeClosed": "{label} non appartiene più a chi ha lanciato la sfida, quindi la sfida è chiusa e l'animale è al sicuro. La posta torna a chi l'ha lanciata."
  },
  "ja": {
   "pets.aStat": "ステータス",
@@ -4417,7 +4426,8 @@
   "pets.trainMeter": "1 回 0.5 NADO で、決まった量だけ進みます：1 ポイントの K/(K+ステータス)、{rarity} は K={k}。1 ポイント分たまると +1、残りは持ち越し — ステータスが高いほど一歩は小さくなります（上限はありません）。レアな動物ほど早く育ちます。",
   "pets.trainProgTitle": "次の +1 までの進み具合",
   "pets.trainProgress": "記録しました — {label} は +1 {stat} まで {pct}% 進みました。",
-  "pets.trainRecord": "進み具合を記録"
+  "pets.trainRecord": "進み具合を記録",
+  "pets.challengeClosed": "{label} は挑戦者の手を離れたため、この挑戦は終了し、ペットは安全です。賭け金は挑戦者に戻ります。"
  },
  "ko": {
   "pets.aStat": "어떤 스탯",
@@ -4859,7 +4869,8 @@
   "pets.trainMeter": "훈련 1회는 0.5 NADO이며 정해진 만큼 진행됩니다: 1포인트의 K/(K+능력치), {rarity}는 K={k}. 1포인트가 차면 +1, 나머지는 이월됩니다 — 능력치가 높을수록 한 걸음이 작아집니다(상한 없음). 희귀한 동물일수록 빨리 성장합니다.",
   "pets.trainProgTitle": "다음 +1까지의 진행도",
   "pets.trainProgress": "진행도 기록됨 — {label}은(는) +1 {stat}까지 {pct}% 왔습니다.",
-  "pets.trainRecord": "진행도 기록"
+  "pets.trainRecord": "진행도 기록",
+  "pets.challengeClosed": "{label}은(는) 더 이상 도전자의 펫이 아니므로 이 도전은 종료되었고 펫은 안전합니다. 판돈은 도전자에게 돌아갑니다."
  },
  "pt": {
   "pets.aStat": "em um atributo",
@@ -5301,7 +5312,8 @@
   "pets.trainMeter": "Cada sessão custa 0,5 NADO e adiciona um passo de progresso conhecido: K/(K+atributo) de um ponto, K={k} para {rarity}. Um ponto inteiro é +1 e o resto é mantido — quanto melhor o atributo, menor o passo (sem limite, nunca). Animais mais raros treinam mais rápido.",
   "pets.trainProgTitle": "progresso até o próximo +1",
   "pets.trainProgress": "Progresso registrado — {label} está a {pct}% do caminho para +1 {stat}.",
-  "pets.trainRecord": "Registrar o progresso"
+  "pets.trainRecord": "Registrar o progresso",
+  "pets.challengeClosed": "{label} já não pertence a quem lançou o desafio, por isso este desafio está encerrado e o animal fica a salvo. A aposta volta para quem o lançou."
  },
  "ru": {
   "pets.aStat": "к характеристике",
@@ -5743,7 +5755,8 @@
   "pets.trainMeter": "Каждая тренировка стоит 0,5 NADO и добавляет известный шаг прогресса: K/(K+характеристика) очка, K={k} для {rarity}. Полное очко — это +1, остаток сохраняется — чем выше характеристика, тем меньше шаг (без потолка, никогда). Более редкие животные тренируются быстрее.",
   "pets.trainProgTitle": "прогресс до следующего +1",
   "pets.trainProgress": "Прогресс записан — {label} прошёл {pct}% пути до +1 {stat}.",
-  "pets.trainRecord": "Записать прогресс"
+  "pets.trainRecord": "Записать прогресс",
+  "pets.challengeClosed": "{label} больше не принадлежит автору вызова, поэтому вызов закрыт и питомцу ничего не грозит. Ставка возвращается автору вызова."
  },
  "tr": {
   "pets.aStat": "bir stata",
@@ -6185,7 +6198,8 @@
   "pets.trainMeter": "Her seans 0,5 NADO tutar ve bilinen bir ilerleme adımı ekler: bir puanın K/(K+istatistik)'i, {rarity} için K={k}. Tam bir puan +1 eder, kalan devreder — istatistik ne kadar iyiyse adım o kadar küçük (hiçbir zaman tavan yok). Nadir hayvanlar daha hızlı gelişir.",
   "pets.trainProgTitle": "bir sonraki +1'e ilerleme",
   "pets.trainProgress": "İlerleme kaydedildi — {label}, +1 {stat} yolunun %{pct}'inde.",
-  "pets.trainRecord": "İlerlemeyi kaydet"
+  "pets.trainRecord": "İlerlemeyi kaydet",
+  "pets.challengeClosed": "{label} artık meydan okuyanın değil, bu yüzden bu meydan okuma kapandı ve hayvan güvende. Bahis, meydan okuyana geri döner."
  },
  "vi": {
   "pets.aStat": "cho một chỉ số",
@@ -6627,7 +6641,8 @@
   "pets.trainMeter": "Mỗi buổi tốn 0,5 NADO và thêm một bước tiến độ xác định: K/(K+chỉ số) của một điểm, K={k} cho {rarity}. Đủ một điểm là +1, phần dư được giữ lại — chỉ số càng cao, bước càng nhỏ (không bao giờ có trần). Con vật càng hiếm luyện càng nhanh.",
   "pets.trainProgTitle": "tiến độ tới +1 tiếp theo",
   "pets.trainProgress": "Đã ghi tiến độ — {label} đã đi được {pct}% tới +1 {stat}.",
-  "pets.trainRecord": "Ghi lại tiến độ"
+  "pets.trainRecord": "Ghi lại tiến độ",
+  "pets.challengeClosed": "{label} không còn thuộc về người thách đấu, nên lời thách đấu này đã đóng và thú cưng được an toàn. Tiền cược trả lại cho người thách đấu."
  },
  "zh": {
   "pets.aStat": "某项属性",
@@ -7069,7 +7084,8 @@
   "pets.trainMeter": "每次训练花费 0.5 NADO，增加一个已知的进度步长：K/(K+属性) 点，{rarity} 的 K={k}。满一点即 +1，余数保留 — 属性越高，步长越小（永无上限）。越稀有的动物训练越快。",
   "pets.trainProgTitle": "距下一个 +1 的进度",
   "pets.trainProgress": "进度已记录 — {label} 距 +1 {stat} 已完成 {pct}%。",
-  "pets.trainRecord": "记录进度"
+  "pets.trainRecord": "记录进度",
+  "pets.challengeClosed": "{label} 已不再属于发起挑战的人,因此这场挑战已关闭,宠物不受影响。赌注退还给发起挑战的人。"
  },
  "pl": {
   "pets.aStat": "do statystyki",
@@ -7511,6 +7527,7 @@
   "pets.trainMeter": "Każda sesja kosztuje 0,5 NADO i dodaje znany krok postępu: K/(K+statystyka) punktu, K={k} dla {rarity}. Pełny punkt to +1, a reszta przechodzi dalej — im lepsza statystyka, tym mniejszy krok (bez limitu, nigdy). Rzadsze zwierzęta trenują szybciej.",
   "pets.trainProgTitle": "postęp do następnego +1",
   "pets.trainProgress": "Postęp zapisany — {label} ma {pct}% drogi do +1 {stat}.",
-  "pets.trainRecord": "Zapisz postęp"
+  "pets.trainRecord": "Zapisz postęp",
+  "pets.challengeClosed": "{label} nie należy już do osoby, która rzuciła wyzwanie, więc wyzwanie jest zamknięte, a zwierzak jest bezpieczny. Stawka wraca do tej osoby."
  }
 }

@@ -38,6 +38,12 @@ def check(name, cond, detail=""):
         FAILED.append(name)
 
 
+# INVARIANT: the games' epoch is the chain's epoch. _lib keeps its own literal (contract source must not change when a
+# protocol constant does), so this pin is what notices the two drifting apart.
+import protocol                                                        # noqa: E402
+check("the games' epoch length is the chain's", EL == protocol.EPOCH_LENGTH, (EL, protocol.EPOCH_LENGTH))
+
+
 A = "ndoA" + "a" * 44
 B = "ndoB" + "b" * 44
 _n = [0]

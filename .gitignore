@@ -178,8 +178,6 @@ version
 
 # scratch/e2e orchestrators + local secrets (never commit)
 .myflip_secret
-.coinflip_cid
-.roulette_cid
 .dice_cid
 .chess_cid
 .farkle_cid

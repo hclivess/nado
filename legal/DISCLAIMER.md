@@ -34,7 +34,7 @@ occurred. **Do not secure value of consequence with it.**
 ## Games of chance
 
 The execution layer carries on-chain games, some of which involve staking coins on outcomes
-determined by on-chain randomness (e.g. coin flip, roulette, slots).
+determined by on-chain randomness.
 These are **software demonstrations** on a valueless testnet. Depending on where you live,
 operating or playing such games for anything of value may be **regulated or illegal**. It
 is **your** responsibility to know and comply with the laws of your jurisdiction. The

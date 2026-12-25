@@ -41,8 +41,8 @@ TEMPLATE = os.path.join(NS_DIR, "runtime.js.tmpl")
 OUT = os.path.join(STATIC, "i18n.js")
 
 LANGS = ["en", "cs", "es", "pt", "fr", "de", "it", "ru", "zh", "ja", "ko", "ar", "hi", "tr", "id", "vi", "pl"]   # pl: operator 2026-11-04
-# Deterministic games order; slots/tictactoe first to match the historical T_GAMES block.
-GAMES_ORDER = ["slots", "tictactoe", "bet", "chess", "coinflip", "gameslobby", "roulette"]
+# Deterministic games order; tictactoe first to match the historical T_GAMES block.
+GAMES_ORDER = ["tictactoe", "bet", "chess", "gameslobby"]
 # Same pattern tests/i18n_coverage.mjs uses for the code's own defaults.
 PLACEHOLDER = re.compile(r"\{([A-Za-z_]\w*)\}")
 # PLURAL FORMS (static/i18n/runtime.js.tmpl t()): {count|one:..|few:..|many:..|other:..} and {word@count|...} USE the

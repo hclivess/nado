@@ -1,30 +1,17 @@
 """
-Shared banked-table primitives for the zkVM game contracts (doc/exec-instructions.md).
-
-Every banked game (roulette, slots) runs the SAME table lifecycle: a banker
-`open`s a table with a bankroll, `fund`s it, and `close`s it to withdraw the pot; players commit an
-at-risk "cover" against the bankroll and settle from L1 BLOCKHASH randomness. Before this module each game
-re-emitted that skeleton in raw asm — five near-identical copies that drifted and had to be re-audited one by
-one. They are byte-identical except for a single parameter (the table-list index field), so they live here
-once. A future VM/opcode change now touches ONE place instead of every banked contract.
-
-Table field convention (shared by all banked games; keep these fixed):
-    1 ta(banker)  2 tk(bankroll)  3 tp(pot = banker-withdrawable)  4 tc(committed/at-risk)  6 tz(closed)
-Index convention: slot 0 = table count, <tlist> field = table-id list. (Game index is game-specific.)
-
-Each helper returns asm TEXT (assembled by zkvmasm). Register/scratch usage matches the hand-written originals.
-`id` (the table/game id) is always the method's first arg in r0.
+Shared primitives for the zkVM game contracts (doc/exec-instructions.md): the id bound, the free-instruction bound, the
+reroll-carry helpers, the provable daily boards, and return_bank. Each asm helper returns TEXT, assembled by zkvmasm.
+`id` (the table/game id) is always a method's first arg, in r0.
 
 ID BOUNDS (security review 2026-09-23, C2). A slot is `field * 2^32 + key` with no mask, so an id >= 2^32
 addresses ANOTHER field's storage: `fund(9*2^32 + 88)` moved a player's own settle height, a stranger's
 `bet(7*2^32 + 88, ...)` locked a table forever, `open(5*2^32 + 42)` locked a live tic-tac-toe game — reproduced
-on an isolated ExecState. Only `open_table` bounded its id. `id_guard`/`guard_ids` below put the same bound
-at the top of EVERY id-taking method (fund_table/close_table carry it inline), so `fund`/`close` are no longer
-byte-identical to the originals: they are the originals plus the guard.
+on an isolated ExecState. `id_guard`/`guard_ids` below put the bound at the top of EVERY id-taking method.
 """
 
-# The banked-table field ids — the fixed convention every banked game shares.
-TA, TK, TP, TC, TZ = 1, 2, 3, 4, 6
+# protocol.EPOCH_LENGTH as a contract reads it (pets' finds and rerolls settle from an epoch beacon);
+# tests/test_pets_gear_finds_and_rerolls_follow_a_public_counter.py pins the two equal
+EPOCH_LENGTH = 60
 
 
 # ---- the reference models' arithmetic --------------------------------------------------------------------------------
@@ -44,8 +31,8 @@ def vm_mod():
 
 
 def id_guard(reg="r0", limit=1 << 32, scratch=("r4", "r5")):
-    """asm TEXT that REVERTS unless `reg` < `limit` (default 2^32: the key half of a slot). The same four
-    instructions `open_table` has always carried, so the produced code stays inside the audited opcode set:
+    """asm TEXT that REVERTS unless `reg` < `limit` (default 2^32: the key half of a slot). Four
+    instructions, all inside the audited opcode set:
         movi r4 <limit> ; mov r5 <reg> ; lt r5 r4 ; require r5
     (`lt` is one LT, exact over the whole 256-bit word on zkvm2 — the field VM's RANGE ; RANGE ; LT expansion went
     in G9 slice 3b — so the bound holds for any operand.) `scratch` (r4/r5 by default) must be registers the body
@@ -151,90 +138,6 @@ def pvp_games_in_flight(storage: dict, nn: int = 1, sd: int = 6, lst: int = 10) 
             if int(slots.get(str((nn << 32) + g), 0)) and not int(slots.get(str((sd << 32) + g), 0))]
 
 
-def banked_tables_in_flight(storage: dict, tlist: int) -> list:
-    """Table ids of a banked game (slots, roulette) that still carry OPEN BETS — a non-zero
-    committed liability `tc`, the same test close_table() uses to refuse. Read through the game's own table index
-    (slot 0 = count, field `tlist` = ids; open_table caps an id below 2^32, so field*2^32 + id is exact).
-    The reroll carry keeps a banked game's storage only when this is empty (tools/alphanet6_carryforward.carry_policy):
-    INVARIANT: with tc == 0 on every table no seat is in flight, so nothing left in storage refers to the old chain's
-    heights or beacons in a way any method still reads — settled seats are history and every method refuses them."""
-    slots = (storage or {}).get("slots") or {}
-    n = int(slots.get("0", 0))
-    out = []
-    for i in range(n):
-        t = int(slots.get(str((tlist << 32) + i), 0))
-        if t and int(slots.get(str((TC << 32) + t), 0)) != 0:
-            out.append(t)
-    return out
-
-
-def open_table(tlist):
-    """open(tableId)[bankroll]: require value>0 and a fresh id, set ta=caller, tk=tp=bankroll, append id to
-    the table index (slot 0 count + <tlist> field). `tlist` is the game's table-list field id."""
-    return f"""
-        ctx r1 value
-        movi r2 0
-        lt r2 r1
-        require r2
-        movi r2 0
-        lt r2 r0
-        require r2
-        movi r2 4294967296
-        mov r5 r0
-        lt r5 r2
-        require r5
-        slot r4 1 r0
-        sload r5 r4
-        nez r5
-        notb r5
-        require r5
-        ctx r6 caller
-        slot r4 1 r0
-        sstore r4 r6
-        slot r4 2 r0
-        sstore r4 r1
-        slot r4 3 r0
-        sstore r4 r1
-        movi r4 0
-        sload r5 r4
-        slot r6 {tlist} r5
-        sstore r6 r0
-        movi r3 1
-        add r5 r3
-        sstore r4 r5
-        ret r0
-    """
-
-
-def fund_table():
-    """fund(tableId)[value]: banker-only, table open — add value to bankroll (tk) and pot (tp)."""
-    return id_guard("r0") + """
-        ctx r1 value
-        ctx r2 caller
-        slot r4 1 r0
-        sload r5 r4
-        eq r5 r2
-        require r5
-        slot r4 6 r0
-        sload r5 r4
-        nez r5
-        notb r5
-        require r5
-        movi r5 0
-        lt r5 r1
-        require r5
-        slot r4 2 r0
-        sload r6 r4
-        add r6 r1
-        sstore r4 r6
-        slot r4 3 r0
-        sload r6 r4
-        add r6 r1
-        sstore r4 r6
-        ret r0
-    """
-
-
 def return_bank():
     """returnBank(tableId): a banked game replaced in place (#249) leaves its old tables behind in storage, and `close`
     goes with the old code. ANYONE may call this; the bank's whole withdrawable pot goes to the banker on record, once.
@@ -266,47 +169,6 @@ def return_bank():
         movi r5 1
         sstore r4 r5
         ret r0"""
-
-
-def close_table():
-    """close(tableId): banker-only, not already closed, and NO OPEN BETS (tc==0) — pay out the pot (tp) and
-    mark the table closed (tz). The tc==0 guard is a solvency invariant: without it a banker could close over
-    unsettled bets, pay themselves the pot (which still holds those bets' committed cover) and strand the
-    players — see the escrow-accounting fix (every banked game shares this close)."""
-    return id_guard("r0") + """
-        ctx r1 caller
-        slot r4 1 r0
-        sload r5 r4
-        eq r5 r1
-        require r5
-        slot r4 6 r0
-        sload r5 r4
-        nez r5
-        notb r5
-        require r5
-        slot r4 4 r0
-        sload r5 r4
-        nez r5
-        notb r5
-        require r5
-        slot r4 3 r0
-        sload r6 r4
-        pay r1 r6
-        slot r4 6 r0
-        movi r5 1
-        sstore r4 r5
-        slot r4 3 r0
-        movi r5 0
-        sstore r4 r5
-        ret r0
-    """
-
-
-def view_table_maps(index="tables"):
-    """The five banked-table _view map entries (ta/tk/tp/tc/tz), all keyed by the given index name."""
-    return {"ta": {"field": TA, "index": index}, "tk": {"field": TK, "index": index},
-            "tp": {"field": TP, "index": index}, "tc": {"field": TC, "index": index},
-            "tz": {"field": TZ, "index": index}}
 
 
 # =====================================================================================================
@@ -472,57 +334,3 @@ repin:
     movi r5 1
     ret r5
 """
-
-
-# --- EPOCH-BEACON OUTCOMES (banked games) --------------------------------------------------------------------------
-# A seat placed from the beacon rule settles from BEACON(gb), gb = epoch(landing cursor) + 2: that epoch's reveals
-# land during the NEXT epoch, after the seat is on chain. gh = gb * EPOCH_LENGTH - 1 keeps every "settle at gh + 1"
-# gate, horizon and client readiness rule unchanged. A seat with gb == 0 was placed under the block-hash rule and
-# keeps settling from BHASH(gh) + BHASH(gh + 1).
-# INVARIANT: the beacon seed is the block-hash seed with (BHASH(gh) + BHASH(gh+1)) replaced by BEACON(gb) — the
-# client derives it as chainResultAlg(bc(gb), "0", salt, mod).
-EPOCH_LENGTH = 60          # protocol.EPOCH_LENGTH (tests/test_banked_games_settle_from_the_epoch_beacon.py pins it)
-
-
-def beacon_bind(gh_field, gb_field, key="r0"):
-    """Bind the seat `key` to its beacon epoch: gb = cursor // EPOCH_LENGTH + 2, gh = gb * EPOCH_LENGTH - 1.
-    Clobbers r4, r5, r6, r7 (DIVMOD's remainder)."""
-    return f"""
-        ctx r5 cursor
-        movi r6 {EPOCH_LENGTH}
-        divmod r5 r6
-        movi r6 2
-        add r5 r6
-        slot r4 {gb_field} {key}
-        sstore r4 r5
-        movi r6 {EPOCH_LENGTH}
-        mul r5 r6
-        movi r6 1
-        sub r5 r6
-        slot r4 {gh_field} {key}
-        sstore r4 r5
-    """
-
-
-def seed_q(gh_field, gb_field, out="r3", key="r0", tag="sq"):
-    """out = the seat's randomness base: BEACON(gb) for a beacon seat, BHASH(gh) + BHASH(gh + 1) for a seat placed
-    before the beacon rule (gb == 0). Callers add their salt exactly as before. Clobbers r4, r5, r6 (and `out`);
-    `tag` keeps the labels unique when a method expands this more than once."""
-    return f"""
-        slot r4 {gb_field} {key}
-        sload r5 r4
-        mov r6 r5
-        nez r6
-        jnz r6 @{tag}_beacon
-        slot r4 {gh_field} {key}
-        sload r5 r4
-        bhash {out} r5
-        movi r6 1
-        add r5 r6
-        bhash r6 r5
-        add {out} r6
-        jmp @{tag}_done
-        {tag}_beacon:
-        beacon {out} r5
-        {tag}_done:
-    """

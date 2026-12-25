@@ -142,8 +142,11 @@ OPEN = "\n".join(
     + ["movi r4 0", "sload r5 r4", f"slot r6 {GLIST} r5", "sstore r6 r0",
        "movi r3 1", "add r5 r3", "sstore r4 r5", "ret r0"])
 
+# INVARIANT: a cancelled table takes no stake. cancel() leaves NN at 1, so NN alone does not say the seat is still open: a
+# join that landed after the cancel was accepted, and its stake sat in a settled game no method pays out of (2026-12-25).
 JOIN = "\n".join(
     _sl(NN) + ["sload r5 r4", "movi r6 1", "eq r5 r6", "require r5"]
+    + _sl(SD) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]
     + ["ctx r3 value"] + _sl(ST) + ["sload r5 r4", "eq r5 r3", "require r5"]
     + ["ctx r5 caller"] + _sl(P1) + ["sload r6 r4", "eq r6 r5", "notb r6", "require r6"]
     + _sl(PT) + ["sload r5 r4", "add r5 r3", "sstore r4 r5"]

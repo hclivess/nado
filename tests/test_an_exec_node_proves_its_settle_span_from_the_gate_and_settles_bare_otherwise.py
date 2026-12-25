@@ -27,9 +27,9 @@ import json
 
 import execnode.execnode as EN
 from execnode import block_apply, settle_b2 as S2
-from execnode.games import roulette
 from execnode.state import ExecState
 from protocol import EPOCH_LENGTH as L
+from tests import _beacon_bank
 from tests._stwo_settle_build import NIGHTLY, build, build_verifier
 
 T = _harness.Report()
@@ -37,7 +37,7 @@ _harness.pinned(EXEC_ADDR_ROOT_HEIGHT=1).__enter__()       # the registry commit
 _harness.pinned(EXEC_CARRY_ROOT_HEIGHT=1).__enter__()      # ...and the dividend carry (its reroll value; 30000 live)
 A = "ndo" + "A" * 45
 B = "ndo" + "B" * 45
-DC = roulette.build()
+DC = _beacon_bank.build()
 D_CID = ExecState(os.path.join(HOME, "probe.json")).contract_id(A, DC, "d")
 _n = [0]
 

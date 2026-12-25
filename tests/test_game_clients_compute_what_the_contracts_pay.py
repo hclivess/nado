@@ -1,10 +1,9 @@
-"""The game clients compute what the contracts pay: runs the two node cross-checks the suite runner never picked up
-(their names do not match tests/test_*), so a drift between a page and its contract fails the suite.
+"""The game clients compute what the contracts pay: runs the node cross-check the suite runner never picked up
+(its name does not match tests/test_*), so a drift between a page and its contract fails the suite.
 
-  * tests/pets_js_crosscheck.mjs over tests/pets_js_crosscheck_gen.py's vectors (genes, stats, training, battles);
-  * tests/bankedgame_scoreboard_test.mjs (the shared banked-game scoreboard rule).
+  * tests/pets_js_crosscheck.mjs over tests/pets_js_crosscheck_gen.py's vectors (genes, stats, training, battles).
 
-Both were broken on main for the same reason (static/nadodapp.js wired a DOM listener at import) and nothing noticed.
+It was broken on main (static/nadodapp.js wired a DOM listener at import) and nothing noticed.
 Run: python3 tests/test_game_clients_compute_what_the_contracts_pay.py
 """
 import os
@@ -36,12 +35,6 @@ js = subprocess.run(["node", os.path.join(ROOT, "tests", "pets_js_crosscheck.mjs
 out = js.stdout.decode(errors="replace")
 check("pets-genes.js matches the contract's reference on every vector", js.returncode == 0 and "PASS" in out,
       (out + js.stderr.decode(errors="replace"))[-600:])
-
-sb = subprocess.run(["node", os.path.join(ROOT, "tests", "bankedgame_scoreboard_test.mjs")], cwd=ROOT,
-                    capture_output=True, timeout=600)
-o2 = sb.stdout.decode(errors="replace")
-check("the banked-game scoreboard rule", sb.returncode == 0 and " 0 failed" in o2,
-      (o2 + sb.stderr.decode(errors="replace"))[-600:])
 
 print("ALL PASS" if not FAILED else f"{len(FAILED)} FAILURES")
 sys.exit(1 if FAILED else 0)
