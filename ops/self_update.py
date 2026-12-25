@@ -480,9 +480,8 @@ def peer_hint(commit):
             # origin has not moved and no fetch is needed. (Unknown-to-git or diverged -> fall through.)
             _git("merge-base", "--is-ancestor", c, "HEAD")
             return False
-        except Exception:
-            faults.note()
-            pass
+        except GitError:
+            pass                           # not fetched yet, or not an ancestor: the news a hint exists to bring
         # ONE DELAYED CHECK AT A TIME: the jitter below can outlast the hint cooldown, and a second hint
         # must not start a second pull racing the first.
         global _wave_pending

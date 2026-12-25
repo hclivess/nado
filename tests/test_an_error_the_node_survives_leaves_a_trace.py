@@ -102,6 +102,18 @@ try:
     self_update._git = broken
     T.check("an unexpected error still reads as changed, and is on record",
             self_update.working_tree_dirty() is True and len(faults.report()) == 1, str(faults.report()))
+    # A peer naming a commit we have not fetched is the ordinary way news of an update arrives.
+    started = []
+    thread = self_update.threading.Thread
+    self_update.threading.Thread = lambda **k: type("T", (), {"start": lambda self: started.append(k["name"])})()
+    faults.reset(); self_update._git = dirty
+    try:
+        self_update.peer_hint("deadbeefcafe")
+    finally:
+        self_update.threading.Thread = thread
+        self_update._wave_pending = False
+    T.check("a hint of an unknown commit starts a check and is no fault",
+            started == ["peer_hint_update"] and faults.report() == [], f"{started} {faults.report()}")
 finally:
     self_update._git = real
 

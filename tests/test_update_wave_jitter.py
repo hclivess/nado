@@ -35,7 +35,7 @@ class FakeThread:
     def __init__(self, target=None, args=(), daemon=None, name=None): started.append((target, args))
     def start(self): pass
 su.threading.Thread = FakeThread
-su._git = lambda *a, **k: (_ for _ in ()).throw(Exception("not an ancestor"))
+su._git = lambda *a, **k: (_ for _ in ()).throw(su.GitError("not an ancestor"))
 su._hints.clear(); su._wave_pending = False
 first = su.peer_hint("feedfacefeed")
 second = su.peer_hint("cafebabecafe")
