@@ -87,14 +87,25 @@ jobs:
           cp native/mldsa44/target/release/libnado_mldsa44.so native/mldsa44/
       - name: what the Linux tray app compiles against (its own tests build it)
         run: sudo apt-get update -q && sudo apt-get install -yq libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nado-android
+          key: android-jars-json-20231013-bcprov-1.80
       - name: the two jars the Android app is compiled against (the ones apps/nado-android/build.sh fetches)
         run: |
           mkdir -p ~/.nado-android && cd ~/.nado-android
-          m=https://repo1.maven.org/maven2
-          # Maven answers 429 to a busy runner address (run 51089560498 failed on it): wait and ask again
-          fetch() { curl -sSfL --retry 8 --retry-delay 15 --retry-all-errors -o "$@"; }
-          fetch json.jar $m/org/json/json/20231013/json-20231013.jar
-          fetch bcprov-jdk18on-1.80.jar $m/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar
+          # Maven answers 429 to a busy runner address, for minutes at a time (runs 51089560498 and 51802737763 failed on
+          # it): the jars are cached, and a download it refuses comes from Google's mirror of the same repository.
+          # INVARIANT: whatever served a jar, the hashes below decide whether it is used.
+          fetch() {
+            [ -s "$1" ] && return
+            for m in https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+              curl -sSfL --retry 2 --retry-delay 10 --retry-all-errors -o "$1" "$m/$2" && return
+            done
+            return 1
+          }
+          fetch json.jar org/json/json/20231013/json-20231013.jar
+          fetch bcprov-jdk18on-1.80.jar org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar
           echo "0f18192df289114e17aa1a0d0a7f8372cc9f5c7e4f7e39adcf8906fe714fa7d3  json.jar
           e8ad209f8c58d291a37ca9750e9e9fac60596956c983e49dd8282381dd8b3249  bcprov-jdk18on-1.80.jar" | sha256sum -c -
       - name: test suite (tests/ci_exclude.txt moved to the native job)

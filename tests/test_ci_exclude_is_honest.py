@@ -38,6 +38,8 @@ check("both jobs clone the whole history (tests read an old commit's rules)",
 check("the suite has the kernels every node has",
       "for d in native/mldsa44 native/attest native/pqsig" in suite and "cargo build --release" in suite)
 check("...and the Android app's jars, pinned by hash", "sha256sum -c -" in suite)
+check("...which one refusing server cannot withhold: cached, and a second source",
+      "path: ~/.nado-android" in suite and "repo1.maven.org" in suite and "maven-central.storage-download" in suite)
 check("...and what the Linux tray app compiles against", "libgtk-3-dev" in suite)
 runner = open(os.path.join(ROOT, "scripts", "run_tests.sh")).read()
 check("a test in its throwaway HOME is told where the real Rust toolchain is",
