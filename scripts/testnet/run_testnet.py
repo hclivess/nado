@@ -95,6 +95,22 @@ def teardown(procs, workdir, ok):
     print("[testnet] torn down; " + (f"logs kept in {kept}" if kept else "nothing left behind"), flush=True)
 
 
+def parent_of(i, block_hash):
+    """The parent hash of `block_hash`, asked of node i (which holds it as its tip); None when it does not answer."""
+    try:
+        with urllib.request.urlopen(f"http://{node_ip(i)}:{PORT}/get_block?hash={block_hash}", timeout=4) as r:  # nosec B310 # loopback testnet harness: literal http
+            blk = json.loads(r.read().decode())
+        return (blk.get("block") or blk).get("parent_hash")
+    except Exception:
+        return None
+
+
+def one_block_apart(holders, parent):
+    """`holders`: two tips {hash: a node holding it}. True when either is the other's parent."""
+    (a, i), (b, j) = holders.items()
+    return parent(i, a) == b or parent(j, b) == a
+
+
 def main():
     """Seed, launch, and poll an n-node loopback testnet under a throwaway temp dir; exit 0 once all
     nodes agree on one non-genesis tip (immediately, or after the full run in NADO_TESTNET_FULL mode
@@ -147,23 +163,12 @@ def main():
                 # /status exposes the tip hash; height is logged, so infer progress via hash != genesis
                 blocks.append(s.get("latest_block_hash", "err")[:10] if "error" not in s else "DOWN")
             tips = {s.get("latest_block_hash") for s in sts if "error" not in s}
-            # ONE-BLOCK PREFIX TOLERANCE: with a 2 s block time a node polled one propagation-hop behind the
-            # rest holds the majority tip's PARENT — converged, not divergent. Ask the first node holding the
-            # majority tip for that block and fold its parent into the agreeing set.
-            if len(tips) == 2:
-                counts = {}
-                for s in sts:
-                    if "error" not in s:
-                        counts[s["latest_block_hash"]] = counts.get(s["latest_block_hash"], 0) + 1
-                maj = max(counts, key=counts.get)
-                try:
-                    i = next(k for k, s in enumerate(sts) if "error" not in s and s["latest_block_hash"] == maj)
-                    with urllib.request.urlopen(f"http://{node_ip(i)}:{PORT}/get_block?hash={maj}", timeout=4) as r:  # nosec B310 # loopback testnet harness: literal http:// to its own 127.0.0.x nodes
-                        blk = json.loads(r.read().decode()); blk = blk.get("block") or blk
-                    if (tips - {maj}) == {blk.get("parent_hash")}:
-                        tips = {maj}
-                except Exception:
-                    pass
+            # ONE-BLOCK TOLERANCE, EITHER WAY: with a 2 s block time a poll catches a node one hop behind the rest or
+            # one block AHEAD of them. Two tips where one is the other's parent are one chain, not a split. Only the
+            # node behind used to count, so a run whose last poll met a node ahead ended INCOMPLETE on 132 equal blocks.
+            if len(tips) == 2 and one_block_apart(
+                    {s["latest_block_hash"]: i for i, s in enumerate(sts) if "error" not in s}, parent_of):
+                tips = {max(tips)}
             finals = [s.get("finalized_height") for s in sts if "error" not in s]
             ffgs = [s.get("ffg_finalized") for s in sts if "error" not in s]
             print(f"[testnet] t={int(time.time()-(deadline-run_seconds))}s up={up}/{n} "
