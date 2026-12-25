@@ -67,10 +67,12 @@ check("no request is written from a host or path holding a control character or 
 
 # 4. well-formed or refused
 check("relay text reaches the console through printable", "pub fn printable(" in http
-      and enrol.count("printable(reply.trim(), 300)") >= 3 and "printable(body.trim(), 300)" in http)
+      and enrol.count("printable(reply.trim(), 300)") >= 3 and "printable(String::from_utf8_lossy(&body).trim(), 300)" in http)
 check("a chunk size that is not a number is an error, not a panic",
       "fn dechunk(" in http and "checked_add" in http
       and "fn a_chunk_size_inside_an_invalid_byte_is_an_answer_not_a_panic()" in http)
+check("text and binary replies are read by the one framing function, so a certificate's status and chunks are honoured",
+      http.count("reply_body(") >= 3 and "reply_body(&self.request_raw(" in http and "Ok(raw[pos + 4..].to_vec())" not in http)
 check("unhex refuses what is not hex before slicing", "is_ascii_hexdigit" in tx
       and "fn unhex_refuses_what_is_not_hex_and_never_panics()" in tx)
 check("an enrolment id is the chain's 32 lowercase hex or refused",
