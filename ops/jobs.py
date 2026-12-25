@@ -82,6 +82,27 @@ def finality_waiting(tip, hard):
     return None
 
 
+WEB_SERVERS = ("nginx", "apache2", "httpd", "caddy", "lighttpd", "haproxy", "traefik")
+ENABLED_UNITS = "/etc/systemd/system/multi-user.target.wants"
+
+
+def host_web_server(wants=ENABLED_UNITS):
+    """The web server this machine starts at boot (its systemd unit), or None. Port 80 is its port even while it is
+    down. INVARIANT: the node never takes it then. On 2026-12-25 a system upgrade restarted both, the node came up
+    first and took port 80, and nginx, with every public page behind it, could not start for over an hour."""
+    for name in WEB_SERVERS:
+        if os.path.lexists(os.path.join(wants, f"{name}.service")):
+            return f"{name}.service"
+    return None
+
+
+def web_server_problem(unit, shown):
+    """The alarm for an enabled web server that failed to start, or None. One the owner stopped is not a fault."""
+    if unit and (shown or {}).get("state") == "failed":
+        return f"{unit} failed: the pages it serves are down"
+    return None
+
+
 def refresh(config, tip=0, hard=0, more=()):
     """Recompute the report (blocking: call from a worker thread). Cheap: a handful of `systemctl show`.
     `more`: problems found by others (ops/ruleset.py)."""
@@ -94,6 +115,10 @@ def refresh(config, tip=0, hard=0, more=()):
     mine = roles(config)
     units, unreadable = {}, []
     problems = [p for p in (finality_waiting(tip, hard),) if p] + list(more)
+    web = host_web_server()
+    down = web_server_problem(web, _show(web)) if web else None
+    if down:
+        problems.append(down)
     for job in jobs:
         if job.get("role") not in mine:
             continue

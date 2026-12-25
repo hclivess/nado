@@ -4271,7 +4271,12 @@ async def make_app(port):
         # every node already running would have skipped this silently. `or 0` made "absent" mean
         # "disabled", which is the opposite of what a new default is for. An explicit 0 still disables it.
         _relay_port = int(get_config().get("relay_port", 80) or 0)
-        if _relay_port and _relay_port != port:
+        # INVARIANT: never port 80 on a machine whose own web server owns it, up or down (jobs.host_web_server). "Take
+        # it if it is free" is a race after every system upgrade, and the node winning it takes the public pages down.
+        _web = jobs.host_web_server() if _relay_port == 80 else None
+        if _web:
+            logger.info(f"Not listening on 80: it belongs to {_web}")
+        elif _relay_port and _relay_port != port:
             try:
                 await web.TCPSite(runner, host="0.0.0.0", port=_relay_port).start()  # nosec B104 # the node IS the public P2P/API endpoint: it must listen on every interface
                 logger.info(f"Also listening on 0.0.0.0:{_relay_port} (reachable where {port} is filtered)")
