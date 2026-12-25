@@ -998,6 +998,18 @@ function phoneQualifies() {
   if (st.ok) return st.fmt === "android-key" || st.fmt === "attested";   // "attested": a relay without the pre-flight
   return ["none", "unbindable", "expired", "batch", "unlocked"].includes(st.reason) ? false : null;   // a cancelled prompt is no verdict
 }
+// A BROWSER THAT CANNOT ASK THE CHIP SAYS NOTHING ABOUT THE PHONE (sign-up reports 2026-12-25: one visitor pressed Start five
+// times in fifteen minutes): a browser with no platform authenticator, or one whose credential manager fails, leaves the phone
+// unchecked for good, and the page answered each press with "press Start to check this phone". The app reads the chip itself
+// and says on Join whether the phone qualifies, so such a phone is handed to it.
+// INVARIANT: "First, check this phone" is shown only while pressing Start can still check it. A cancelled prompt can (no match).
+function phoneCheckedByApp() {
+  let st = null; try { st = readDeviceStatus(); } catch (e) {}
+  return !!st && !st.ok && /^(unsupported$|NotReadableError|NotSupportedError|UnknownError)/.test(st.reason || "");
+}
+function appChecksText() {
+  return i18("fix.androidNoCheck", "This browser cannot reach the phone's secure chip, so the NADO app does the check: tap Join there and it says at once whether this phone qualifies.");
+}
 function bindDeviceName(cls) {
   return cls === "ledger" ? "Ledger" : cls === "trezor" ? "Trezor" : cls === "tpm" ? "Windows PC" : cls === "ek" ? "TPM chip" : cls === "android-key" ? "phone" : (cls || "device");
 }
@@ -1164,6 +1176,7 @@ async function computeRegisterTx(targetBlock, opts) {   // opts: { noPrompt } (t
     let st = null; try { st = readDeviceStatus(); } catch (e) {}
     const hint = (st && !st.ok) ? deviceHint(st) : "";
     if (st && st.reason === "refill") { const e = new Error(hint); e.name = "PhoneRefilling"; throw e; }
+    if (androidAppSignup() && phoneCheckedByApp()) throw new NeedsApp("android");   // the app checks what this browser cannot
     throw new Error(hint || i18("device.required", "This device could not attest itself. The free lane and the dividend need an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or a statement from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one."));
   }
   // A PHONE SIGNS UP WITH THE NADO APP (androidAppSignup): the statement above only CHECKED this phone (phoneQualifies) —
@@ -1293,7 +1306,7 @@ function renderMineFix(st) {
   // A PHONE SIGNS UP WITH THE NADO APP (androidAppSignup): the download leads, full width, before any prompt — the one
   // control that gets an Android newcomer in (operator 2026-12-17: "you MUST make the app download more visible")
   if (androidAppSignup() && phoneQualifies() === false) { show("mineFix", false); el.innerHTML = ""; return false; }   // the guide says why
-  if (androidAppSignup() && phoneQualifies() !== true) {
+  if (androidAppSignup() && phoneQualifies() !== true && !phoneCheckedByApp()) {
     el.innerHTML =
       '<div class="card" style="text-align:left">'
       + '<b>' + escapeHtml(i18("fix.androidCheckH", "First, check this phone")) + '</b>'
@@ -1308,6 +1321,7 @@ function renderMineFix(st) {
       '<div class="card" style="text-align:left">'
       + '<b>' + escapeHtml(i18("fix.androidH", "Join with the NADO app")) + '</b>'
       + '<div class="dl-text" style="margin:4px 0 10px">'
+      + (phoneCheckedByApp() ? escapeHtml(appChecksText()) + '<br><br>' : '')
       + escapeHtml(i18("fix.androidP", "Your phone's secure chip vouches for you through the NADO app, which then keeps this identity present by itself. 1. Download and install it. 2. Open it and tap Join. 3. Confirm here. Your wallet key never leaves this browser."))
       + '</div>'
       + appBadges(["android"])
@@ -1615,7 +1629,7 @@ function renderDeviceStatus() {
   show("mineDeviceGuide", false);                    // shown again below only for a failed verdict
   // A PHONE SIGNS UP WITH THE NADO APP: a newcomer sees the app first, before any verdict or prompt (androidAppSignup)
   if (androidAppSignup() && phoneQualifies() !== false && !(state.lastMs && state.lastMs.registered_present === true)) {
-    el.textContent = phoneQualifies() ? i18("device.appSignupLine", "This phone joins through the NADO app — three taps, below.")
+    el.textContent = phoneQualifies() || phoneCheckedByApp() ? i18("device.appSignupLine", "This phone joins through the NADO app — three taps, below.")
       : i18("device.appCheckLine", "Press Start to check this phone — if it qualifies, it joins through the NADO app.");
     el.className = "small mt";
     renderMineFix({ ok: false });
@@ -1892,7 +1906,11 @@ async function attestDevice(sender, anchorHash, maxBlock) {
       return null;
     }
   }
-  if (!window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create) return null;
+  if (!window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create) {
+    setDeviceStatus({ ok: false, fmt: "none", x5c: 0, reason: "unsupported" });   // said and reported, like the verdict below
+    if (androidAppSignup()) log("info", appChecksText());
+    return null;
+  }
   // NEVER OPEN A CEREMONY THAT CANNOT SUCCEED (operator 2026-09-09: "the Mac ceremony"). A macOS / iOS / iPadOS
   // platform authenticator returns a passkey with fmt "none" — no attestation chain, refused by every node — so the
   // Touch ID / device-password prompt can only ever waste the user's time and then fail. Apple is a STATIC verdict:
@@ -1903,7 +1921,8 @@ async function attestDevice(sender, anchorHash, maxBlock) {
   const _verdict = await platformAttestVerdict();     // same helper the prompt itself gates on — never diverge
   if (_verdict) {
     setDeviceStatus({ ok: false, fmt: "none", x5c: 0, reason: _verdict });
-    log("err", _verdict === "apple"
+    if (androidAppSignup() && phoneCheckedByApp()) log("info", appChecksText());
+    else log("err", _verdict === "apple"
       ? i18("device.mineApple", "An iPhone, iPad or Mac cannot vouch for itself — Apple passkeys carry no attestation, so no prompt is shown. Use a Ledger or Trezor Safe in Chrome, Edge or Brave, or Attest from another device.")
       : i18("device.noPlatformAuth", "This browser has no built-in secure hardware to attest with, so no prompt is shown. Use a Ledger or Trezor Safe in Chrome, Edge or Brave, an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0 through the enrolment helper, or Attest from another device."));
     return null;
@@ -1974,7 +1993,8 @@ async function attestDevice(sender, anchorHash, maxBlock) {
     // keep the error NAME: Chrome's NotAllowedError message never says "cancel"; the hints/guides match on the name
     const stF = { ok: false, reason: (e && e.name ? e.name + ": " : "") + ((e && e.message) || String(e)) };
     setDeviceStatus(stF);
-    log("warn", i18("device.attestSkipped", "Device attestation unavailable: {e}", { e: stF.reason }) + " " + deviceHint(stF));
+    if (androidAppSignup() && phoneCheckedByApp()) log("info", appChecksText());
+    else log("warn", i18("device.attestSkipped", "Device attestation unavailable: {e}", { e: stF.reason }) + " " + deviceHint(stF));
     return null;
   }
 }

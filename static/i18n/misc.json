@@ -307,7 +307,8 @@
   "unb.paused": "This amount has stopped earning. Changed your mind? Keep it in savings and it earns again from the next block.",
   "unb.keep": "Keep it in savings",
   "unb.keepNote": "The withdrawal is called off. This amount stays in savings and earns again from the block this lands in.",
-  "unb.keepNoFee": "Keeping it in savings needs {f} NADO of spendable balance for the network fee."
+  "unb.keepNoFee": "Keeping it in savings needs {f} NADO of spendable balance for the network fee.",
+  "fix.androidNoCheck": "This browser cannot reach the phone's secure chip, so the NADO app does the check: tap Join there and it says at once whether this phone qualifies."
  },
  "cs": {
   "ab.nameIt": "Pojmenujte tento kontakt (nepovinné):",
@@ -617,7 +618,8 @@
   "unb.paused": "Tato částka přestala vydělávat. Rozmysleli jste si to? Nechte ji ve spoření a od dalšího bloku vydělává znovu.",
   "unb.keep": "Ponechat ve spoření",
   "unb.keepNote": "Výběr se ruší. Částka zůstává ve spoření a vydělává znovu od bloku, ve kterém se to zapíše.",
-  "unb.keepNoFee": "Ponechání ve spoření potřebuje {f} NADO utratitelného zůstatku na síťový poplatek."
+  "unb.keepNoFee": "Ponechání ve spoření potřebuje {f} NADO utratitelného zůstatku na síťový poplatek.",
+  "fix.androidNoCheck": "Tento prohlížeč se k bezpečnostnímu čipu telefonu nedostane, kontrolu proto provede aplikace NADO: klepněte v ní na Připojit a hned se dozvíte, zda telefon vyhovuje."
  },
  "es": {
   "ab.nameIt": "Nombra este contacto (opcional):",
@@ -927,7 +929,8 @@
   "unb.paused": "Esta cantidad ha dejado de generar. ¿Cambiaste de idea? Mantenla en el ahorro y vuelve a generar desde el siguiente bloque.",
   "unb.keep": "Mantener en el ahorro",
   "unb.keepNote": "La retirada se anula. Esta cantidad sigue en el ahorro y vuelve a generar desde el bloque en que se registre.",
-  "unb.keepNoFee": "Mantenerla en el ahorro necesita {f} NADO de saldo disponible para la comisión de red."
+  "unb.keepNoFee": "Mantenerla en el ahorro necesita {f} NADO de saldo disponible para la comisión de red.",
+  "fix.androidNoCheck": "Este navegador no llega al chip seguro del teléfono, así que lo comprueba la app NADO: pulsa Unirse en ella y te dirá al instante si este teléfono sirve."
  },
  "pt": {
   "ab.nameIt": "Dê um nome a este contacto (opcional):",
@@ -1237,7 +1240,8 @@
   "unb.paused": "Este valor deixou de render. Mudou de ideia? Mantenha-o na poupança e volta a render a partir do próximo bloco.",
   "unb.keep": "Manter na poupança",
   "unb.keepNote": "O levantamento é anulado. Este valor fica na poupança e volta a render a partir do bloco em que isto entrar.",
-  "unb.keepNoFee": "Mantê-lo na poupança precisa de {f} NADO de saldo disponível para a taxa de rede."
+  "unb.keepNoFee": "Mantê-lo na poupança precisa de {f} NADO de saldo disponível para a taxa de rede.",
+  "fix.androidNoCheck": "Este navegador não alcança o chip seguro do telefone, por isso a app NADO faz a verificação: toque em Entrar nela e ela diz na hora se este telefone serve."
  },
  "fr": {
   "ab.nameIt": "Nommer ce contact (facultatif) :",
@@ -1547,7 +1551,8 @@
   "unb.paused": "Ce montant ne rapporte plus. Vous avez changé d'avis ? Gardez-le en épargne et il rapporte de nouveau dès le bloc suivant.",
   "unb.keep": "Le garder en épargne",
   "unb.keepNote": "Le retrait est annulé. Ce montant reste en épargne et rapporte de nouveau dès le bloc où ceci est inscrit.",
-  "unb.keepNoFee": "Le garder en épargne demande {f} NADO de solde disponible pour les frais réseau."
+  "unb.keepNoFee": "Le garder en épargne demande {f} NADO de solde disponible pour les frais réseau.",
+  "fix.androidNoCheck": "Ce navigateur n'accède pas à la puce sécurisée du téléphone ; l'application NADO fait donc la vérification : touchez Rejoindre et elle indique aussitôt si ce téléphone convient."
  },
  "de": {
   "ab.nameIt": "Diesen Kontakt benennen (optional):",
@@ -1857,7 +1862,8 @@
   "unb.paused": "Dieser Betrag verdient gerade nichts. Anders überlegt? Lass ihn im Sparen, dann verdient er ab dem nächsten Block wieder.",
   "unb.keep": "Im Sparen behalten",
   "unb.keepNote": "Die Auszahlung wird zurückgenommen. Der Betrag bleibt im Sparen und verdient ab dem Block, in dem dies landet, wieder.",
-  "unb.keepNoFee": "Zum Behalten im Sparen werden {f} NADO verfügbares Guthaben für die Netzwerkgebühr benötigt."
+  "unb.keepNoFee": "Zum Behalten im Sparen werden {f} NADO verfügbares Guthaben für die Netzwerkgebühr benötigt.",
+  "fix.androidNoCheck": "Dieser Browser erreicht den Sicherheitschip des Telefons nicht, deshalb prüft die NADO-App: Tippen Sie dort auf Beitreten, und sie sagt sofort, ob dieses Telefon geeignet ist."
  },
  "it": {
   "ab.nameIt": "Assegna un nome a questo contatto (facoltativo):",
@@ -2167,7 +2173,8 @@
   "unb.paused": "Questo importo ha smesso di rendere. Hai cambiato idea? Tienilo nel risparmio e torna a rendere dal blocco successivo.",
   "unb.keep": "Tienilo nel risparmio",
   "unb.keepNote": "Il prelievo è annullato. L'importo resta nel risparmio e torna a rendere dal blocco in cui questo viene registrato.",
-  "unb.keepNoFee": "Tenerlo nel risparmio richiede {f} NADO di saldo disponibile per la commissione di rete."
+  "unb.keepNoFee": "Tenerlo nel risparmio richiede {f} NADO di saldo disponibile per la commissione di rete.",
+  "fix.androidNoCheck": "Questo browser non raggiunge il chip sicuro del telefono, quindi il controllo lo fa l'app NADO: tocca Unisciti e ti dice subito se questo telefono è idoneo."
  },
  "ru": {
   "ab.nameIt": "Название контакта (необязательно):",
@@ -2477,7 +2484,8 @@
   "unb.paused": "Эта сумма больше не приносит дохода. Передумали? Оставьте её в сбережениях — со следующего блока она снова приносит доход.",
   "unb.keep": "Оставить в сбережениях",
   "unb.keepNote": "Вывод отменяется. Сумма остаётся в сбережениях и снова приносит доход с блока, в который это попадёт.",
-  "unb.keepNoFee": "Чтобы оставить её в сбережениях, нужно {f} NADO доступного баланса на сетевую комиссию."
+  "unb.keepNoFee": "Чтобы оставить её в сбережениях, нужно {f} NADO доступного баланса на сетевую комиссию.",
+  "fix.androidNoCheck": "Этот браузер не может обратиться к защищённому чипу телефона, поэтому проверку выполняет приложение NADO: нажмите в нём «Присоединиться», и оно сразу скажет, подходит ли этот телефон."
  },
  "zh": {
   "ab.nameIt": "为该联系人命名（可选）：",
@@ -2787,7 +2795,8 @@
   "unb.paused": "这笔金额已停止收益。改变主意了？保留在储蓄中，从下一个区块起重新开始收益。",
   "unb.keep": "保留在储蓄中",
   "unb.keepNote": "提取已取消。这笔金额留在储蓄中，从本操作上链的区块起重新开始收益。",
-  "unb.keepNoFee": "保留在储蓄中需要 {f} NADO 可用余额支付网络费用。"
+  "unb.keepNoFee": "保留在储蓄中需要 {f} NADO 可用余额支付网络费用。",
+  "fix.androidNoCheck": "此浏览器无法访问手机的安全芯片，因此由 NADO 应用来检查：在应用中点按“加入”，它会立即告诉你这部手机是否符合条件。"
  },
  "ja": {
   "ab.nameIt": "この連絡先に名前を付ける（任意）：",
@@ -3097,7 +3106,8 @@
   "unb.paused": "この金額は現在収益を生んでいません。気が変わりましたか？貯蓄に残せば、次のブロックから再び収益を生みます。",
   "unb.keep": "貯蓄に残す",
   "unb.keepNote": "引き出しを取り消します。この金額は貯蓄に残り、これが記録されたブロックから再び収益を生みます。",
-  "unb.keepNoFee": "貯蓄に残すには、ネットワーク手数料として {f} NADO の利用可能残高が必要です。"
+  "unb.keepNoFee": "貯蓄に残すには、ネットワーク手数料として {f} NADO の利用可能残高が必要です。",
+  "fix.androidNoCheck": "このブラウザはスマートフォンのセキュリティチップにアクセスできないため、NADOアプリが確認します。アプリで「参加」をタップすると、このスマートフォンが対象かどうかがすぐに分かります。"
  },
  "ko": {
   "ab.nameIt": "이 연락처의 이름 지정（선택 사항）：",
@@ -3407,7 +3417,8 @@
   "unb.paused": "이 금액은 수익이 멈췄습니다. 마음이 바뀌셨나요? 저축에 남겨 두면 다음 블록부터 다시 수익이 납니다.",
   "unb.keep": "저축에 남기기",
   "unb.keepNote": "인출이 취소됩니다. 이 금액은 저축에 남고 이 거래가 기록된 블록부터 다시 수익이 납니다.",
-  "unb.keepNoFee": "저축에 남기려면 네트워크 수수료로 사용 가능 잔액 {f} NADO가 필요합니다."
+  "unb.keepNoFee": "저축에 남기려면 네트워크 수수료로 사용 가능 잔액 {f} NADO가 필요합니다.",
+  "fix.androidNoCheck": "이 브라우저는 휴대폰의 보안 칩에 접근할 수 없어 NADO 앱이 대신 확인합니다. 앱에서 참여를 누르면 이 휴대폰이 조건에 맞는지 바로 알려 줍니다."
  },
  "ar": {
   "ab.nameIt": "سمِّ جهة الاتصال هذه (اختياري):",
@@ -3717,7 +3728,8 @@
   "unb.paused": "توقف هذا المبلغ عن تحقيق العائد. غيّرت رأيك؟ أبقه في الادخار ويعود لتحقيق العائد من الكتلة التالية.",
   "unb.keep": "إبقاؤه في الادخار",
   "unb.keepNote": "أُلغي السحب. يبقى هذا المبلغ في الادخار ويعود لتحقيق العائد من الكتلة التي يُسجَّل فيها هذا.",
-  "unb.keepNoFee": "يتطلب إبقاؤه في الادخار {f} NADO من الرصيد المتاح لرسوم الشبكة."
+  "unb.keepNoFee": "يتطلب إبقاؤه في الادخار {f} NADO من الرصيد المتاح لرسوم الشبكة.",
+  "fix.androidNoCheck": "لا يستطيع هذا المتصفح الوصول إلى الشريحة الآمنة في الهاتف، لذلك يجري تطبيق NADO الفحص: اضغط انضمام فيه وسيخبرك فورًا إن كان هذا الهاتف مؤهلًا."
  },
  "hi": {
   "ab.nameIt": "इस संपर्क को नाम दें (वैकल्पिक):",
@@ -4027,7 +4039,8 @@
   "unb.paused": "इस राशि पर कमाई रुक गई है। मन बदल गया? इसे बचत में रखें, अगले ब्लॉक से यह फिर कमाने लगेगी।",
   "unb.keep": "बचत में रखें",
   "unb.keepNote": "निकासी रद्द हो जाती है। यह राशि बचत में रहती है और जिस ब्लॉक में यह दर्ज होगा, वहीं से फिर कमाने लगती है।",
-  "unb.keepNoFee": "इसे बचत में रखने के लिए नेटवर्क शुल्क हेतु {f} NADO खर्च योग्य शेष चाहिए।"
+  "unb.keepNoFee": "इसे बचत में रखने के लिए नेटवर्क शुल्क हेतु {f} NADO खर्च योग्य शेष चाहिए।",
+  "fix.androidNoCheck": "यह ब्राउज़र फ़ोन की सुरक्षित चिप तक नहीं पहुँच सकता, इसलिए जाँच NADO ऐप करता है: उसमें जुड़ें पर टैप करें और वह तुरंत बता देगा कि यह फ़ोन योग्य है या नहीं।"
  },
  "tr": {
   "ab.nameIt": "Bu kişiye ad verin (isteğe bağlı):",
@@ -4337,7 +4350,8 @@
   "unb.paused": "Bu tutar kazanç getirmeyi durdurdu. Fikrinizi mi değiştirdiniz? Birikimde tutun, bir sonraki bloktan itibaren yeniden kazandırır.",
   "unb.keep": "Birikimde tut",
   "unb.keepNote": "Çekim iptal edilir. Bu tutar birikimde kalır ve bunun kaydedildiği bloktan itibaren yeniden kazandırır.",
-  "unb.keepNoFee": "Birikimde tutmak için ağ ücreti olarak {f} NADO kullanılabilir bakiye gerekir."
+  "unb.keepNoFee": "Birikimde tutmak için ağ ücreti olarak {f} NADO kullanılabilir bakiye gerekir.",
+  "fix.androidNoCheck": "Bu tarayıcı telefonun güvenli çipine erişemiyor, bu yüzden kontrolü NADO uygulaması yapar: uygulamada Katıl düğmesine dokunun, bu telefonun uygun olup olmadığını hemen söyler."
  },
  "id": {
   "ab.nameIt": "Beri nama kontak ini (opsional):",
@@ -4647,7 +4661,8 @@
   "unb.paused": "Jumlah ini berhenti menghasilkan. Berubah pikiran? Simpan di tabungan dan mulai menghasilkan lagi dari blok berikutnya.",
   "unb.keep": "Tetap di tabungan",
   "unb.keepNote": "Penarikan dibatalkan. Jumlah ini tetap di tabungan dan menghasilkan lagi sejak blok tempat ini tercatat.",
-  "unb.keepNoFee": "Menyimpannya di tabungan butuh {f} NADO saldo yang bisa dipakai untuk biaya jaringan."
+  "unb.keepNoFee": "Menyimpannya di tabungan butuh {f} NADO saldo yang bisa dipakai untuk biaya jaringan.",
+  "fix.androidNoCheck": "Browser ini tidak dapat menjangkau chip aman ponsel, jadi aplikasi NADO yang memeriksanya: ketuk Gabung di sana dan aplikasi langsung memberi tahu apakah ponsel ini memenuhi syarat."
  },
  "vi": {
   "ab.nameIt": "Đặt tên cho liên hệ này (tùy chọn):",
@@ -4957,7 +4972,8 @@
   "unb.paused": "Khoản này đã ngừng sinh lời. Đổi ý? Giữ lại trong tiết kiệm và nó sinh lời trở lại từ khối tiếp theo.",
   "unb.keep": "Giữ trong tiết kiệm",
   "unb.keepNote": "Lệnh rút được hủy. Khoản này ở lại trong tiết kiệm và sinh lời trở lại từ khối ghi nhận thao tác này.",
-  "unb.keepNoFee": "Để giữ trong tiết kiệm cần {f} NADO số dư khả dụng cho phí mạng."
+  "unb.keepNoFee": "Để giữ trong tiết kiệm cần {f} NADO số dư khả dụng cho phí mạng.",
+  "fix.androidNoCheck": "Trình duyệt này không truy cập được chip bảo mật của điện thoại, nên ứng dụng NADO sẽ kiểm tra: chạm Tham gia trong ứng dụng và nó cho biết ngay điện thoại này có đủ điều kiện hay không."
  },
  "pl": {
   "ab.nameIt": "Nazwij ten kontakt (opcjonalnie):",
@@ -5267,6 +5283,7 @@
   "unb.paused": "Ta kwota przestała zarabiać. Zmiana planów? Zostaw ją w oszczędnościach, a od następnego bloku znów zarabia.",
   "unb.keep": "Zostaw w oszczędnościach",
   "unb.keepNote": "Wypłata zostaje odwołana. Kwota zostaje w oszczędnościach i znów zarabia od bloku, w którym to trafi do łańcucha.",
-  "unb.keepNoFee": "Pozostawienie w oszczędnościach wymaga {f} NADO dostępnego salda na opłatę sieciową."
+  "unb.keepNoFee": "Pozostawienie w oszczędnościach wymaga {f} NADO dostępnego salda na opłatę sieciową.",
+  "fix.androidNoCheck": "Ta przeglądarka nie ma dostępu do układu zabezpieczeń telefonu, więc sprawdza go aplikacja NADO: stuknij w niej Dołącz, a od razu powie, czy ten telefon się kwalifikuje."
  }
 }
