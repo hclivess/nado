@@ -206,12 +206,8 @@ def _mat(self, m):
         return la, True
     if k == "muldiv":
         # a·b//c in ONE divmodw, the pro-rata shape (games once hand-rolled it in raw asm).
-        # Not expressible as `a * b // c`: `//` is DIVMOD, whose divisor must be < 2^15 — a share count or a
-        # pool size is data-sized, not a small constant. DIVMODW is the op for that, and it carries its own
-        # budget: 1 <= c < 2^31 and the quotient < 2^32 (the field VM's windows; zkvm2 divides the whole word, so these
-        # are now conservative). Out of range is not a wrong answer, it is
-        # an UNPROVABLE trace, so the caller must `require` those bounds — this wrapper cannot check them,
-        # since all three operands are runtime values.
+        # The division is over the whole 256-bit word and a zero divisor reverts; only a·b can wrap (at 2^256), which the
+        # caller bounds with a require.
         la, _ = _own(self.a[0], m)               # the op writes its dest in place
         rb, ro = self.a[1].materialize(m)
         m.emit(f"mul {_r(la)} {_r(rb)}")
@@ -355,10 +351,10 @@ class _Method:
         return Val("abal", _wrap(asset))
 
     def muldiv(self, a, b, c):
-        """`a·b//c` via DIVMODW — the pro-rata split (payout = share · pot // total). Use this instead of
-        `a * b // c`: `//` compiles to DIVMOD, which only divides by a divisor < 2^15, while a pot or a
-        share count is data-sized. DIVMODW's budget is `1 <= c < 2^31` and quotient `< 2^32`; REQUIRE both
-        at the call site, because an out-of-range divmodw yields an unprovable trace rather than a revert."""
+        """`a·b//c`, the pro-rata split (payout = share · pot // total). Division covers the whole 256-bit word and a
+        zero divisor reverts the call; `a * b // c` computes the same. The one bound left is the product: a·b wraps at
+        2^256, so REQUIRE a bound on operands a caller can choose. (The 2^15 / 2^31 / 2^32 windows that older games
+        still quote belonged to the field VM deleted in G9.)"""
         return Val("muldiv", _wrap(a), _wrap(b), _wrap(c))
 
     # statements ------------------------------------------------------------------------------------
