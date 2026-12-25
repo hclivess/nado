@@ -756,7 +756,7 @@ both the live commit and the fraud-proof replay call.
 
 One device is one identity, so a farm of ten thousand phones is ten thousand honest identities. From epoch 13970 the
 heaviest **kind** of device (phone, computer, hardware wallet, anything else) holds at most two thirds of an epoch's
-dividend weight and of the open-lane draw. `mining_ops.share_limited` is the only reading of the rule.
+dividend weight and of the open-lane draw, once fifty identities of other kinds take part (a little more below that). `mining_ops.share_limited` is the only reading of the rule.
 
 - **It names nobody.** One formula over whatever kinds are present; swapping the labels swaps the answer. A kind is what
   the device is, never whose certificate vouches for it.

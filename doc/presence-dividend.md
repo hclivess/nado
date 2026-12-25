@@ -110,7 +110,7 @@ withdrawal + a nullifier so each accrual epoch is claimed once). So:
   ([device-attestation.md](device-attestation.md)). A larger share takes more devices.
 
 **Per kind of device** (`DEVICE_KIND_CAP_HEIGHT`, epoch 13970, #270): the heaviest kind of device holds at most two thirds
-of an epoch's weight, so one bulk purchase cannot take the whole dividend. See
+of an epoch's weight once fifty identities of other kinds take part (a little more below that), so one bulk purchase cannot take the whole dividend. See
 [device attestation](device-attestation.md), "No kind of device takes more than two thirds".
 
 ## 6. The one incentive to tune: the producer tip

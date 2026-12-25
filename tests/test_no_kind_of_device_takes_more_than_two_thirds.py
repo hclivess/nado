@@ -187,4 +187,9 @@ check("9b. and the PC chips are counted by maker, never by owner", ek_h1_seen.su
 js = open(os.path.join(ROOT, "static", "interface.js")).read()
 check("9c. the wallet names the limit only from the block it holds from",
       "line.hidden = !paid.length || !(dv.kind_limit_height > 0 && dv.height >= dv.kind_limit_height)" in js)
+stats = json.load(open(os.path.join(ROOT, "static", "i18n", "stats.json")))
+ABOUT = {"en": "about", "cs": "asi", "es": "unos", "pt": "cerca de", "fr": "environ", "de": "etwa", "it": "circa", "ru": "примерно",
+         "zh": "约", "ja": "約", "ko": "약", "ar": "نحو", "hi": "लगभग", "tr": "yaklaşık", "id": "sekitar", "vi": "khoảng", "pl": "około"}
+check("9d. and says ABOUT two thirds in every language: with fewer than fifty others the ceiling is higher",
+      set(ABOUT) == set(stats) and all(w in stats[l]["stats.kindShare"] for l, w in ABOUT.items()))
 T.done()
