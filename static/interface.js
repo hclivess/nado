@@ -1500,7 +1500,7 @@ function deviceHint(st) {
   if (st && st.reason === "expired") return i18("device.hint.expired", "This phone's attestation certificate has expired. On a phone that shipped with Android 13+ and has Google Play services it refreshes by itself when online — reboot, wait a few minutes and retry. An older phone with a factory certificate cannot be bound: use another device.");
   if (st && st.reason === "unlocked") return i18("device.hint.unlocked", "This phone's bootloader is unlocked or it runs a modified system, so its chip cannot vouch for it. Locking the bootloader again with the phone's original system makes it eligible (this resets the phone — back it up first). Or use a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   if (st && st.reason === "refill") return i18("device.hint.refill", "This phone answered with its factory certificate this time, while its personal one is being renewed. Android fetches a new one from Google by itself: keep the phone online and try again in a few minutes. If this message is still here tomorrow, use Attest from another device.");
-  if (st && st.reason === "batch") return i18("device.hint.batch", "This phone carries a batch attestation certificate shared by many units (no remote key provisioning), so the network cannot bind it to one identity. Use an Android phone that shipped with 13+ (Google Play services), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device. An update does not change this: the certificate is written into the phone at the factory.");
+  if (st && st.reason === "batch") return i18("device.hint.batch", "Your wallet works fully on this phone. To collect, another device has to vouch for it: this phone's certificate is shared by many phones of its kind, so it cannot stand for one identity. Use an Android phone that shipped with 13+ (Google Play services), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device. An update does not change this: the certificate is written into the phone at the factory. Checking this phone again gives the same answer.");
   if (st && st.reason === "unbindable") return i18("device.hint.unbindable", "A security key or a batch-attested phone carries no per-device certificate, so the network cannot bind it to one identity and refuses it. Use an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device.");
   if (st && st.reason === "unsupported") {
     if (isLinux) return i18("device.hint.linux", "This browser cannot attest on Linux. If this machine has a TPM, the enrolment helper proves it directly — otherwise connect a Ledger or Trezor (Chrome, Edge or Brave), or use Attest from another device.");
@@ -1710,7 +1710,11 @@ function renderDeviceStatus() {
     if (renderMineFix(st)) el.textContent = i18("device.mineFixable", "This device cannot vouch for itself yet.");
     return;
   }
-  el.textContent = st.reason === "unsupported"
+  // THE LINE SAYS WHY IN WORDS (sign-up reports 2026-12-25: one phone checked itself 16 times in 24 minutes under "attestation
+  // failed (batch)", with an empty help box below). A verdict this page made itself has a sentence of its own in deviceHint().
+  // INVARIANT: none of our own reason codes is ever printed to a person.
+  el.textContent = ["none", "unbindable", "expired", "batch", "unlocked", "refill"].includes(st.reason) ? deviceHint(st)
+    : st.reason === "unsupported"
     ? i18("device.mineUnsupported", "Real device: this browser cannot attest hardware. Use an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0 through the enrolment helper, a Ledger or Trezor — or Attest from another device.")
     : i18("device.mineFailed", "Real device: attestation failed ({e}). The free lane and the dividend need an Android phone (shipped with 13+), a Windows or Linux PC with a TPM 2.0, a Ledger or Trezor — or Attest from another device. Savings collecting needs no device at all: bond NADO and you produce blocks without one.", { e: st.reason || "" });
   if (state.lastMs && state.lastMs.bonded_producing)
