@@ -107,7 +107,7 @@ def main():
                          cwd=ROOT, capture_output=True, text=True).stdout
     sites = [l for l in out.splitlines() if "#" not in l.split(":", 2)[2].split("begin(")[0] and '"""' not in l]
     assert all(l.startswith("ops/kv_ops.py") for l in sites), sites
-    assert sum("_TrackTxn(get_env().begin(write=True))" in l or "begin(write=True) as raw" in l for l in sites) == 3, sites
+    assert sum("_TrackTxn(get_env().begin(write=True))" in l or "begin(write=True) as raw" in l for l in sites) == 2, sites
     print(f"ALL OK ({checks[0]} equivalence checks, {checks[1]} mismatches, {so._inc_stats['rebuilds']} rebuilds)")
 
 

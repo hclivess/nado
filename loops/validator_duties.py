@@ -513,7 +513,12 @@ class ValidatorDuties:
                                                 int(spend.get("amount", 0)), spend.get("memo", ""),
                                                 spend.get("nonce"), h + RESERVED_TX_MARGIN,
                                                 expiry, choice="yes")
-                self.memserver.merge_transaction(tx, user_origin=True)
+                # INVARIANT: only a vote the pool TOOK is reported and counted; a refused one says why (until 2026-12-25
+                # the log claimed YES for both, and the owner had no way to see that a vote never left the node).
+                _r = self.memserver.merge_transaction(tx, user_origin=True)
+                if not _r.get("result"):
+                    self.logger.warning(f"Auto-vote: {pid[:12]}… not accepted by the pool: {_r.get('message')}")
+                    continue
                 self.logger.info(f"Auto-vote: YES on {pid[:12]}… → {spend.get('recipient')} "
                                  f"({int(spend.get('amount', 0)) / 1e10:.4f} NADO, whitelisted)")
                 _cast += 1

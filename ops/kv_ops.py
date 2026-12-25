@@ -118,22 +118,46 @@ _local = threading.local()
 _write_gen = 0
 _write_gen_lock = threading.Lock()
 _map_size_lock = threading.Lock()
-_current_map_size = [MAP_SIZE]
+
+
+def _open_map_size(path):
+    """The ceiling to open an env with: MAP_SIZE, or twice a file that has outgrown half of it. A node that grew its map
+    and restarted must not come back to the ceiling it had already filled."""
+    try:
+        return max(MAP_SIZE, 2 * os.path.getsize(os.path.join(path, "data.mdb")))
+    except FileNotFoundError:
+        return MAP_SIZE
+
+
+def _is_map_full(exc):
+    """Whether a full map is what voided a write, also when a caller re-raised it as another error."""
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        if isinstance(exc, lmdb.MapFullError):
+            return True
+        seen.add(id(exc))
+        exc = exc.__cause__ or exc.__context__
+    return False
 
 
 def _grow_map():
-    """Double the LMDB map ceiling after a MapFullError. Idempotent-ish under concurrency: the lock plus
-    the doubled-since-we-looked check means N racing writers grow it once, not N times. set_mapsize only
-    changes the ceiling — it never moves, rewrites or risks the data (writemap=False, so a full map
-    raises cleanly and never corrupts)."""
+    """Double the LMDB map ceiling after a MapFullError. Call it only once the write transaction is over: set_mapsize
+    needs none open. A read transaction open on another thread fails once and its next read is fine. Only the ceiling
+    changes: the data is never moved or rewritten (writemap=False, so a full map raises cleanly and never corrupts)."""
     with _map_size_lock:
-        want = _current_map_size[0] * 2
+        env, path = get_env(), env_path()
+        want = env.info()["map_size"] * 2
         try:
-            get_env().set_mapsize(want)
-        except Exception as e:                       # a failure here leaves the old ceiling; caller raises
+            env.set_mapsize(want)
+            # THE HANDLES GO WITH THE OLD MAP: py-lmdb refuses every sub-DB handle opened before set_mapsize ("belongs to
+            # another environment"), so without fresh ones the grown node fails every read and write until a restart. The
+            # dict is updated in place (a caller may hold it), and the id -> name map of the write tracker is dropped: a
+            # freed handle's id can be reused, and a write booked under the wrong name is a wrong state root.
+            _dbhandles[path].update(_open_dbs(env))
+            _handle_names.pop(path, None)
+        except Exception as e:                       # a failure here leaves the old ceiling; the next full write tries again
             print(f"[kv] MAP FULL and set_mapsize({want}) failed: {e}", flush=True)
             return
-        _current_map_size[0] = want
         print(f"[kv] LMDB map was FULL — grew to {want // (1024 ** 3)} GiB. The state DB is growing "
               f"past its provisioned ceiling; check disk headroom.", flush=True)
 
@@ -292,6 +316,14 @@ def env_path(home=None):
     return os.path.join(home or get_home(), "index", "state")
 
 
+def _open_dbs(env, create=True):
+    """A fresh {name: handle} of every named sub-DB. open_db creates a missing one; the DUPSORT flag is persisted and must
+    be passed the same on every later open."""
+    dbs = {name: env.open_db(name.encode(), create=create) for name in _PLAIN_DBS}
+    dbs.update({name: env.open_db(name.encode(), dupsort=True, create=create) for name in _DUP_DBS})
+    return dbs
+
+
 def get_env(home=None):
     """Open (once) and return the LMDB env for `home`, with all named sub-DBs created.
     Sub-DB handles are stashed on the env as `_nado_dbs`."""
@@ -306,7 +338,7 @@ def get_env(home=None):
         os.makedirs(path, exist_ok=True)
         env = lmdb.open(
             path,
-            map_size=MAP_SIZE,
+            map_size=_open_map_size(path),
             max_dbs=40,          # headroom over the named sub-DBs (_PLAIN_DBS + _DUP_DBS)
             subdir=True,
             readahead=False,     # random point lookups dominate
@@ -315,14 +347,7 @@ def get_env(home=None):
             sync=True,           # durable commits -> the crash-atomic guarantee
             max_readers=512,     # many Tornado reader threads
         )
-        dbs = {}
-        # open_db creates the sub-DB on first call; the DUPSORT flag is persisted and must be
-        # passed consistently on every later open.
-        for name in _PLAIN_DBS:
-            dbs[name] = env.open_db(name.encode())
-        for name in _DUP_DBS:
-            dbs[name] = env.open_db(name.encode(), dupsort=True)
-        _dbhandles[path] = dbs
+        _dbhandles[path] = _open_dbs(env)
         _envs[path] = env
         return env
 
@@ -333,11 +358,9 @@ def open_read_only(home=None):
     path = env_path(home)
     # The ceiling must cover what the node commits between this open and the caller's first transaction, also on a
     # file that has outgrown MAP_SIZE; it is address space, not memory.
-    size = max(MAP_SIZE, 2 * os.path.getsize(os.path.join(path, "data.mdb")))
-    env = lmdb.open(path, map_size=size, max_dbs=40, subdir=True, readahead=False, readonly=True, create=False,
+    env = lmdb.open(path, map_size=_open_map_size(path), max_dbs=40, subdir=True, readahead=False, readonly=True, create=False,
                     max_readers=512)
-    dbs = {name: env.open_db(name.encode(), create=False) for name in _PLAIN_DBS}
-    dbs.update({name: env.open_db(name.encode(), dupsort=True, create=False) for name in _DUP_DBS})
+    dbs = _open_dbs(env, create=False)
     with _envs_lock:
         _dbhandles[path] = dbs
         _envs[path] = env
@@ -416,21 +439,10 @@ class _WriteTxn:
     incorporate_block / rollback_one_block all-or-nothing."""
 
     def __enter__(self):
-        """Open the env write txn only at depth 0; nested entries just bump the depth and reuse it.
-
-        GROWS the map instead of dying on it. map_size is a FIXED 16 GiB and nothing anywhere called
-        set_mapsize, so the day the file fills, EVERY write fails and the only recovery is an operator
-        editing a constant and restarting — an unrecoverable outage from a foreseeable condition. Doubling
-        on MapFullError is the documented lmdb remedy and is safe here: it only raises the ceiling, never
-        moves or rewrites data. Logged loudly because a node that has started doubling is a node whose
-        disk needs attention."""
+        """Open the env write txn only at depth 0; nested entries just bump the depth and reuse it."""
         depth = getattr(_local, "wdepth", 0)
         if depth == 0:
-            try:
-                _local.wtxn = _TrackTxn(get_env().begin(write=True))
-            except lmdb.MapFullError:
-                _grow_map()
-                _local.wtxn = _TrackTxn(get_env().begin(write=True))
+            _local.wtxn = _TrackTxn(get_env().begin(write=True))
         _local.wdepth = depth + 1
         return _local.wtxn
 
@@ -438,29 +450,33 @@ class _WriteTxn:
         """Outermost exit commits on success / aborts on any exception; inner exits only decrement.
         Never suppresses the exception — the caller must see the failure that voided the block.
 
-        A commit that fails MapFull grows the map and is retried ONCE. The txn is dead either way, so the
-        retry cannot double-apply: if the grow+retry does not succeed the exception propagates and the
-        block is voided exactly as before, just with a bigger ceiling for the next attempt."""
+        A FULL MAP GROWS HERE, whichever step reported it. LMDB raises MapFullError from the put that needs a new page, so
+        it arrives as the exception that voided the block, seldom from the commit. Growing only around begin and commit
+        (until 2026-12-25) would have left a node with a full file refusing every block for good. This write is voided as
+        always; the next attempt has room. Logged loudly: a node that doubles its map is a node whose disk needs a look."""
         _local.wdepth -= 1
         if _local.wdepth == 0:
             txn = _local.wtxn
             _local.wtxn = None
             undo, _local.undo = getattr(_local, "undo", None), None
-            if exc_type is None and undo is not None:
-                _undo_store(txn, undo)          # in the SAME txn: the record exists iff the block's writes committed
-            if exc_type is None:
-                try:
-                    txn.commit()
-                except lmdb.MapFullError:
-                    try:
-                        txn.abort()
-                    except Exception:
-                        pass
-                    _grow_map()
-                    raise
-                _publish_commit(txn, _bump_write_gen())
-            else:
+            if exc_type is not None:
                 txn.abort()
+                if _is_map_full(exc):
+                    _grow_map()
+                return False
+            try:
+                if undo is not None:
+                    _undo_store(txn, undo)      # in the SAME txn: the record exists iff the block's writes committed
+                txn.commit()
+            except BaseException as e:
+                try:
+                    txn.abort()
+                except Exception:
+                    faults.note()               # the commit already ended the txn; what matters is `e`, raised below
+                if _is_map_full(e):
+                    _grow_map()
+                raise
+            _publish_commit(txn, _bump_write_gen())
         return False  # never suppress
 
 
@@ -573,9 +589,14 @@ def _write(fn):
     active = getattr(_local, "wtxn", None)
     if active is not None:
         return fn(active)
-    with get_env().begin(write=True) as raw:
-        txn = _TrackTxn(raw)
-        result = fn(txn)
+    try:
+        with get_env().begin(write=True) as raw:
+            txn = _TrackTxn(raw)
+            result = fn(txn)
+    except Exception as e:
+        if _is_map_full(e):
+            _grow_map()                         # see _WriteTxn.__exit__: the next attempt has room
+        raise
     _publish_commit(txn, _bump_write_gen())
     return result
 

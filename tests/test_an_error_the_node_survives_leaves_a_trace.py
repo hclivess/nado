@@ -120,7 +120,7 @@ CEILING = {
     "ops/block_ops.py": 3,
     "ops/checkpoint_capture.py": 0,
     "ops/dex_prices.py": 2,
-    "ops/kv_ops.py": 2,
+    "ops/kv_ops.py": 1,
     "ops/node_attest.py": 4,
     "ops/peer_ops.py": 14,
     "ops/self_update.py": 13,
