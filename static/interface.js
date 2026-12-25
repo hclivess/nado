@@ -1286,6 +1286,18 @@ function isWindowsHelloAaguid(ag) {
 }
 function passkeyManagerName(ag) { return PASSKEY_MANAGERS[String(ag || "").slice(0, 8)] || ""; }
 
+// ANDROID ITSELF REFUSES THE APP in some countries (a user's screen, 2026-12-25, issue #269: "App from an unverified developer
+// not installed", one button, Close): Google's developer verification, on since 2026-09-30 in BR/ID/SG/TH. The dialog does
+// not say what to do, so the card does, with the names on Google's own page (support.google.com/android/answer/17588095).
+// INVARIANT: offered wherever the Android download is, folded, and a redraw keeps it as the reader left it.
+// Seven days, never "indefinitely": the switch lets in every unverified app, not only this one.
+function installRefusedHelp(open) {
+  const lang = window.NADO_i18n ? window.NADO_i18n.lang() : "en";
+  return '<details class="more" style="margin-top:8px"' + (open ? " open" : "") + '><summary>' + escapeHtml(i18("fix.unvH", "Android refuses the install?")) + '</summary>'
+    + '<div class="dl-text" style="margin-top:4px">' + escapeHtml(i18("fix.unvP", "In some countries Android stops apps from developers Google has not verified. You can allow them yourself: 1. In Settings, open About phone and tap Build number seven times. 2. Open System → Developer options, turn on “Allow apps from unverified developers” and follow the steps; Android waits 24 hours. 3. Choose seven days, open the downloaded file again and tap “Install anyway”. The setting covers every app, so get NADO only from this site."))
+    + ' <a href="https://support.google.com/android/answer/17588095?hl=' + encodeURIComponent(lang) + '" target="_blank" rel="noopener noreferrer">'
+    + escapeHtml(i18("fix.unvLink", "Google's instructions")) + '</a></div></details>';
+}
 // GUIDE: the specific reasoning + exact steps for a verdict, shown under the Mining page's device line (2026-09-07,
 // user: "we must add specific reasoning and guide to the web wallet"). One-line hints (deviceHint) stay for logs.
 // THE ENROLMENT HELPER, OFFERED WHEREVER THE DIAGNOSIS IS. Returns the download block for THIS wallet's
@@ -1326,6 +1338,7 @@ function renderMineFix(st) {
       + '</div>'
       + appBadges(["android"])
       + '<div class="dl-text" style="margin-top:8px">' + escapeHtml(i18("fix.androidCopy", "Downloading copies your address — the app picks it up by itself.")) + '</div>'
+      + installRefusedHelp(!!el.querySelector && !!el.querySelector("details[open]"))
       + '</div>';
     show("mineFix", true);
     return true;

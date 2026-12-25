@@ -48,7 +48,7 @@ const PKC = { isUserVerifyingPlatformAuthenticatorAvailable: async () => page.pl
 env.PublicKeyCredential = PKC;
 const W = new Function(...Object.keys(env), "let _deviceVerdict = null; const LS_DEVICE_STATUS_BASE = 'x';" +
   ["readDeviceStatus", "writeDeviceStatus", "deviceStatusKey", "androidAppSignup", "phoneQualifies", "phoneCheckedByApp", "appChecksText",
-   "platformAttestVerdict", "createAttestedCredential", "attestDevice", "setDeviceStatus", "renderDeviceStatus", "renderMineFix"].map(grab).join("\n") +
+   "platformAttestVerdict", "createAttestedCredential", "attestDevice", "setDeviceStatus", "renderDeviceStatus", "installRefusedHelp", "renderMineFix"].map(grab).join("\n") +
   "; return { attestDevice, phoneCheckedByApp, phoneQualifies, renderDeviceStatus, writeDeviceStatus };")(...Object.values(env));
 
 let n = 0;
@@ -93,6 +93,20 @@ check("the press itself goes on to the app, after the wait for a certificate and
 const T = JSON.parse(readFileSync(join(ROOT, "static", "i18n", "misc.json"), "utf8"));
 const langs = Object.keys(T), said = new Set(langs.map((l) => T[l]["fix.androidNoCheck"]));
 check("each of the 17 languages says it in its own words", langs.length === 17 && said.size === 17 && [...said].every((s) => s && s.includes("NADO") && !s.includes("{")), said.size);
+
+// ANDROID ITSELF REFUSES THE APP in some countries (issue #269): the card that offers the download says what to do
+const offered = await press({ platform: false });
+check("where the download is, the way past Android's refusal is, folded", offered.card.includes("fix.unvP") && offered.card.includes("<details class") && !offered.card.includes("<details class=\"more\" style=\"margin-top:8px\" open"), offered.card);
+check("...with Google's own page in the reader's language", offered.card.includes("support.google.com/android/answer/17588095?hl=en"));
+$("mineFix").querySelector = (q) => (q === "details[open]" ? {} : null);
+env.window.NADO_i18n = { lang: () => "id" };
+W.renderDeviceStatus();
+check("a redraw leaves it open for whoever is reading it, in their language", $("mineFix").innerHTML.includes("margin-top:8px\" open") && $("mineFix").innerHTML.includes("?hl=id"), $("mineFix").innerHTML);
+check("a card with no download does not carry it", !c.card.includes("fix.unvP") && !pc.card.includes("fix.unvP"));
+for (const k of ["fix.unvH", "fix.unvP", "fix.unvLink"])
+  check(`${k}: 17 languages, each its own words`, new Set(langs.map((l) => T[l][k])).size === 17 && langs.every((l) => T[l][k]));
+check("the steps keep their three numbers and the 24 hours", langs.every((l) => ["1.", "2.", "3.", "24"].every((x) => T[l]["fix.unvP"].includes(x))));
+check("the setting's name is the one Google's page gives", T.en["fix.unvP"].includes("Allow apps from unverified developers") && T.id["fix.unvP"].includes("Izinkan aplikasi dari developer yang tidak terverifikasi") && T.pt["fix.unvP"].includes("Permitir apps de desenvolvedores não verificados"));
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");
 process.exit(fails ? 1 : 0);
