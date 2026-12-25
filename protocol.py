@@ -1675,7 +1675,7 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
 #                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
-#                                    BLOCK_LEDGER_HEIGHT (827000; -> 1: stake, treasury, names and VM steps are
+#                                    BLOCK_LEDGER_HEIGHT (827400; -> 1: stake, treasury, names and VM steps are
 #                                      counted over the whole block),
 #                                    UNBOND_STOPS_EARNING_HEIGHT (777000, L1 height = epoch 12950; -> 1: stake with a
 #                                    pending unbond earns no producer reward and leaves the next registry snapshot, and
@@ -2665,7 +2665,7 @@ UNBOND_STOPS_EARNING_HEIGHT = 777000 if CHAIN_GENERATION == 29 else 1   # the st
 #   - every VM step a block executes counts against its execution budget, a refused call's and a constructor's too, and once
 #     the block's budget or a sender's share is used up nothing more of it runs (execnode/state.py; the prover runs the
 #     same code). Judged on the block being validated / applied.
-BLOCK_LEDGER_HEIGHT = 827000 if CHAIN_GENERATION == 29 else 1
+BLOCK_LEDGER_HEIGHT = 827400 if CHAIN_GENERATION == 29 else 1
 
 
 def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:

@@ -63,7 +63,7 @@ REROLL = {
     "TPM_ENROL_BOND_KEY_HEIGHT": 1,            # gen 29 (755400): a bonded enrolment is one per (chip, sender) per block
     "TPM_ENROL_BOND_HEIGHT": 1,                # gen 29 (751080): a bonded tpm_enrol opens beside a live one of its chip
     "SNAPSHOT_REGSNAP_WINDOW_HEIGHT": 1,       # gen 29 (809000): a snapshot carries 400 epochs of registry snapshots
-    "BLOCK_LEDGER_HEIGHT": 1,                  # gen 29 (827000): one block's draws are counted over the whole block
+    "BLOCK_LEDGER_HEIGHT": 1,                  # gen 29 (827400): one block's draws are counted over the whole block
     "UNBOND_STOPS_EARNING_HEIGHT": 1,          # gen 29 (777000): a pending unbond earns nothing and can be cancelled
     # (every gen-25 gate is gone: slice 1 deleted the "never" gates with their code, slice 2 inlined the "from block 1"
     #  and "from epoch 0" gates as unconditional rules — see DELETED below)
