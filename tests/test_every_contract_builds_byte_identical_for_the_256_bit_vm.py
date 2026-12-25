@@ -103,7 +103,9 @@ PINS = {
     # accept, finds and rerolls follow public counters. In-place upgrade of cid 46490de9...
     # pets, re-pinned DELIBERATELY on 2026-12-25 (old pin 1fc89ea5c2939cbffae0637846ca6d5b): a challenge records its issuer
     # (wo), binds only that account, and returns the stake to it. In-place upgrade of 46490de9..., which had held no battle.
-    "pets": "81f612ba78b75171b958c68a8989a268",
+    # pets, re-pinned DELIBERATELY on 2026-12-25 again (old pin 81f612ba78b75171b958c68a8989a268, live that afternoon):
+    # fodder feeds only a living pet, only a living pet of the building's owner works, worn gear goes with the pet.
+    "pets": "1a620dc9f63db5b9423f3703df6748bd",
     # pool, re-pinned DELIBERATELY on 2026-12-22 (old pin 457ab138b08da1c5f69971a95c1077bb): #249 — open() marks the frame
     # rv = 2, whose rack is the table id's; a frame without the mark keeps its join block's rack. In-place upgrade of d5eabb6f...
     "pool": "112473a20d07738f69687c9148814af1", "reserve": "eab74c5320347bc2e5134e90eac510f3",

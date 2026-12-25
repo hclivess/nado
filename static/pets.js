@@ -299,11 +299,15 @@ function basesFrom(sto) {
     const pet = b.staffed ? PETS[b.op] : null;
     // the contract's own rate: level x (10 + the operator's trade stat) x rarity, over RATE_DIV
     // mirrors the contract exactly: rarity is ADDITIVE, not a third multiplier (see _accrue)
-    b.rate = (pet && pet.hatched)
+    // INVARIANT (pets.py _accrue): only a living pet of the building's owner works. The clock stops when its belly ran
+    // out, and a pet sold or given away earns nothing for its old owner.
+    const own = pet && pet.owner === b.owner;
+    b.works = !!(own && !pet.dead);
+    b.rate = (own && pet.hatched)
       ? b.level * (10 + ((effOf(pet) || [])[b.trade] || 0) + RARITY_RATE * ((pet.sp || 1) - 1)) : 0;
-    const elapsed = dapp.cursor == null ? 0 : Math.max(0, Math.min(dapp.cursor - b.since, ACCRUE_CAP));
+    const elapsed = dapp.cursor == null ? 0 : Math.max(0, Math.min((own ? Math.min(dapp.cursor, pet.fu) : dapp.cursor) - b.since, ACCRUE_CAP));
     b.pending = Math.floor(elapsed * b.rate / RATE_DIV);
-    b.capped = dapp.cursor != null && dapp.cursor - b.since >= ACCRUE_CAP;
+    b.capped = dapp.cursor != null && elapsed >= ACCRUE_CAP;
     out[bid] = b;
   }
   return out;
@@ -311,9 +315,12 @@ function basesFrom(sto) {
 function itemsFrom(sto) {
   const io = _m(sto, "io"), out = {}, geared = {};
   for (const iid of Object.keys(io)) {
-    const owner = String(io[iid] || "");
-    if (!owner || owner === "0") continue;                    // scrapped
+    const rec = String(io[iid] || "");
+    if (!rec || rec === "0") continue;                        // scrapped
     const worn = String(_m(sto, "ie")[iid] || "0");
+    // INVARIANT (pets.py UNEQUIP): worn gear goes with the pet, so its owner is the pet's owner; the recorded owner
+    // counts only when the item is off, or the pet has no owner any more (released, merged away).
+    const wearer = worn !== "0" ? PETS[worn] : null, owner = (wearer && wearer.owner && wearer.owner !== "0") ? wearer.owner : rec;
     const it = { id: iid, owner, kind: Number(_m(sto, "it")[iid] || 0),
       rarity: Number(_m(sto, "ir")[iid] || 1), worn: worn !== "0" ? worn : null,
       mine: dapp.me && owner === dapp.me, affixes: [],
@@ -859,6 +866,7 @@ function renderActive() {
     $("btnBuy").disabled = busyBuy;
   }
   if (p.mine && !p.dead) {
+    $("gearGoes").classList.toggle("hidden", !(GEARED[p.id] || []).some(Boolean));
     $("btnList").classList.toggle("hidden", !!p.price);
     $("listPrice").classList.toggle("hidden", !!p.price);
     $("btnUnlist").classList.toggle("hidden", !p.price);
@@ -1299,7 +1307,7 @@ function renderHomestead() {
       const busyC = dapp.busy("collect", "bid", b.id), busyS = dapp.busy("staff", "bid", b.id),
             busyU = dapp.busy("upgb", "bid", b.id);
       let yieldLine;
-      if (!b.staffed) yieldLine = '<span class="dim">' + window.t("pets.idleBase", "idle — nobody working") + "</span>";
+      if (!b.works && !b.pending) yieldLine = '<span class="dim">' + window.t("pets.idleBase", "idle — nobody working") + "</span>";
       else if (b.capped) yieldLine = '<span style="color:var(--gold)">' + window.t("pets.baseFull",
         "{n} {res} — full, collect to keep earning", { n: b.pending, res: RES[b.trade].name() }) + "</span>";
       else yieldLine = window.t("pets.basePending", "{n} {res} ready · {rate}/1k blocks",
@@ -1307,7 +1315,7 @@ function renderHomestead() {
       // #249: finds are paced two-phase (a collect pins an epoch ~2 ahead, a collect after it resolves) and DECIDED by
       // the building's public find counter — so the next find is shown here before anyone collects (G.findOf).
       // INVARIANT: the rarity is the one the contract uses — bdr once pinned, the operator's tier before that.
-      const rar = b.pin ? b.rar : (op && op.hatched ? op.sp || 0 : 0), nf = G.findOf(b.n, Number(b.id), rar);
+      const rar = b.pin ? b.rar : (b.works && op.hatched ? op.sp || 0 : 0), nf = G.findOf(b.n, Number(b.id), rar);
       const what = nf ? window.t("pets.findNext", "Next find: {rarity} {slot} ({aff})", { rarity: esc(RAR_NAME(nf.rarity)), slot: esc((GEAR_KIND[nf.slot] || GEAR_KIND[0]).name()),
           aff: nf.affixes.map((a) => "+" + a.points + " " + esc(G.STAT_NAMES[a.stat] || "?")).join(", ") })
         : window.t("pets.findNothing", "Next collect finds nothing; the one after may.");

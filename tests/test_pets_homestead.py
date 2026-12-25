@@ -452,6 +452,88 @@ def test_reroll_also_spends_materials():
 
 
 
+def poke(st, cid, field, key, v):
+    st.contracts[cid]["storage"]["slots"][str(field * (1 << 32) + key)] = int(v)
+
+
+def test_only_a_living_pet_of_the_owner_works_and_no_fodder_revives_the_dead():
+    """A pet can die or change hands after it was put to work. Fodder must not bring back a pet that starved (fu in the
+    past) or was killed in a battle (fu = 1), the farm pays up to the block the worker starved and no further, and a
+    pet given away earns nothing for its old owner — nor finds anything. Every check here failed on the contract of
+    2026-12-24."""
+    from execnode.runtimes import zkvm_addr_digest
+    st, cid, rd = fresh()
+    st.credit_deposit(A, 3000 * P.MINT_FEE)
+    farmer = pet_of_trade(st, cid, rd, A, 0, 1000)
+    call(st, cid, A, "build", [1, 0, farmer], P.BUILD_FEE)
+    call(st, cid, A, "staff", [1, farmer])
+    store = lambda: st.view(cid, "res_of", [A, 0])
+
+    grant(st, cid, A, 0, 10 ** 6)
+    for why, fu in (("starved", st.cursor - 1), ("killed in a battle", 1)):
+        poke(st, cid, P.FU, farmer, fu)
+        call(st, cid, A, "provision", [farmer, 5 + st.cursor // P.FODDER_BLOCKS], tag=why)
+        ok(rd(P.FU, farmer) == fu and store() == 10 ** 6, f"fodder does not revive a pet that was {why}")
+
+    # the clock of a starving worker stops at fu: the same yield as a living one collected at that block
+    def earned(fu_after, wait):
+        poke(st, cid, P.FU, farmer, st.cursor + 10 ** 6)
+        call(st, cid, A, "collect", [1], tag=f"reset{st.cursor}")
+        a, since = store(), st.cursor
+        poke(st, cid, P.FU, farmer, since + fu_after)
+        st.cursor = since + wait
+        call(st, cid, A, "collect", [1], tag=f"take{st.cursor}")
+        return store() - a
+    full = earned(10 ** 6, 5000)
+    ok(full > 0, "a living worker produces")
+    ok(earned(5000, 9000) == full, "a worker that starved is paid up to the block it starved")
+    a = store()
+    st.cursor += 5000
+    call(st, cid, A, "collect", [1], tag="dead")
+    ok(store() == a, "a dead worker produces nothing more")
+    st.cursor += 5000
+    call(st, cid, A, "collect", [1], tag="dead2")
+    ok(rd(P.BDR, 1) == 0, "and finds nothing")
+
+    poke(st, cid, P.FU, farmer, st.cursor + 10 ** 6)
+    call(st, cid, A, "collect", [1], tag="alive again")
+    a = store()
+    call(st, cid, A, "transfer", [farmer, zkvm_addr_digest(B)])
+    ok(rd(P.OW, farmer) == zkvm_addr_digest(B), "the pet changed hands")
+    st.cursor += 5000
+    call(st, cid, A, "collect", [1], tag="given away")
+    ok(store() == a and rd(P.BDR, 1) == 0, "a pet given away neither produces nor finds for its old owner")
+
+
+def test_worn_gear_goes_with_the_pet():
+    """A buyer pays for the stats the page shows, gear included. The seller used to keep the right to take the gear off
+    after the sale. Now the pet's owner takes it off and keeps it; a released pet gives it back to its recorded owner."""
+    from execnode.runtimes import zkvm_addr_digest
+    st, cid, rd = fresh()
+    st.credit_deposit(A, 3000 * P.MINT_FEE)
+    pets = [pet_of_trade(st, cid, rd, A, 0, s) for s in (1000, 2000)]
+    for i, pid in ((1, pets[0]), (2, pets[1])):
+        for f, v in ((P.IO, zkvm_addr_digest(A)), (P.IT, 0), (P.IR, 2), (P.IA_BASE, 3 * P.AFFIX_MUL + 7),
+                     (P.IA_BASE + 1, 4 * P.AFFIX_MUL + 1), (P.IA_BASE + 2, 5 * P.AFFIX_MUL + 1)):
+            poke(st, cid, f, i, v)
+        call(st, cid, A, "equip", [i, pid])
+        ok(rd(P.IE, i) == pid and rd(P.GB_BASE + 3, pid) == 7, "the item is worn")
+    call(st, cid, B, "unequip", [1], tag="notmine")
+    ok(rd(P.IE, 1) == pets[0], "a stranger cannot take gear off my pet")
+    call(st, cid, A, "transfer", [pets[0], zkvm_addr_digest(B)])
+    call(st, cid, A, "unequip", [1], tag="strip")
+    ok(rd(P.IE, 1) == pets[0] and rd(P.GB_BASE + 3, pets[0]) == 7, "the old owner cannot strip the pet after the hand-off")
+    call(st, cid, B, "unequip", [1])
+    ok(rd(P.IE, 1) == 0 and rd(P.GB_BASE + 3, pets[0]) == 0, "the new owner takes it off")
+    ok(rd(P.IO, 1) == zkvm_addr_digest(B), "and it is theirs")
+    call(st, cid, A, "release", [pets[1]])
+    ok(rd(P.OW, pets[1]) == 0, "the second pet was released")
+    call(st, cid, B, "unequip", [2], tag="grab")
+    ok(rd(P.IE, 2) == pets[1], "nobody else picks up a released pet's gear")
+    call(st, cid, A, "unequip", [2])
+    ok(rd(P.IE, 2) == 0 and rd(P.IO, 2) == zkvm_addr_digest(A), "its recorded owner gets it back")
+
+
 def test_client_constants_match_the_contract():
     """static/pets.js MIRRORS a dozen contract constants so it can show what a base will produce before you
     collect. They drifted the moment the contract was retuned: RATE_DIV and FODDER_BLOCKS were left at their
@@ -487,6 +569,8 @@ for t in (test_trade_gates_who_can_build_and_work,
           test_reroll_costs_essence_keeps_the_item_and_only_off_the_pet,
           test_fusing_absorbs_junk_but_cannot_craft_the_rarest_gear,
           test_reroll_also_spends_materials,
+          test_only_a_living_pet_of_the_owner_works_and_no_fodder_revives_the_dead,
+          test_worn_gear_goes_with_the_pet,
           test_client_constants_match_the_contract):
     t()
 print(f"\n{passed} passed, {failed} failed")

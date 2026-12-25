@@ -1,0 +1,40 @@
+// The page mirrors two contract rules (execnode/games/pets.py): _accrue pays only for a living pet of the building's
+// owner, up to the block its belly ran out; UNEQUIP gives worn gear to whoever owns the pet that wears it.
+import fs from "fs";
+const src = fs.readFileSync(new URL("../static/pets.js", import.meta.url), "utf8");
+let bad = 0;
+const check = (n, ok, d = "") => { console.log((ok ? "PASS  " : "FAIL  ") + n + (ok ? "" : "  " + d)); if (!ok) bad++; };
+const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a); if (a < 0 || b < 0) throw new Error("not found: " + from); return src.slice(a, b); };
+const code = cut("function basesFrom(sto)", "const myItems");
+const CAP = 100000;
+
+function load(PETS, sto, me = "A", cursor = 10000) {
+  const names = { PETS, dapp: { me, cursor }, _m: (s, k) => s[k] || {}, effOf: () => [10, 0, 0, 0], RARITY_RATE: 10, RATE_DIV: 1000,
+    ACCRUE_CAP: CAP };
+  return new Function(...Object.keys(names), "let GEARED = {};\n" + code + "\nreturn (s) => ({ base: basesFrom(s)[1], items: itemsFrom(s), geared: GEARED });")(...Object.values(names))(sto);
+}
+const farm = { bo: { 1: "A" }, bt: { 1: 0 }, bl: { 1: 1 }, bp: { 1: "7" }, bsi: { 1: 4000 } };
+const pet = (o) => ({ 7: { id: "7", hatched: true, dead: false, owner: "A", sp: 1, fu: 99999, ...o } });
+const base = (p, cursor) => load(p, farm, "A", cursor).base;
+
+let b = base(pet({}));
+check("a living worker earns for the whole time", b.works && b.pending === 120, JSON.stringify(b));
+b = base(pet({ dead: true, fu: 7000 }));
+check("a worker that starved earned up to that block", !b.works && b.pending === 60, JSON.stringify(b));
+b = base(pet({ dead: true, fu: 1 }));
+check("a worker killed before the last collect earned nothing", !b.works && b.pending === 0, JSON.stringify(b));
+b = base(pet({ owner: "B" }));
+check("a pet sold earns nothing for its old owner", !b.works && b.pending === 0, JSON.stringify(b));
+b = base(pet({ dead: true, fu: 7000 }), 4000 + CAP);
+check("a farm whose worker died is not shown as full", !b.capped, JSON.stringify(b));
+b = base(pet({ fu: 9e9 }), 4000 + CAP);
+check("a farm that worked to the cap is shown as full", b.capped, JSON.stringify(b));
+
+const gear = { io: { 3: "A" }, ie: { 3: "7" }, it: { 3: 1 }, ir: { 3: 2 } };
+const item = (pets, me, ie = gear.ie) => load(pets, { ...gear, ie }, me).items[3];
+check("gear on my pet is mine", item(pet({}), "A").mine);
+check("gear on a pet I bought is mine", item(pet({ owner: "B" }), "B").mine);
+check("gear on a pet I sold is no longer mine", !item(pet({ owner: "B" }), "A").mine);
+check("gear on a released pet stays with its recorded owner", item(pet({ owner: "0" }), "A").mine && item({}, "A").mine);
+check("gear nobody wears belongs to its recorded owner", item(pet({ owner: "B" }), "A", {}).mine);
+console.log(bad ? bad + " FAILURES" : "ALL PASS"); process.exit(bad ? 1 : 0);

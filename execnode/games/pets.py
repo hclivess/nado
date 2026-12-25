@@ -993,15 +993,22 @@ def _res_take(kind, amt_reg):
 # produced at the OLD terms, or the change would silently rewrite history.
 def _accrue():
     """Pay out building r0's production and reset its clock. Produces nothing (and still resets the clock)
-    when the building is unstaffed. Emits NO ret — the caller continues. Clobbers r1..r7."""
+    when the building is unstaffed. Emits NO ret — the caller continues. Clobbers r1..r7.
+    INVARIANT: only a LIVING pet of the building's OWNER works. The clock stops at the block its belly ran out (fu; a
+    pet killed in battle has fu = 1), and a pet sold, given away or released earns nothing for its old owner. Staffing
+    is checked when the pet is assigned, but the pet can die or change hands later, so it is judged again here.
+    pets.js basesFrom mirrors this."""
     L = _sl(BSI) + ["sload r1 r4"]                                          # r1 = since
-    L += ["ctx r2 cursor", "mov r3 r2", "sub r3 r1"]                        # r3 = elapsed
+    L += _sl(BP) + ["sload r3 r4", f"slot r4 {FU} r3", "sload r5 r4",       # r5 = the worker's last living block
+                    "ctx r2 cursor", "mov r6 r5", "lt r6 r2",
+                    "mul r5 r6", "notb r6", "mul r2 r6", "add r2 r5"]       # r2 = min(cursor, fu)
+    L += ["mov r6 r1", "lt r6 r2", "mov r3 r2", "sub r3 r1", "mul r3 r6"]   # r3 = elapsed (0 if it died before since)
     # cap the banked window, then re-anchor the clock to now
     L += [f"movi r5 {ACCRUE_CAP}", "mov r6 r3", "lt r6 r5", "notb r6",      # r6 = elapsed >= CAP
           "mul r5 r6", "notb r6", "mul r6 r3", "add r5 r6", "mov r3 r5"]    # r3 = min(elapsed, CAP)
     L += _sl(BSI) + ["ctx r5 cursor", "sstore r4 r5"]
-    L += _sl(BP) + ["sload r1 r4", "nez r1"]                                # r1 = staffed?
-    L += ["mul r3 r1"]                                                      # unstaffed -> nothing accrues
+    L += _sl(BP) + ["sload r1 r4", f"slot r4 {OW} r1", "sload r1 r4"]       # r1 = the worker's owner (0 = no worker)
+    L += _sl(BO) + ["sload r5 r4", "eq r1 r5", "mul r3 r1"]                 # not the building's owner -> nothing accrues
     # rate = level * (10 + operator's trade stat) * rarity
     L += _sl(BP) + ["sload r1 r4"]                                          # r1 = operator pid
     L += _sl(BT) + ["sload r5 r4", f"movi r4 {_sc(0)}", "sstore r4 r5"]     # scratch0 = trade index
@@ -1045,6 +1052,14 @@ def _pin_epoch(field, key="r0"):
             f"slot r4 {field} {key}", "sstore r4 r5"]
 
 
+def _worker_tier():
+    """r5 = the tier of building r0's worker, or 0 when nobody works there: no pet assigned, the pet is dead, or it no
+    longer belongs to the building's owner. INVARIANT: the same test _accrue pays by. Clobbers r3..r7."""
+    return (_sl(BP) + ["sload r6 r4", f"slot r4 {SP} r6", "sload r5 r4", f"slot r4 {OW} r6", "sload r3 r4"]
+            + _sl(BO) + ["sload r7 r4", "eq r3 r7", "mul r5 r3",
+                         f"slot r4 {FU} r6", "sload r3 r4", "ctx r7 cursor", "lt r3 r7", "notb r3", "mul r5 r3"])
+
+
 def _item_drop():
     """The find of collect(bid), TWO-PHASE for PACING, decided by a PUBLIC COUNTER (#249):
       phase 1 (no pin): bdp = epoch(cursor) + 2 and bdr = the operator's tier now; nothing is found yet.
@@ -1057,7 +1072,7 @@ def _item_drop():
     and the rarity is the tier recorded at pin time. Emits the ret. Clobbers r1..r7."""
     L = _sl(BDP) + ["sload r3 r4", "mov r6 r3", "nez r6", "jnz r6 @dp_pinned"]
     L += ["dp_pin:"] + _pin_epoch(BDP)
-    L += _sl(BP) + ["sload r6 r4", f"slot r4 {SP} r6", "sload r5 r4"] + _sl(BDR) + ["sstore r4 r5", "ret r0"]
+    L += _worker_tier() + _sl(BDR) + ["sstore r4 r5", "ret r0"]
     L += ["dp_pinned:"]
     L += ["mov r5 r3", f"movi r6 {_lib.EPOCH_LENGTH}", "mul r5 r6",
           "ctx r6 cursor", "lt r6 r5", "jnz r6 @dp_wait"]                            # pinned epoch not reached
@@ -1071,7 +1086,7 @@ def _item_drop():
                      f"movi r6 {_2_32}", "mul r2 r6", "add r2 r0"] + _roll32("r2", "r2")
     L += _sl(BDR) + ["sload r1 r4"]
     L += _pin_epoch(BDP)
-    L += _sl(BP) + ["sload r6 r4", f"slot r4 {SP} r6", "sload r5 r4"] + _sl(BDR) + ["sstore r4 r5"]
+    L += _worker_tier() + _sl(BDR) + ["sstore r4 r5"]
     L += ["mov r3 r2", f"movi r5 {DROP_ONE_IN}", "divmod r3 r5", "mov r3 r7", "nez r3", "notb r3",
           "mov r5 r1", "nez r5", "mul r3 r5"]                                        # hit AND a staffed pin
     L += ["jnz r3 @drop", "ret r0", "drop:", "mov r3 r1"]                           # r3 = rarity
@@ -1162,10 +1177,13 @@ COLLECT = "\n".join(_accrue() + _item_drop())
 
 # provision(pid, units): feed from the barn's own stores instead of from the wallet. This is the point of
 # farming — fodder a farm produced costs nothing to use, so a working base feeds itself.
+# INVARIANT: a living pet only, as in FEED. Without the check stored fodder brought back a pet that had starved or had
+# been killed in a battle, after the page told its owner it was dead (2026-12-25).
 PROVISION = "\n".join(
     ["movi r5 0", "lt r5 r1", "require r5"]
     + [f"slot r4 {OW} r0", "sload r5 r4", "ctx r6 caller", "eq r5 r6", "require r5"]
     + [f"slot r4 {GN} r0", "sload r5 r4", "nez r5", "require r5"]               # hatched pets only
+    + _alive_pid("r0")
     + ["ctx r5 caller", "movi r6 0"] + _res_slot("r2", "r5", "r6")              # kind 0 = fodder
     + ["sload r5 r2", "mov r6 r1", "lt r5 r6", "notb r5", "require r5"]         # enough in store
     + ["sload r5 r2", "sub r5 r1", "sstore r2 r5"]
@@ -1196,10 +1214,15 @@ EQUIP = "\n".join(
     + ["ret r0"])
 
 # unequip(itemId): exact reverse — the item still holds the rolls that were added, so nothing drifts.
+# INVARIANT: worn gear GOES WITH THE PET. Whoever owns the wearer takes the item off and keeps it, so a buyer gets the
+# stats they were shown; the seller could otherwise strip the pet after the sale. Only when the wearer has no owner
+# (released, or merged away) does the item go back to its recorded owner. pets.js itemsFrom mirrors this.
 UNEQUIP = "\n".join(
-    [f"slot r4 {IO} r0", "sload r5 r4", "ctx r6 caller", "eq r5 r6", "require r5"]
-    + [f"slot r4 {IE} r0", "sload r1 r4", "nez r1", "require r1"]
+    [f"slot r4 {IE} r0", "sload r1 r4", "nez r1", "require r1"]
     + [f"slot r4 {IE} r0", "sload r1 r4"]                                       # r1 = the wearer
+    + [f"slot r4 {OW} r1", "sload r5 r4", "ctx r6 caller", "mov r3 r5", "eq r3 r6",       # r3 = the wearer is mine
+       "nez r5", "notb r5", f"slot r4 {IO} r0", "sload r2 r4", "eq r2 r6", "mul r5 r2",   # ownerless and the item mine
+       "add r3 r5", "require r3", "sstore r4 r6"]                               # r4 is still IO: the item is the caller's
     + [f"slot r4 {IT} r0", "sload r2 r4",
        f"movi r4 {TG_GEAR}", "hash r3 <- r4 r1 r2", "movi r5 0", "sstore r3 r5"]
     + [f"slot r4 {IE} r0", "movi r5 0", "sstore r4 r5"]
