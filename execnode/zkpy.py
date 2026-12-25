@@ -141,7 +141,10 @@ def _mat(self, m):
     if k == "reg":                              # a pinned/named register (r0, a stored temp) — not owned
         return self.a[0], False
     if k == "const":
-        r = m.alloc.take(); m.emit(f"movi {_r(r)} {self.a[0] % (1 << 64)}"); return r, True
+        # The whole word, never cut to 64 bits: a cut constant assembled to another number, and -1 added 2^64 - 1.
+        if not 0 <= self.a[0] < 1 << 256:
+            raise RuntimeError(f"zkpy: constant {self.a[0]} is outside the 256-bit word")
+        r = m.alloc.take(); m.emit(f"movi {_r(r)} {self.a[0]}"); return r, True
     if k == "arg":
         i = self.a[0]
         if i == 0:
