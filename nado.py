@@ -577,7 +577,7 @@ async def status(request):
                             "full_query": 1},
             # THE CHAIN CLOCK VS THE WALL (2026-09-23): what TIME reads at the tip and how far behind (or ahead
             # of) real time it is — the number the next reroll's cadence is set from, visible without a script.
-            "chain_clock": {"cadence_ds": _proto.CHAIN_CLOCK_CADENCE_DS,
+            "chain_clock": {"cadence_ds": _proto.chain_clock_pace(int(lb.get("block_number", 0) or 0)) if lb else None,
                             "at_tip": _proto.chain_clock(int(lb.get("block_number", 0) or 0)) if lb else None,
                             "lag_s": (int(time.time()) - _proto.chain_clock(int(lb.get("block_number", 0) or 0))) if lb else None},
             # NODE TYPE (non-consensus, doc/rolling-mode-and-da.md): "archive" keeps every block body
@@ -4694,8 +4694,11 @@ def _node_jobs_loop():
         except Exception as e:
             logger.info(f"the next update's gates are unread (retrying next pass): {e}")
         try:
-            tip = int((memserver.latest_block or {}).get("block_number", 0))
-            jobs.refresh(get_config(), tip=tip, hard=_ghf(), more=ruleset.problems(tip, consensus.status_pool.copy()))
+            lb = memserver.latest_block or {}
+            tip = int(lb.get("block_number", 0))
+            drift = jobs.clock_drifting(tip, int(lb.get("block_timestamp", 0) or 0))
+            jobs.refresh(get_config(), tip=tip, hard=_ghf(),
+                         more=ruleset.problems(tip, consensus.status_pool.copy()) + ([drift] if drift else []))
         except Exception as e:
             logger.info(f"job report refresh failed: {e}")
         time.sleep(dex_prices.EVERY)

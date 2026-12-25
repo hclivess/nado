@@ -31,7 +31,7 @@ import argparse, calendar, json, os, sys, time, urllib.request, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ops.transaction_ops import construct_blob_tx
 from ops.key_ops import load_keys
-from protocol import MIN_TX_FEE, TX_INCLUSION_DELAY, CHAIN_CLOCK_CADENCE_DS
+from protocol import MIN_TX_FEE, TX_INCLUSION_DELAY, chain_clock
 
 # The live contract id is DISCOVERED, never pasted here. It used to be a constant, and when the contract was
 # redeployed the constant kept pointing at a dead cid: every fill/resolve 404'd against a contract that no
@@ -226,14 +226,17 @@ def chain_time(l1):
 
 # THE CONTRACT'S CLOCK IS NOT THE WALL CLOCK (2026-12-19). TIME is protocol.chain_clock(h) = GENESIS + h * cadence, a
 # pure function of height, and it runs as fast as blocks do: 6.16 s blocks against the 6.5 s cadence put it ~73 h AHEAD
-# of real time 53 days after the reroll. Writing a real kickoff into lk therefore made every fixture look already
-# started (lead < 30 min) and the board stayed empty. A real instant is mapped into TIME from the clock's MEASURED rate,
-# and shortened by CLOCK_MARGIN so picks close a little BEFORE kickoff — closing late lets someone pick on a match
+# of real time 53 days after the reroll; from protocol.CLOCK_SLEW_HEIGHT it runs at half speed until it meets real time.
+# Writing a real kickoff into lk therefore made every fixture look already started (lead < 30 min) and the board stayed
+# empty. A real instant is mapped to the BLOCK expected at it (from the MEASURED block time), and that block's TIME is
+# read from chain_clock itself, so a change of pace between listing and kickoff is already in the answer (a rate measured
+# today would keep picks open for hours after a kickoff that lies behind the change). The lead is shortened by
+# CLOCK_MARGIN so picks close a little BEFORE kickoff — closing late lets someone pick on a match
 # whose first minutes they have seen. If blocks slow after a market is listed, TIME can still reach lk after kickoff;
 # the resolve run's backstop (kicked_off_while_open) calls such a market off, and it scores for nobody.
 # INVARIANT: never write a feed timestamp into lk/dl directly; every one goes through to_chain_time().
 CLOCK_MARGIN = 0.98
-CLOCK_RATE_SPAN = 1000      # blocks (~1.7 h) to measure the TIME rate over
+CLOCK_RATE_SPAN = 1000      # blocks (~1.7 h) to measure the block time over
 
 
 def _team_words(*names):
@@ -241,9 +244,9 @@ def _team_words(*names):
     return {w for n in names for w in "".join(ch if ch.isalnum() else " " for ch in n.lower()).split() if len(w) >= 4}
 
 
-def chain_clock_rate(l1, span=CLOCK_RATE_SPAN):
-    """TIME seconds per real second over the last `span` blocks, from the blocks' own (per-node, uncommitted, but
-    real) timestamps. None when it cannot be measured — the caller then lists nothing rather than guess."""
+def block_pace(l1, span=CLOCK_RATE_SPAN):
+    """(tip height, real seconds per block over the last `span` blocks), from the blocks' own (per-node, uncommitted,
+    but real) timestamps. None when it cannot be measured — the caller then lists nothing rather than guess."""
     try:
         tip = _get(f"{l1}/get_latest_block")
         h, t1 = int(tip["block_number"]), int(tip["block_timestamp"])
@@ -254,12 +257,12 @@ def chain_clock_rate(l1, span=CLOCK_RATE_SPAN):
         return None
     if t1 - t0 <= 0:
         return None
-    return (span * CHAIN_CLOCK_CADENCE_DS / 10) / (t1 - t0)
+    return h, (t1 - t0) / span
 
 
-def to_chain_time(real_t, wall_now, chain_now, rate):
+def to_chain_time(real_t, wall_now, tip, pace):
     """The TIME value the contract will read at real instant real_t (closing CLOCK_MARGIN early)."""
-    return chain_now + int((real_t - wall_now) * rate * CLOCK_MARGIN)
+    return chain_clock(tip + int((real_t - wall_now) / pace * CLOCK_MARGIN))
 
 
 def source_kickoff(source, ev, sportsdb_key):
@@ -478,14 +481,14 @@ def main():
         # official markets name THIS oracle key as their sole resolver (threshold 1); users who create
         # their own markets from the UI name their own resolver set instead.
         resolver = keys["address"]
-        # lk/dl are wall-clock epoch seconds now (the contract compares them to TIME), so there is no block-rate
-        # conversion at all — kickoff maps to a fixed real instant regardless of how fast the chain runs.
+        # lk/dl are in TIME (the contract compares them to it): every real instant below goes through to_chain_time().
         now = chain_now
         wall_now = int(time.time())
-        rate = chain_clock_rate(args.l1)
-        if rate is None or not (0.5 < rate < 2.0):
-            print(f"fill: cannot measure the chain clock's rate ({rate}) — listing nothing rather than guess a lock time")
+        measured = block_pace(args.l1)
+        if measured is None or not (3 < measured[1] < 13):
+            print(f"fill: cannot measure the block time ({measured}) — listing nothing rather than guess a lock time")
             return
+        tip, pace = measured
         # Dedup by event, but only a LIVE market (neither voided nor resolved) blocks re-listing its event —
         # a postponed/voided/finished match may be listed again with fresh timing (create_market needs a fresh
         # market id, so a re-list gets a NEW id below; ev stays the same for source mapping).
@@ -500,7 +503,7 @@ def main():
         feeds = ([("espn", lg) for lg in ESPN_LEAGUES] if args.sources in ("all", "espn") else []) \
               + ([("thesportsdb", lg) for lg in leagues] if args.sources in ("all", "thesportsdb") else [])
         created = 0
-        print(f"fill: chain-time {now} (wall {wall_now}, TIME runs x{rate:.3f}) · {len(feeds)} feeds · cap {args.max}"
+        print(f"fill: chain-time {now} (wall {wall_now}, {pace:.2f} s a block) · {len(feeds)} feeds · cap {args.max}"
               + ("" if args.submit else "  (DRY-RUN — add --submit to create)"))
         # SOONEST FIRST, ACROSS EVERY FEED (2026-12-19): walking the feeds in order filled the whole cap with Champions
         # League games a month out while this weekend's league games went unlisted, and a month of lead also stretches
@@ -533,8 +536,8 @@ def main():
                     continue
                 home, away, title = e["home"], e["away"], e["title"]
                 desc = "\n".join([title, home, "Draw", away])
-                lock = to_chain_time(ko, wall_now, now, rate)      # betting closes just BEFORE kickoff, in TIME
-                deadline = lock + int(args.void_hours * 3600 * rate)   # anyone may void this long after kickoff if unresolved
+                lock = to_chain_time(ko, wall_now, tip, pace)      # betting closes just BEFORE kickoff, in TIME
+                deadline = to_chain_time(ko + int(args.void_hours * 3600), wall_now, tip, pace)   # anyone may void this long after kickoff if unresolved
                 # market id defaults to the event id; if that id is taken (a prior VOID market for the same match),
                 # bump DETERMINISTICALLY (ev + k·OFFSET) to the next free id. Deterministic (not random) so two fills
                 # racing before either's create is visible pick the SAME id — the contract's fresh-id gate then makes

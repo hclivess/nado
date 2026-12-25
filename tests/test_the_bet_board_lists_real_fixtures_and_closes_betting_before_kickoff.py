@@ -28,23 +28,38 @@ check = _report.check
 ORACLE = open(os.path.join(ROOT, "scripts", "bet_oracle.py")).read()
 PAGE = open(os.path.join(ROOT, "static", "bet.js")).read()
 
-# 1. the clock mapping: TIME at real instant t is chain_now + (t - wall_now) * true_rate. Betting is open while TIME < lk.
-wall, chain = 1_797_700_000, 1_797_964_000            # TIME ~73 h ahead, as measured
-for rate in (0.9, 1.0, 1.045, 1.2):
-    for lead in (1800, 6 * 3600, 72 * 3600):
-        ko = wall + lead
-        lk = B.to_chain_time(ko, wall, chain, rate)
-        closes_at = wall + (lk - chain) / rate         # the real instant TIME reaches lk, at the measured rate
-        check(f"rate x{rate}, lead {lead}s: betting closes before kickoff, not before the margin", ko - lead * 0.03 <= closes_at <= ko,
-              (closes_at - ko))
-        slower = rate * B.CLOCK_MARGIN                 # blocks slow down by the whole margin after listing
-        check(f"rate x{rate}, lead {lead}s: still closed by kickoff if the clock slows by the margin",
-              wall + (lk - chain) / slower <= ko + 1, (wall + (lk - chain) / slower - ko))
+# 1. the clock mapping. Betting is open while TIME < lk. TIME's pace changes at CLOCK_SLEW_HEIGHT and again when the slew
+#    ends (#267), so the leads here start before, inside, across and after both changes: the lock comes from the clock.
+import protocol as P
+END = P.CLOCK_SLEW_HEIGHT + P.CLOCK_SLEW_BLOCKS
+wall = 1_797_700_000
+
+
+def closes_after(lk, tip, pace):
+    """Real seconds from `tip` until the first block whose TIME reaches lk, blocks landing every `pace` seconds."""
+    lo, hi = tip, tip + 200_000
+    while lo < hi:
+        mid = (lo + hi) // 2
+        lo, hi = (lo, mid) if P.chain_clock(mid) >= lk else (mid + 1, hi)
+    return (lo - tip) * pace
+
+
+late, early = [], []
+for tip in (500_000, P.CLOCK_SLEW_HEIGHT - 20_000, P.CLOCK_SLEW_HEIGHT - 100, P.CLOCK_SLEW_HEIGHT + 5, END - 20_000, END - 7, END + 1000):
+    for pace in (5.2, 6.05, 6.5, 8.0):
+        for lead in (1800, 6 * 3600, 72 * 3600):
+            after = closes_after(B.to_chain_time(wall + lead, wall, tip, pace), tip, pace)
+            if after > lead or closes_after(B.to_chain_time(wall + lead, wall, tip, pace), tip, pace / B.CLOCK_MARGIN) > lead + 1:
+                late.append((tip, pace, lead, after - lead))
+            if after < lead * 0.97 - 2 * pace:
+                early.append((tip, pace, lead, after - lead))
+check("betting closes by kickoff wherever the clock's pace changes, also if blocks slow by the margin", not late, late[:4])
+check("and no earlier than the margin", not early, early[:4])
 check("a lock is in the contract's future (lock > TIME), so create_market is accepted",
-      B.to_chain_time(wall + 1800, wall, chain, 1.045) > chain)
+      all(B.to_chain_time(wall + 1800, wall, t, 6.1) > P.chain_clock(t) for t in (500_000, P.CLOCK_SLEW_HEIGHT, END)))
 check("the oracle never writes a feed kickoff into lk directly", "lock = ko " not in ORACLE and "lock = to_chain_time(ko" in ORACLE)
-check("the deadline follows the mapped lock, scaled by the rate", "deadline = lock + int(args.void_hours * 3600 * rate)" in ORACLE)
-check("an unmeasurable clock rate lists nothing rather than guessing", "listing nothing rather than guess" in ORACLE)
+check("the deadline goes through the clock too", "deadline = to_chain_time(ko + int(args.void_hours * 3600), wall_now, tip, pace)" in ORACLE)
+check("an unmeasurable block time lists nothing rather than guessing", "listing nothing rather than guess" in ORACLE)
 
 
 class _Tip:
@@ -55,11 +70,11 @@ class _Tip:
         return {"block_number": 4000, "block_timestamp": self.ts[0]}
 
 
-B._get = _Tip((1000, 1000 + 6150))                    # 1000 blocks in 6150 s, 6.5 s cadence -> TIME runs x1.057
-r = B.chain_clock_rate("http://x")
-check("the clock rate is TIME seconds per real second over the span", r is not None and abs(r - 6500 / 6150) < 1e-9, r)
+B._get = _Tip((1000, 1000 + 6150))                    # 1000 blocks in 6150 s
+r = B.block_pace("http://x")
+check("the block time is measured over the span, with the tip it was measured at", r == (5000, 6.15), r)
 B._get = _Tip((1000, 1000))
-check("a span with no real time elapsed is unmeasurable (None)", B.chain_clock_rate("http://x") is None)
+check("a span with no real time elapsed is unmeasurable (None)", B.block_pace("http://x") is None)
 
 # 2. feeds
 check("the oracle asks ESPN on the web host", 'ESPN_API = "https://site.web.api.espn.com/apis/site/v2/sports/soccer"' in ORACLE)
@@ -96,6 +111,7 @@ check("the page's fixture picker filters on real time, never on chainNow()",
       "const now = Math.floor(Date.now() / 1000);\n    _fixtures = (await SOURCES[src].fixtures(lg)).filter((f) => f.kickoff > now + 300);" in PAGE)
 check("a picked fixture closes 2 % before its real kickoff", "(kickoff - Date.now() / 1000) * 0.98 / 60" in PAGE
       and "const mins = toLockMinutes(f.kickoff);" in PAGE)
+check("the page stores its lock through the chain's clock", "const lock = now + dapp.chainSecs(closeMin * 60);" in PAGE)
 check("no feed kickoff is compared with chainNow() anywhere on the page", not re.search(r"kickoff\s*-\s*dapp\.chainNow\(\)", PAGE))
 
 _report.done()

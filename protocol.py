@@ -117,8 +117,20 @@ def chain_clock(block_number: int) -> int:
     so every node computes the identical value for a block and a contract reading TIME cannot fork exec
     state. Monotonic and approximately wall-clock (it tracks real time while blocks land at the assumed
     cadence, and drifts by the difference otherwise). Deliberately NOT block_timestamp, which is uncommitted
-    and skews by up to BLOCK_TIMESTAMP_DRIFT between honest nodes."""
-    return GENESIS_TIMESTAMP + (int(block_number) * CHAIN_CLOCK_CADENCE_DS) // 10
+    and skews by up to BLOCK_TIMESTAMP_DRIFT between honest nodes.
+
+    The assumed cadence is CHAIN_CLOCK_PACE, a table by height. INVARIANT: every pace is positive, so TIME never goes
+    back: a contract subtracts two TIMEs, and a negative length wraps to a huge one."""
+    h, ds = int(block_number), 0
+    for i, (start, pace) in enumerate(CHAIN_CLOCK_PACE):
+        end = CHAIN_CLOCK_PACE[i + 1][0] if i + 1 < len(CHAIN_CLOCK_PACE) else h
+        ds += max(0, min(h, end) - start) * pace
+    return GENESIS_TIMESTAMP + ds // 10
+
+
+def chain_clock_pace(block_number: int) -> int:
+    """Deciseconds of TIME the block after `block_number` adds."""
+    return [pace for start, pace in CHAIN_CLOCK_PACE if start <= max(0, int(block_number))][-1]
 
 # INCLUSION DELAY (blocks): a flexibly-landing tx sets min_block = submit_tip + this, so no producer may
 # include it until it has had this many blocks (~this * block_time seconds) to gossip to EVERY producer.
@@ -559,6 +571,17 @@ CHAIN_GENERATION = 29   # betanet-10: the Stwo reroll (BLAKE2s/M31 exec layer, c
 # Gen 25 ran at 60 ds (GENESIS + h*6 exactly); the reroll re-anchored it to the cadence measured there, and the
 # gen-25 branch was collapsed after the betanet-8 reroll. Re-measure at every reroll (doc/reroll.md).
 CHAIN_CLOCK_CADENCE_DS = 65   # 65: gen 27 measured 6.50 s over its last 10,000 blocks (7.55 s overall, 1..37216); was 64 (gen 25: 6.41 s)
+
+# THE CHAIN CLOCK RETURNS TO REAL TIME (2026-12-25, #267). Generation 29 makes a block every 6.12 s, not 6.5, so TIME ran
+# ahead by ~0.4 s a block: 82 h at block 832,760. From CLOCK_SLEW_HEIGHT TIME adds 3.0 s a block for CLOCK_SLEW_BLOCKS
+# (about a week) while real time adds ~6.1, which closes the ~315,000 s expected at the gate; then it runs at the measured
+# 6.1 s. It slows and never jumps back (see chain_clock). The gate lies beyond the lock of every bet market listed by a
+# node that did not know it (the furthest was ~865,400, and a market is listed at most 72 h ahead).
+# A fresh generation runs at the final pace from block 1: RE-MEASURE IT AT EVERY REROLL (doc/reroll.md).
+CLOCK_SLEW_HEIGHT = 880000 if CHAIN_GENERATION == 29 else 1
+CLOCK_SLEW_BLOCKS = 101600 if CHAIN_GENERATION == 29 else 0
+CHAIN_CLOCK_PACE = ((0, CHAIN_CLOCK_CADENCE_DS), (CLOCK_SLEW_HEIGHT, 30), (CLOCK_SLEW_HEIGHT + CLOCK_SLEW_BLOCKS, 61))
+CHAIN_CLOCK_TOLERANCE_S = 12 * 3600    # after the slew, /status names a clock further than this from real time (nado.py)
 
 # METERED DIVIDEND CARRY (a gen-24 gate, cleaned up after the betanet-8 reroll). While every identity was on probation (epochs 0-193
 # of betanet-6) the accrual found an empty weight set and carried the WHOLE inflow forward; at epoch 194 the one
@@ -1675,6 +1698,9 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
 #                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
+#                                    CLOCK_SLEW_HEIGHT (880000, exec block; -> 1: contract TIME runs slower for
+#                                      CLOCK_SLEW_BLOCKS until it meets real time, then at the measured pace —
+#                                      "THE CHAIN CLOCK RETURNS TO REAL TIME"),
 #                                    BUNDLE_NESTING_HEIGHT (830100, exec block; -> 1: a private transfer's bundle
 #                                      nests at most 64 deep),
 #                                    BLOCK_LEDGER_HEIGHT (827400; -> 1: stake, treasury, names and VM steps are
@@ -3289,8 +3315,8 @@ CLIENT_EXPORTS = (
     "ALIAS_REGISTRATION_FEE", "ALIAS_REGISTRATION_FEE_V2", "ALIAS_MARKET_HEIGHT", "AUTO_BOND_MIN_RAW", "AUTO_BOND_DEFAULT_PERCENT",
     "INVITE_MIN_TIMELOCK", "INVITE_MAX_TIMELOCK",
     "CHAIN_GENERATION",
-    # a page turns a contract deadline (chain TIME) into real time left (static/nadodapp.js chainRate)
-    "GENESIS_TIMESTAMP",
+    # a page turns a contract deadline (chain TIME) into real time left (static/nadodapp.js realSecs)
+    "GENESIS_TIMESTAMP", "CHAIN_CLOCK_PACE",
     # the wallet offers a signature scheme per account (doc/signature-schemes.md)
     "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS", "SIG_EVERYWHERE_HEIGHT", "SIG_ML44_ONLY_AFTER",
     "SLHDSA128F_HEIGHT", "SLH_EVERYWHERE_HEIGHT",

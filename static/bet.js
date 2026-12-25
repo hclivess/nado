@@ -248,8 +248,8 @@ async function loadFixtures() {
 // picks closing at kickoff, and the source+event id wired so the market resolves itself.
 // THE CONTRACT'S CLOCK IS NOT THE WALL CLOCK (2026-12-19): TIME = chain_clock(height) runs as fast as blocks land, and
 // was ~73 h ahead of real time when every fixture vanished from this picker for being "already past". "Closes in N
-// minutes" is counted on TIME (createMarket: chainNow() + N*60), and TIME has run FASTER than real time, so N = the real
-// lead shortened by 2 % closes picks a little before kickoff, never after. INVARIANT: never compare a feed
+// minutes" is REAL minutes; createMarket turns them into TIME through the clock itself (dapp.chainSecs), so a change of
+// pace before kickoff is in the answer. The real lead shortened by 2 % closes picks a little before kickoff. INVARIANT: never compare a feed
 // timestamp with chainNow(); the oracle maps the same way (scripts/bet_oracle.py to_chain_time).
 function toLockMinutes(kickoff) {
   return Math.max(1, Math.floor((kickoff - Date.now() / 1000) * 0.98 / 60));
@@ -289,8 +289,8 @@ function createMarket() {
   if (thr && resolvers.length && thr > resolvers.length) return alertBar(window.t("bet.thrTooHigh", "Threshold can't exceed the number of resolvers."));
   const now = dapp.chainNow();
   if (now == null) return alertBar(window.t("sdk.chainTimeWait", "Reading the chain's clock. Try again in a moment."));   // the browser's clock would list a match that is already closed
-  const lock = Math.round(now + closeMin * 60);               // picks close closeMin minutes from now (epoch secs)
-  const deadline = Math.round(lock + Math.max(voidHrs, 0.5) * 3600);   // anyone may call it off this long after close
+  const lock = now + dapp.chainSecs(closeMin * 60);          // picks close closeMin real minutes from now, stored in TIME
+  const deadline = now + dapp.chainSecs(closeMin * 60 + Math.max(voidHrs, 0.5) * 3600);   // anyone may call it off this long after close
   const id = marketIdFor([title, labels.join("\n"), source, ev, closeMin, voidHrs, resolvers.join(","), thr].join("|"));
   const desc = [title].concat(labels).join("\n");
   const r = resolvers.concat([0, 0, 0]);                    // 0 = empty resolver slot (zkVM: ints, not "")

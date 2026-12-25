@@ -47,7 +47,7 @@ def contract_take_ok(expn, expf, cur, chain):
     return expf + O.FOREIGN_MARGIN_S < chain + (expn - cur) * O.BLOCK_SECS
 
 
-from protocol import CHAIN_CLOCK_CADENCE_DS
+from protocol import CHAIN_CLOCK_PACE
 W0, CUR0 = 1_797_586_311, 733_500
 cases, posted, bad_post, bad_hold, take_bad = [], 0, [], [], []
 for dh in range(-100, 201, 4):
@@ -59,10 +59,11 @@ for dh in range(-100, 201, 4):
     if not contract_post_ok(expn, expf, CUR0, chain0):
         bad_post.append(dh)
     cases.append((expn, expf, CUR0, W0))
-    for pace in (4.5, 6.0, 6.8, 8.0):                    # real seconds per block
+    # real seconds per block, and every pace TIME runs at (at half speed the offset above is an ahead clock closing in)
+    for pace, ds in [(p, d) for p in (4.5, 6.0, 6.8, 8.0) for _, d in CHAIN_CLOCK_PACE if d > 30 or dh >= 41]:
         for t in range(0, MM.TAKER_SLACK_S + 1, 3600):
             cur = CUR0 + int(t / pace)
-            chain = chain0 + ((cur - CUR0) * CHAIN_CLOCK_CADENCE_DS) // 10
+            chain = chain0 + ((cur - CUR0) * ds) // 10
             if not MM.taker_fills(expn, expf, cur, W0 + t):
                 bad_hold.append((dh, pace, t // 3600)); break
             if not contract_take_ok(expn, expf, cur, chain):

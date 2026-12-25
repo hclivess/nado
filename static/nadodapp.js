@@ -940,8 +940,10 @@ export async function renderScore(el, board, me, empty, prize) {
 //     the row. Boards that can't reconstruct a given run set replay:false on that row and it stays inert.
 // INVARIANT: a score's ts and day are chain TIME, which runs ahead of real time (see chainNow): convert before showing a
 // date, or a score posted this minute is stamped three days from now.
+// TIME since genesis at a (possibly fractional) height, in deciseconds: the sum protocol.chain_clock takes over the same table.
+const _clockDs = (P, h) => P.reduce((a, [from, pace], i) => a + Math.max(0, Math.min(h, i + 1 < P.length ? P[i + 1][0] : h) - from) * pace, 0);
 let _clock = null;   // the dapp that last read the chain's clock
-const _realTs = (t) => t > 0 && _clock ? Math.min(Date.now() / 1000, Date.now() / 1000 - _clock.realSecs(_clock.now - t)) : t;
+const _realTs = (t) => t > 0 && _clock ? Math.min(Date.now() / 1000, Date.now() / 1000 + _clock.realSecs(t - _clock.now)) : t;
 const _scoredWhen = (r) => { const ts = Number(r.ts) || 0, day = Number(r.day) || 0;
   return ts > 0 ? fmtWhen(_realTs(ts)) : fmtWhen(0, Math.floor(_realTs(day * 86400) / 86400)); };
 export async function renderTopScores(el, rows, me, empty, scoreHead, prize, onPick) {
@@ -2092,15 +2094,28 @@ export class NadoDapp {
   // TIME counts blocks at an assumed cadence, so it drifts: 82 h AHEAD of real time on 2026-12-25, when the lend page,
   // judging a deadline by the browser, would have shown days left on a loan anybody could already close.
   chainNow() { return this.now; }
-  // chainRate(): how many TIME seconds pass in one real second (1.06 on 2026-12-25), the average since genesis. A
-  // browser clock that is far off gives a senseless ratio; it is then read as 1. realSecs()/chainSecs() convert a
-  // LENGTH of time: what a person is told ("2 days left") is real time, what a contract stores is TIME.
-  chainRate() {
-    const g = PROTO.GENESIS_TIMESTAMP, r = this.now == null || !g ? 1 : (this.now - g) / (this._nowMs() / 1000 - g);
-    return r > 0.5 && r < 2 ? r : 1;
+  // realSecs()/chainSecs() convert a LENGTH of time measured from now (negative = ago): what a person is told ("2 days
+  // left") is real time, what a contract stores is TIME.
+  // INVARIANT: TIME's pace changes with height (protocol.CHAIN_CLOCK_PACE: it runs at half speed for a week from
+  // CLOCK_SLEW_HEIGHT), so a length goes through BLOCKS, never through one ratio: an average rate would keep a bet open
+  // for hours after a kickoff that lies behind the change.
+  // _blockSecs(): real seconds a block takes, the average since genesis. A browser clock that is far off, or a node that
+  // does not serve the table yet, gives no pace, and a length then converts one to one.
+  _blockSecs() {
+    const g = PROTO.GENESIS_TIMESTAMP, s = this.now != null && this.cursor > 0 && g && PROTO.CHAIN_CLOCK_PACE ? (this._nowMs() / 1000 - g) / this.cursor : 0;
+    return s > 3 && s < 13 ? s : 0;
   }
-  realSecs(chain) { return chain / this.chainRate(); }
-  chainSecs(real) { return Math.round(real * this.chainRate()); }
+  realSecs(chain) {
+    const s = this._blockSecs(); if (!s) return chain;
+    const P = PROTO.CHAIN_CLOCK_PACE, want = _clockDs(P, this.cursor) + chain * 10;   // the block at which TIME has moved by `chain`
+    let i = P.length - 1; while (i > 0 && _clockDs(P, P[i][0]) > want) i--;
+    return (P[i][0] + (want - _clockDs(P, P[i][0])) / P[i][1] - this.cursor) * s;
+  }
+  chainSecs(real) {
+    const s = this._blockSecs(); if (!s) return Math.round(real);
+    const P = PROTO.CHAIN_CLOCK_PACE;
+    return Math.round((_clockDs(P, this.cursor + real / s) - _clockDs(P, this.cursor)) / 10);
+  }
   // storage(opts): fetch the contract's PROVISIONAL storage. opts.append = list of APPEND-ONLY map names
   // (settled flags, moves, results, hit-counts — state that only ever GROWS and never legitimately reverts).
   // The provisional read tracks the L1 tip, so a shallow reorg can momentarily drop a just-included tx and make

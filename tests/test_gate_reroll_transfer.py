@@ -63,6 +63,7 @@ REROLL = {
     "TPM_ENROL_BOND_KEY_HEIGHT": 1,            # gen 29 (755400): a bonded enrolment is one per (chip, sender) per block
     "TPM_ENROL_BOND_HEIGHT": 1,                # gen 29 (751080): a bonded tpm_enrol opens beside a live one of its chip
     "SNAPSHOT_REGSNAP_WINDOW_HEIGHT": 1,       # gen 29 (809000): a snapshot carries 400 epochs of registry snapshots
+    "CLOCK_SLEW_HEIGHT": 1,                    # gen 29 (880000): contract TIME slows until it meets real time (#267)
     "BUNDLE_NESTING_HEIGHT": 1,                # gen 29 (830100): a private transfer's bundle nests at most 64 deep
     "BLOCK_LEDGER_HEIGHT": 1,                  # gen 29 (827400): one block's draws are counted over the whole block
     "UNBOND_STOPS_EARNING_HEIGHT": 1,          # gen 29 (777000): a pending unbond earns nothing and can be cancelled
@@ -181,7 +182,7 @@ def main():
     # 3b. the chain clock cadence is re-anchored at every reroll (C3, 2026-09-23): gen 25 ran 60 ds, gen 27 64 ds; the
     #     betanet-9 reroll set gen 27's measured 6.50 s over its last 10,000 blocks
     check("CHAIN_CLOCK_CADENCE_DS: the measured 6.50 s (65 ds)", P.CHAIN_CLOCK_CADENCE_DS == 65)
-    check("chain_clock runs at 6.5 s", all(P.chain_clock(h) == P.GENESIS_TIMESTAMP + h * 65 // 10 for h in (0, 1, 7, 209400, 2**40)))
+    check("chain_clock runs at 6.5 s up to CLOCK_SLEW_HEIGHT", all(P.chain_clock(h) == P.GENESIS_TIMESTAMP + h * 65 // 10 for h in (0, 1, 7, 209400, P.CLOCK_SLEW_HEIGHT)))
 
     # 3c. a Stwo settle needs the carry committed in its span's pre root (ops/settle_chain.carry_refusal): the settle gate
     #     may never fire before the carry gate, or every Stwo settle between them is refused (live AND at a reroll)

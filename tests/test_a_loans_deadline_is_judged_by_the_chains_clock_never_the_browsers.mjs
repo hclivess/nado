@@ -20,10 +20,11 @@ dapp._nowMs = () => wall * 1000; dapp.now = null;
 check("before the first read there is no chain time, not the browser's", dapp.chainNow() === null, String(dapp.chainNow()));
 check("and a length of time converts one to one", dapp.realSecs(100) === 100 && dapp.chainSecs(100) === 100);
 dapp.now = P.GENESIS_TIMESTAMP + 1060 * H;                         // ...TIME has counted 1060
+dapp.cursor = 1060 * H / 6.5;                                      // at 6.5 s of TIME a block
 check("6 % fast: 7 real days are stored as 7.42 TIME days", dapp.chainSecs(7 * DAY) === Math.round(7.42 * DAY), dapp.chainSecs(7 * DAY) / DAY);
 check("and read back as 7", Math.abs(dapp.realSecs(dapp.chainSecs(7 * DAY)) - 7 * DAY) < 2);
 const off = Object.create(dapp); off._nowMs = () => 0;
-check("a browser clock that is years off is ignored", off.chainRate() === 1);
+check("a browser clock that is years off is ignored", off.realSecs(100) === 100 && off.chainSecs(100) === 100);
 
 // the page's own loan reader, lifted from its source, against a browser clock that is 60 h behind TIME
 const src = read("lend.js"), i = src.indexOf("function loanFrom("), body = src.slice(i, src.indexOf("\n}\n", i) + 2);

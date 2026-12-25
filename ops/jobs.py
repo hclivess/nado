@@ -11,7 +11,7 @@ import os
 import subprocess
 import time
 
-from protocol import EPOCH_LENGTH
+from protocol import CHAIN_CLOCK_PACE, CHAIN_CLOCK_TOLERANCE_S, EPOCH_LENGTH, chain_clock
 
 _HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(_HERE, "deploy", "units", "manifest.json")
@@ -80,6 +80,19 @@ def finality_waiting(tip, hard):
         return (f"finality has waited {tip - hard} blocks: under two thirds of the recent voters are seen here "
                 f"(a network split, or many voters offline)")
     return None
+
+
+def clock_drifting(tip, stamp):
+    """The alarm for a contract clock far from real time (#267), or None. TIME assumes a pace per block, so it drifts when
+    blocks speed up or slow down: it once reached 82 h unnoticed. `stamp` is the tip's own timestamp, not this machine's
+    clock, so a node still catching up raises nothing. Silent while the slew is still closing the known gap."""
+    if not tip or not stamp or tip < CHAIN_CLOCK_PACE[-1][0]:
+        return None
+    off = chain_clock(tip) - stamp
+    if abs(off) <= CHAIN_CLOCK_TOLERANCE_S:
+        return None
+    return (f"contract time is {abs(off) // 3600} h {'ahead of' if off > 0 else 'behind'} real time: the last pace in "
+            f"protocol.CHAIN_CLOCK_PACE needs a new measurement")
 
 
 WEB_SERVERS = ("nginx", "apache2", "httpd", "caddy", "lighttpd", "haproxy", "traefik")
