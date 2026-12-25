@@ -3267,6 +3267,12 @@ let FIDELITY_MIN_GAP_EPOCHS = P.FIDELITY_MIN_GAP_EPOCHS;   // a recert earns +1 
 // AUTOMATIC, NO BUTTON (the operator, 2026-12-17: an "Estimate" button "looks cheap"): Savings computes it on opening,
 // at most once a minute (30 block reads each time), and the figure counts up into place.
 let _apyAt = 0;
+// The part of all rewards that goes to the presence dividend: each lane's dividend slice times its share of blocks.
+// INVARIANT: the slices come from the chain's constants. A literal 20 % for savings blocks (the chain: 40 %) understated
+// the yearly dividend by more than a quarter until 2026-12-25.
+function dividendShare(bondedFrac, openFrac) {
+  return (bondedFrac * BONDED_DIVIDEND_BPS + openFrac * (10000 - OPEN_TIP_BPS - TREASURY_BPS)) / 10000;
+}
 async function estimateSavingsApy() {
   const box = $("apyResult");
   if (!box || Date.now() - _apyAt < 60000) return;
@@ -3313,10 +3319,9 @@ async function estimateSavingsApy() {
     } else {
       head = `<span class="faint">${i18("apy.noBond", "No bonded stake yet — APY is undefined until the savings lane has stake.")}</span>`;
     }
-    // presence dividend: 20% of every bonded block + 70% of every open block, shared among present open miners
-    const annualDivRaw = avgReward * (bondedBlocksYear * 0.20 + openBlocksYear * 0.70);
+    const annualDivRaw = avgReward * blocksYear * dividendShare(bondedFrac, openFrac);   // shared among present open miners
     const openMiners = Math.max(1, num(ms.open_registry_size));
-    const divNado = rawToNado(BigInt(Math.max(0, Math.round(annualDivRaw / openMiners))));
+    const divNado = nadoShort(Math.max(0, Math.round(annualDivRaw / openMiners)));
     box.innerHTML = head
       + `<span class="faint"> · ${i18("apy.from", "from the last {n} blocks", { n: rewards.length })}</span>`
       + `<div class="faint mt">${i18("apy.divNote", "+ presence dividend ≈ {a} NADO/yr per present open-lane collector (a capital-free bonus if you also collect from the open lane).", { a: divNado })}</div>`;
@@ -7828,7 +7833,7 @@ async function currentFeeRaw() {
 // Fill the read-only "Network fee: X NADO" labels on the Send + Stake tabs (no raw units shown).
 async function updateFeeInfo() {
   const fee = await currentFeeRaw();
-  const txt = rawToNado(fee) + " NADO (automatic)";
+  const txt = rawToNado(fee) + " NADO";   // no English word here: the (i) beside it says the fee sets itself
   for (const id of ["sendFeeInfo", "bondFeeInfo"]) { const el = $(id); if (el) el.textContent = txt; }
 }
 
@@ -16212,47 +16217,6 @@ function wireEvents() {
     } catch (e) { uiAlert(i18("import.pasteFailed", "Import failed:") + " " + e.message); }
   };
   if ($("btnImportExisting")) $("btnImportExisting").onclick = () => openImportExisting();
-  // DEVICE ATTESTATION preview (doc/device-attestation.md): ask the platform authenticator for a
-  // hardware-attested credential over a fresh challenge and let the relay parse it. Runs from Settings,
-  // and its result is shown on the mining page (renderDeviceStatus).
-  const _devBtn = $("btnDeviceVerify");
-  window.verifyDevicePreview = async () => {
-    const st = $("deviceStatus");
-    const say = (t, cls) => { if (st) { st.textContent = t; st.className = "small mt " + (cls || ""); } };
-    if (!window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create) {
-      const stU = { ok: false, reason: "unsupported" };
-      say(i18("device.unsupported", "This browser cannot attest a device (no WebAuthn platform authenticator).") + "\n" + deviceHint(stU), "err");
-      setDeviceStatus(stU); return;
-    }
-    if (_devBtn) _devBtn.disabled = true;
-    try {
-      const chal = new Uint8Array(32); crypto.getRandomValues(chal);
-      const uid = new Uint8Array(16); crypto.getRandomValues(uid);
-      const cred = await createAttestedCredential({
-        challenge: chal, rp: { name: "NADO", id: location.hostname },
-        user: { id: uid, name: (state.wallet && state.wallet.address) || "nado", displayName: "NADO identity" },
-        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-        attestation: "direct", timeout: 60000 });
-      const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-      const body = { att: b64(cred.response.attestationObject), cdj: b64(cred.response.clientDataJSON), cid: b64(cred.rawId) };
-      const r = await fetch(relayBase() + "/device_attest_probe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const d = await r.json();
-      if (!d.ok) { say(i18("device.probeFailed", "The relay could not parse the attestation: {e}", { e: d.error || r.status }), "err"); return; }
-      const s = d.summary || {}; const ad = s.auth_data || {};
-      const good = s.format_accepted && s.root_pinned !== false;   // None = root not in x5c (tpm/trezor/ledger): the kernel decides
-      const stObj = { ok: good, fmt: s.fmt, aaguid: ad.aaguid || "", format_accepted: !!s.format_accepted, root_pinned: !!s.root_pinned, reason: good ? "ok" : (s.root_pinned ? "format" : "root") };
-      const hint = deviceHint(stObj);
-      say((good ? i18("device.ok", "Real device attested") : i18("device.weak", "Attestation present but not a pinned vendor root"))
-          + ` · fmt=${s.fmt} · chain=${s.x5c_count} · aaguid=${(ad.aaguid || "").slice(0, 8)} · root ${s.root_pinned ? "pinned" : "unknown"}` + (hint ? "\n" + hint : ""), good ? "ok" : "warn");
-      log(good ? "ok" : "warn", `Device attestation: fmt=${s.fmt}, ${s.x5c_count} certs, root ${s.root_pinned ? "pinned vendor root" : "not pinned"}` + (hint ? " — " + hint : ""));
-      setDeviceStatus(stObj);
-    } catch (e) {
-      say(i18("device.failed", "Attestation failed: {e}", { e: (e && e.message) || String(e) }), "err");
-      setDeviceStatus({ ok: false, reason: (e && e.message) || String(e) });
-    } finally { if (_devBtn) _devBtn.disabled = false; }
-  };
-  if (_devBtn) _devBtn.onclick = window.verifyDevicePreview;
-
   $("btnMine").onclick = () => {
     if (state.starting && $("btnMine").disabled) return;   // in flight (disabled spinner) → ignore; an ENABLED button always acts
     if (state.mining) { stopMining(); return; }  // active mining → Stop (never re-triggers registration)

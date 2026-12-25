@@ -539,7 +539,7 @@ function doRender() {
 
 // ---- actions -------------------------------------------------------------------------------------------
 function openPool() {
-  const asset = (($("newAsset") || {}).value || ($("newAssetCustom") || {}).value || "").trim();
+  const asset = (($("newAsset") || {}).value || "").trim();
   if (!asset) return alertBar(LT("opNoTok", "No tokens exist yet to pair with NADO."));
   let aidB; try { aidB = BigInt(asset); } catch (e) { return alertBar(LT("opBadId", "That token id isn't valid.")); }
   if (aidB <= 0n) return alertBar(LT("opBadId", "That token id isn't valid."));

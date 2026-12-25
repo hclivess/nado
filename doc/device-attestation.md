@@ -279,7 +279,7 @@ authenticatorSelection: {residentKey: "discouraged", userVerification: "preferre
 at every registration/renewal — no attachment restriction, so the browser offers the platform
 authenticator (phone secure element, Windows Hello TPM) or a plugged-in security key. One tap per lease
 (36 h). The setup step attests right after the key is stored, the Wallet page shows what the device
-proved, Settings keeps a preview that talks to `/device_attest_probe`.
+proved.
 
 **A failed sign-up or renewal reports itself.** The wallet posts the address, the step, the reason, the device model and
 the name of the kept statement to `POST /signup_report` on the node that serves it, and posts again when a later attempt is
