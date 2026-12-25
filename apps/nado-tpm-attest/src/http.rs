@@ -129,11 +129,7 @@ impl Relay {
     /// replaces every invalid UTF-8 byte with U+FFFD — which corrupts the certificate silently and
     /// presents as a parse failure somewhere far away.
     pub fn get_bytes(&self, path: &str) -> Result<Vec<u8>, String> {
-        let raw = self.request_raw("GET", path, None)?;
-        let sep = b"\r\n\r\n";
-        let pos = raw.windows(4).position(|w| w == sep)
-            .ok_or("malformed response (no header terminator)")?;
-        Ok(raw[pos + 4..].to_vec())
+        reply_body(&self.request_raw("GET", path, None)?)
     }
 
     pub fn post_json(&self, path: &str, body: &str) -> Result<String, String> {
@@ -198,35 +194,42 @@ impl Relay {
     }
 
     fn finish_text(&self, raw: &[u8]) -> Result<String, String> {
-        // HEADERS AND CHUNKS ARE FRAMED IN BYTES, so they are taken apart as bytes and only the finished body becomes
-        // text. De-chunking the lossily decoded text counted chunk sizes in bytes over a string in which every invalid
-        // byte had become the three-byte U+FFFD, so a size landing inside one panicked on a char boundary and took the
-        // tray's proving thread with it. INVARIANT: no slice of a reply is taken on a str.
-        let pos = raw.windows(4).position(|w| w == b"\r\n\r\n")
-            .ok_or_else(|| "malformed response (no header terminator)".to_string())?;
-        let head = String::from_utf8_lossy(&raw[..pos]).into_owned();
-        let rest = &raw[pos + 4..];
-
-        let status: u16 = head
-            .lines()
-            .next()
-            .and_then(|l| l.split_whitespace().nth(1))
-            .and_then(|c| c.parse().ok())
-            .ok_or_else(|| "malformed status line".to_string())?;
-
-        // The node closes the connection, so a chunked body still arrives whole; de-chunk it when the
-        // header says so rather than handing the caller size markers it would parse as JSON.
-        let body = if head.to_ascii_lowercase().contains("transfer-encoding: chunked") {
-            String::from_utf8_lossy(&dechunk(rest)?).into_owned()
-        } else {
-            String::from_utf8_lossy(rest).into_owned()
-        };
-
-        if !(200..300).contains(&status) {
-            return Err(format!("relay returned HTTP {status}: {}", printable(body.trim(), 300)));
-        }
-        Ok(body)
+        Ok(String::from_utf8_lossy(&reply_body(raw)?).into_owned())
     }
+}
+
+/// The body of a whole reply, or why there is none. HEADERS AND CHUNKS ARE FRAMED IN BYTES, so they are taken apart as
+/// bytes and only the finished body becomes text. De-chunking the lossily decoded text counted chunk sizes in bytes over
+/// a string in which every invalid byte had become the three-byte U+FFFD, so a size landing inside one panicked on a char
+/// boundary and took the tray's proving thread with it. INVARIANT: no slice of a reply is taken on a str, and text and
+/// binary replies are both read HERE: the binary path once skipped the status and the chunks, so a vendor's server that
+/// answered in chunks, or with an error page, came back as a certificate that does not parse (2026-12-25).
+fn reply_body(raw: &[u8]) -> Result<Vec<u8>, String> {
+    let pos = raw.windows(4).position(|w| w == b"\r\n\r\n")
+        .ok_or_else(|| "malformed response (no header terminator)".to_string())?;
+    let head = String::from_utf8_lossy(&raw[..pos]).into_owned();
+    let rest = &raw[pos + 4..];
+
+    let status: u16 = head
+        .lines()
+        .next()
+        .and_then(|l| l.split_whitespace().nth(1))
+        .and_then(|c| c.parse().ok())
+        .ok_or_else(|| "malformed status line".to_string())?;
+
+    // The node closes the connection, so a chunked body still arrives whole; de-chunk it when the
+    // header says so rather than handing the caller size markers it would parse as JSON.
+    let body = if head.to_ascii_lowercase().contains("transfer-encoding: chunked") {
+        dechunk(rest)?
+    } else {
+        rest.to_vec()
+    };
+
+    if !(200..300).contains(&status) {
+        return Err(format!("relay returned HTTP {status}: {}",
+                           printable(String::from_utf8_lossy(&body).trim(), 300)));
+    }
+    Ok(body)
 }
 
 /// How long a whole reply may take to arrive.
@@ -308,6 +311,14 @@ mod tests {
         assert!(r.finish_text(&raw).is_err());
         let huge = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nffffffffffffffff\r\nab".to_vec();
         assert!(r.finish_text(&huge).is_err());
+    }
+
+    #[test]
+    fn a_certificate_sent_in_chunks_arrives_whole_and_an_error_page_is_an_error() {
+        let chunked = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\n\x30\x82\r\n1\r\n\xff\r\n0\r\n\r\n";
+        assert_eq!(reply_body(chunked).unwrap(), b"\x30\x82\xff");
+        assert_eq!(reply_body(b"HTTP/1.1 200 OK\r\n\r\n\x30\xff").unwrap(), b"\x30\xff");
+        assert!(reply_body(b"HTTP/1.1 404 Not Found\r\n\r\nno such file").unwrap_err().contains("404"));
     }
 
     #[test]
