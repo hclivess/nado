@@ -19,7 +19,7 @@ from ops.transaction_ops import (
     validate_txid
 
 )
-from ops import mempool_door
+from ops import faults, mempool_door
 from ops import kv_ops   # tx-index oracle: an already-mined txid can never re-enter the mempool
 from versioner import read_version
 
@@ -81,6 +81,7 @@ class MemServer:
         try:
             self.message_pool.load(self.message_pool_path, get_timestamp_seconds())
         except Exception:
+            faults.note(expected=(FileNotFoundError,))
             pass   # a corrupt/absent pool file is fine — a fresh empty pool is always valid
         self.peer_buffer = []
         # ONE of our addresses (the one we advertise), not our identity: this host is dual-stack and
@@ -595,6 +596,7 @@ class MemServer:
             h = self.latest_block["block_number"]
             return h < tx["max_block"] < h + TX_LANDING_WINDOW
         except Exception:
+            faults.note()
             return True                      # no tip yet / odd shape: never silently hide, admission decides
 
     def live_pool(self):
@@ -608,6 +610,7 @@ class MemServer:
         try:
             height = self.latest_block["block_number"]
         except Exception:
+            faults.note()
             return 0
         with self.mempool_lock:
             before = self.transaction_pool
@@ -678,6 +681,7 @@ class MemServer:
                 r = self.merge_transaction(tx, False)
                 kept += 1 if isinstance(r, dict) and r.get("result") else 0
             except Exception:
+                faults.note()
                 pass
         self.logger.info(f"mempool restored: {kept} of {len(txs) if isinstance(txs, list) else 0} persisted transactions re-admitted")
         return kept
@@ -734,6 +738,7 @@ class MemServer:
                                                     "why": str(result.get("message"))[:60], "at": now}]
                                                   + getattr(self, "recent_tx_rejects", []))[:20]
                     except Exception:
+                        faults.note()
                         pass
             # bounded: drop expired entries; hard-cap so a flood of unique invalid txids can't grow it
             if len(self._tx_reject_cache) > 20000:

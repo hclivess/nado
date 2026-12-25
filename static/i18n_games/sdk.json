@@ -59,7 +59,7 @@
 "sdk.fairPrivate": "سرّك لا يغادر متصفحك أبدًا",
 "sdk.fairRecompute": "كل عقدة تعيد حساب النتيجة",
 "sdk.fairReferee": "العقد يحكم كل حركة",
-"sdk.fairStall": "المماطلة لا تربح — بل تعيد الرهانات",
+"sdk.fairStall": "من نفد وقته خسر الرهان كله",
 "sdk.fileDrop": "اسحب ملفًا وأفلته هنا، أو انقر للاستعراض",
 "sdk.fileRemove": "إزالة",
 "sdk.fileReplace": "استبدال",
@@ -181,7 +181,8 @@
 "sdk.notSignedIn": "لم يتم تسجيل الدخول",
 "sdk.fairFree": "لعب مجاني من أجل النقاط",
 "sdk.fairOnePick": "توقع نهائي واحد لكل لاعب قبل البداية",
-"sdk.sentUnknown": "تم الإرسال، لكن المرحّل لم يُجب بعد. تتحدّث هذه الصفحة عند إدراجه في كتلة."
+"sdk.sentUnknown": "تم الإرسال، لكن المرحّل لم يُجب بعد. تتحدّث هذه الصفحة عند إدراجه في كتلة.",
+"sdk.chainTimeWait": "جارٍ قراءة ساعة السلسلة. حاول مرة أخرى بعد لحظة."
 },
 "cs": {
 "sdk.apiHdr": "API · MCP",
@@ -243,7 +244,7 @@
 "sdk.fairPrivate": "Vaše tajemství neopustí prohlížeč",
 "sdk.fairRecompute": "Každý uzel výsledek přepočítá",
 "sdk.fairReferee": "Každý tah hlídá kontrakt",
-"sdk.fairStall": "Zdržování nevyhrává — vrací vklady",
+"sdk.fairStall": "Komu vyprší čas, přijde o bank",
 "sdk.fileDrop": "Přetáhněte sem soubor, nebo klikněte a vyberte",
 "sdk.fileRemove": "Odebrat",
 "sdk.fileReplace": "Nahradit",
@@ -365,7 +366,8 @@
 "sdk.notSignedIn": "nepřihlášeno",
 "sdk.fairFree": "Hraje se zdarma, o body",
 "sdk.fairOnePick": "Každý má jeden konečný tip před začátkem",
-"sdk.sentUnknown": "Odesláno, relay ale zatím neodpověděl. Stránka se aktualizuje, jakmile akce dorazí do bloku."
+"sdk.sentUnknown": "Odesláno, relay ale zatím neodpověděl. Stránka se aktualizuje, jakmile akce dorazí do bloku.",
+"sdk.chainTimeWait": "Načítám hodiny řetězce. Zkuste to za okamžik."
 },
 "de": {
 "sdk.apiHdr": "API · MCP",
@@ -427,7 +429,7 @@
 "sdk.fairPrivate": "Dein Geheimnis verlässt nie deinen Browser",
 "sdk.fairRecompute": "Jeder Knoten rechnet das Ergebnis nach",
 "sdk.fairReferee": "Der Vertrag prüft jeden Zug",
-"sdk.fairStall": "Verzögern gewinnt nie — es erstattet",
+"sdk.fairStall": "Wer die Zeit überschreitet, verliert den Pot",
 "sdk.fileDrop": "Datei hierher ziehen oder klicken, um sie auszuwählen",
 "sdk.fileRemove": "Entfernen",
 "sdk.fileReplace": "Ersetzen",
@@ -549,7 +551,8 @@
 "sdk.notSignedIn": "nicht angemeldet",
 "sdk.fairFree": "Kostenlos, gespielt wird um Punkte",
 "sdk.fairOnePick": "Je ein endgültiger Tipp vor Beginn",
-"sdk.sentUnknown": "Gesendet, aber das Relay hat noch nicht geantwortet. Diese Seite aktualisiert sich, sobald es im Block ist."
+"sdk.sentUnknown": "Gesendet, aber das Relay hat noch nicht geantwortet. Diese Seite aktualisiert sich, sobald es im Block ist.",
+"sdk.chainTimeWait": "Die Uhr der Chain wird gelesen. Bitte gleich noch einmal versuchen."
 },
 "en": {
 "sdk.apiHdr": "API · MCP",
@@ -611,7 +614,7 @@
 "sdk.fairPrivate": "Your secret never leaves your browser",
 "sdk.fairRecompute": "Every node recomputes the result",
 "sdk.fairReferee": "The contract referees every move",
-"sdk.fairStall": "Stalling never wins — it refunds",
+"sdk.fairStall": "Out of time loses the pot",
 "sdk.fileDrop": "Drag and drop a file here, or click to browse",
 "sdk.fileRemove": "Remove",
 "sdk.fileReplace": "Replace",
@@ -733,7 +736,8 @@
 "sdk.notSignedIn": "not signed in",
 "sdk.fairFree": "Free to play, for points",
 "sdk.fairOnePick": "One final pick each, before the start",
-"sdk.sentUnknown": "Sent, but the relay has not answered yet. This page updates once it lands."
+"sdk.sentUnknown": "Sent, but the relay has not answered yet. This page updates once it lands.",
+"sdk.chainTimeWait": "Reading the chain's clock. Try again in a moment."
 },
 "es": {
 "sdk.apiHdr": "API · MCP",
@@ -795,7 +799,7 @@
 "sdk.fairPrivate": "Tu secreto nunca sale de tu navegador",
 "sdk.fairRecompute": "Cada nodo recalcula el resultado",
 "sdk.fairReferee": "El contrato arbitra cada jugada",
-"sdk.fairStall": "Retrasar no gana: devuelve las apuestas",
+"sdk.fairStall": "Quien agota su tiempo pierde el bote",
 "sdk.fileDrop": "Arrastra y suelta un archivo aquí o haz clic para buscar",
 "sdk.fileRemove": "Quitar",
 "sdk.fileReplace": "Reemplazar",
@@ -917,7 +921,8 @@
 "sdk.notSignedIn": "sin sesión iniciada",
 "sdk.fairFree": "Gratis, se juega por puntos",
 "sdk.fairOnePick": "Un pronóstico definitivo cada uno, antes del inicio",
-"sdk.sentUnknown": "Enviado, pero el relay aún no ha respondido. Esta página se actualizará cuando entre en un bloque."
+"sdk.sentUnknown": "Enviado, pero el relay aún no ha respondido. Esta página se actualizará cuando entre en un bloque.",
+"sdk.chainTimeWait": "Leyendo el reloj de la cadena. Inténtalo de nuevo en un momento."
 },
 "fr": {
 "sdk.apiHdr": "API · MCP",
@@ -979,7 +984,7 @@
 "sdk.fairPrivate": "Votre secret ne quitte jamais votre navigateur",
 "sdk.fairRecompute": "Chaque nœud recalcule le résultat",
 "sdk.fairReferee": "Le contrat arbitre chaque coup",
-"sdk.fairStall": "Faire traîner ne gagne pas — on rembourse",
+"sdk.fairStall": "Dépasser son temps fait perdre le pot",
 "sdk.fileDrop": "Glissez-déposez un fichier ici, ou cliquez pour parcourir",
 "sdk.fileRemove": "Retirer",
 "sdk.fileReplace": "Remplacer",
@@ -1101,7 +1106,8 @@
 "sdk.notSignedIn": "non connecté",
 "sdk.fairFree": "Gratuit, on joue pour des points",
 "sdk.fairOnePick": "Un pronostic définitif chacun, avant le début",
-"sdk.sentUnknown": "Envoyé, mais le relais n'a pas encore répondu. Cette page se met à jour dès l'entrée dans un bloc."
+"sdk.sentUnknown": "Envoyé, mais le relais n'a pas encore répondu. Cette page se met à jour dès l'entrée dans un bloc.",
+"sdk.chainTimeWait": "Lecture de l'horloge de la chaîne. Réessayez dans un instant."
 },
 "hi": {
 "sdk.apiHdr": "API · MCP",
@@ -1163,7 +1169,7 @@
 "sdk.fairPrivate": "आपका रहस्य ब्राउज़र से बाहर नहीं जाता",
 "sdk.fairRecompute": "हर नोड नतीजे की दोबारा गणना करता है",
 "sdk.fairReferee": "कॉन्ट्रैक्ट हर चाल का रेफ़री है",
-"sdk.fairStall": "टालने से जीत नहीं — रिफ़ंड होता है",
+"sdk.fairStall": "समय खत्म, तो पॉट गया",
 "sdk.fileDrop": "फ़ाइल यहाँ खींचकर छोड़ें, या ब्राउज़ करने के लिए क्लिक करें",
 "sdk.fileRemove": "हटाएँ",
 "sdk.fileReplace": "बदलें",
@@ -1285,7 +1291,8 @@
 "sdk.notSignedIn": "साइन इन नहीं",
 "sdk.fairFree": "मुफ़्त खेल, अंकों के लिए",
 "sdk.fairOnePick": "शुरू से पहले हर किसी का एक अंतिम अनुमान",
-"sdk.sentUnknown": "भेज दिया गया, पर रिले ने अभी जवाब नहीं दिया। ब्लॉक में आते ही यह पेज अपडेट हो जाएगा।"
+"sdk.sentUnknown": "भेज दिया गया, पर रिले ने अभी जवाब नहीं दिया। ब्लॉक में आते ही यह पेज अपडेट हो जाएगा।",
+"sdk.chainTimeWait": "चेन की घड़ी पढ़ी जा रही है। थोड़ी देर में फिर कोशिश करें।"
 },
 "id": {
 "sdk.apiHdr": "API · MCP",
@@ -1347,7 +1354,7 @@
 "sdk.fairPrivate": "Rahasiamu tak pernah keluar dari browser",
 "sdk.fairRecompute": "Setiap node menghitung ulang hasilnya",
 "sdk.fairReferee": "Kontrak mewasiti setiap langkah",
-"sdk.fairStall": "Mengulur tak pernah menang — dana kembali",
+"sdk.fairStall": "Kehabisan waktu berarti kehilangan pot",
 "sdk.fileDrop": "Seret dan lepas file di sini, atau klik untuk menelusuri",
 "sdk.fileRemove": "Hapus",
 "sdk.fileReplace": "Ganti",
@@ -1469,7 +1476,8 @@
 "sdk.notSignedIn": "belum masuk",
 "sdk.fairFree": "Gratis, bermain untuk poin",
 "sdk.fairOnePick": "Satu tebakan final per orang, sebelum mulai",
-"sdk.sentUnknown": "Terkirim, tetapi relay belum menjawab. Halaman ini diperbarui begitu masuk ke blok."
+"sdk.sentUnknown": "Terkirim, tetapi relay belum menjawab. Halaman ini diperbarui begitu masuk ke blok.",
+"sdk.chainTimeWait": "Membaca jam rantai. Coba lagi sebentar lagi."
 },
 "it": {
 "sdk.apiHdr": "API · MCP",
@@ -1531,7 +1539,7 @@
 "sdk.fairPrivate": "Il tuo segreto non lascia mai il browser",
 "sdk.fairRecompute": "Ogni nodo ricalcola il risultato",
 "sdk.fairReferee": "Il contratto arbitra ogni mossa",
-"sdk.fairStall": "Temporeggiare non vince: rimborsa",
+"sdk.fairStall": "Chi esaurisce il tempo perde il piatto",
 "sdk.fileDrop": "Trascina qui un file o fai clic per sfogliare",
 "sdk.fileRemove": "Rimuovi",
 "sdk.fileReplace": "Sostituisci",
@@ -1653,7 +1661,8 @@
 "sdk.notSignedIn": "non connesso",
 "sdk.fairFree": "Gratis, si gioca per i punti",
 "sdk.fairOnePick": "Un pronostico definitivo a testa, prima dell’inizio",
-"sdk.sentUnknown": "Inviato, ma il relay non ha ancora risposto. Questa pagina si aggiorna quando entra in un blocco."
+"sdk.sentUnknown": "Inviato, ma il relay non ha ancora risposto. Questa pagina si aggiorna quando entra in un blocco.",
+"sdk.chainTimeWait": "Lettura dell'orologio della catena. Riprova tra un momento."
 },
 "ja": {
 "sdk.apiHdr": "API · MCP",
@@ -1715,7 +1724,7 @@
 "sdk.fairPrivate": "秘密はブラウザから出ない",
 "sdk.fairRecompute": "全ノードが結果を再計算",
 "sdk.fairReferee": "すべての手をコントラクトが審判",
-"sdk.fairStall": "引き延ばしても勝てない — 返金になる",
+"sdk.fairStall": "時間切れはポットを失う",
 "sdk.fileDrop": "ここにファイルをドラッグ＆ドロップ、またはクリックして選択",
 "sdk.fileRemove": "削除",
 "sdk.fileReplace": "置き換え",
@@ -1837,7 +1846,8 @@
 "sdk.notSignedIn": "未サインイン",
 "sdk.fairFree": "無料、ポイントで競う",
 "sdk.fairOnePick": "予想は1人1回、開始前に確定",
-"sdk.sentUnknown": "送信しましたが、リレーからまだ応答がありません。ブロックに入るとこのページが更新されます。"
+"sdk.sentUnknown": "送信しましたが、リレーからまだ応答がありません。ブロックに入るとこのページが更新されます。",
+"sdk.chainTimeWait": "チェーンの時計を読み込んでいます。少し待ってからもう一度お試しください。"
 },
 "ko": {
 "sdk.apiHdr": "API · MCP",
@@ -1899,7 +1909,7 @@
 "sdk.fairPrivate": "비밀은 브라우저를 떠나지 않음",
 "sdk.fairRecompute": "모든 노드가 결과를 다시 계산",
 "sdk.fairReferee": "컨트랙트가 모든 수를 심판",
-"sdk.fairStall": "시간 끌기는 못 이김 — 환불됨",
+"sdk.fairStall": "시간 초과 시 팟을 잃음",
 "sdk.fileDrop": "여기에 파일을 끌어다 놓거나 클릭하여 찾아보세요",
 "sdk.fileRemove": "제거",
 "sdk.fileReplace": "교체",
@@ -2021,7 +2031,8 @@
 "sdk.notSignedIn": "로그인하지 않음",
 "sdk.fairFree": "무료, 점수로 겨루기",
 "sdk.fairOnePick": "시작 전에 한 번, 바꿀 수 없음",
-"sdk.sentUnknown": "보냈지만 릴레이가 아직 응답하지 않았습니다. 블록에 포함되면 이 페이지가 업데이트됩니다."
+"sdk.sentUnknown": "보냈지만 릴레이가 아직 응답하지 않았습니다. 블록에 포함되면 이 페이지가 업데이트됩니다.",
+"sdk.chainTimeWait": "체인 시계를 읽는 중입니다. 잠시 후 다시 시도하세요."
 },
 "pl": {
 "sdk.apiHdr": "API · MCP",
@@ -2083,7 +2094,7 @@
 "sdk.fairPrivate": "Twój sekret nie opuszcza przeglądarki",
 "sdk.fairRecompute": "Każdy węzeł przelicza wynik",
 "sdk.fairReferee": "Kontrakt sędziuje każdy ruch",
-"sdk.fairStall": "Zwlekanie nie wygrywa — kończy się zwrotem",
+"sdk.fairStall": "Przekroczenie czasu to utrata puli",
 "sdk.fileDrop": "Przeciągnij i upuść plik tutaj lub kliknij, aby wybrać",
 "sdk.fileRemove": "Usuń",
 "sdk.fileReplace": "Zamień",
@@ -2205,7 +2216,8 @@
 "sdk.notSignedIn": "niezalogowany",
 "sdk.fairFree": "Gra darmowa, na punkty",
 "sdk.fairOnePick": "Jeden ostateczny typ na osobę, przed rozpoczęciem",
-"sdk.sentUnknown": "Wysłano, ale przekaźnik jeszcze nie odpowiedział. Strona odświeży się, gdy trafi to do bloku."
+"sdk.sentUnknown": "Wysłano, ale przekaźnik jeszcze nie odpowiedział. Strona odświeży się, gdy trafi to do bloku.",
+"sdk.chainTimeWait": "Odczytuję zegar łańcucha. Spróbuj ponownie za chwilę."
 },
 "pt": {
 "sdk.apiHdr": "API · MCP",
@@ -2267,7 +2279,7 @@
 "sdk.fairPrivate": "Seu segredo nunca sai do seu navegador",
 "sdk.fairRecompute": "Cada nó recalcula o resultado",
 "sdk.fairReferee": "O contrato arbitra cada jogada",
-"sdk.fairStall": "Enrolar não ganha — reembolsa",
+"sdk.fairStall": "Quem estoura o tempo perde o pote",
 "sdk.fileDrop": "Arraste e solte um arquivo aqui ou clique para procurar",
 "sdk.fileRemove": "Remover",
 "sdk.fileReplace": "Substituir",
@@ -2389,7 +2401,8 @@
 "sdk.notSignedIn": "não conectado",
 "sdk.fairFree": "Grátis, joga-se por pontos",
 "sdk.fairOnePick": "Um palpite definitivo cada um, antes do início",
-"sdk.sentUnknown": "Enviado, mas o relay ainda não respondeu. Esta página atualiza-se quando entrar num bloco."
+"sdk.sentUnknown": "Enviado, mas o relay ainda não respondeu. Esta página atualiza-se quando entrar num bloco.",
+"sdk.chainTimeWait": "Lendo o relógio da cadeia. Tente novamente em instantes."
 },
 "ru": {
 "sdk.apiHdr": "API · MCP",
@@ -2451,7 +2464,7 @@
 "sdk.fairPrivate": "Ваш секрет не покидает браузер",
 "sdk.fairRecompute": "Каждый узел пересчитывает результат",
 "sdk.fairReferee": "Контракт судит каждый ход",
-"sdk.fairStall": "Затягивание не выигрывает — ставки возвращаются",
+"sdk.fairStall": "У кого вышло время, тот теряет банк",
 "sdk.fileDrop": "Перетащите файл сюда или нажмите, чтобы выбрать",
 "sdk.fileRemove": "Удалить",
 "sdk.fileReplace": "Заменить",
@@ -2573,7 +2586,8 @@
 "sdk.notSignedIn": "вход не выполнен",
 "sdk.fairFree": "Бесплатно, игра на очки",
 "sdk.fairOnePick": "По одному окончательному прогнозу до начала",
-"sdk.sentUnknown": "Отправлено, но релей ещё не ответил. Страница обновится, когда действие попадёт в блок."
+"sdk.sentUnknown": "Отправлено, но релей ещё не ответил. Страница обновится, когда действие попадёт в блок.",
+"sdk.chainTimeWait": "Считываю часы сети. Попробуйте через мгновение."
 },
 "tr": {
 "sdk.apiHdr": "API · MCP",
@@ -2635,7 +2649,7 @@
 "sdk.fairPrivate": "Sırrın tarayıcından hiç çıkmaz",
 "sdk.fairRecompute": "Her düğüm sonucu yeniden hesaplar",
 "sdk.fairReferee": "Her hamleyi sözleşme yönetir",
-"sdk.fairStall": "Oyalamak kazandırmaz — iade edilir",
+"sdk.fairStall": "Süresi dolan potu kaybeder",
 "sdk.fileDrop": "Bir dosyayı buraya sürükleyip bırakın veya göz atmak için tıklayın",
 "sdk.fileRemove": "Kaldır",
 "sdk.fileReplace": "Değiştir",
@@ -2757,7 +2771,8 @@
 "sdk.notSignedIn": "giriş yapılmadı",
 "sdk.fairFree": "Ücretsiz, puan için oynanır",
 "sdk.fairOnePick": "Başlamadan önce kişi başı tek kesin tahmin",
-"sdk.sentUnknown": "Gönderildi, ancak röle henüz yanıt vermedi. Bir bloğa girdiğinde bu sayfa güncellenir."
+"sdk.sentUnknown": "Gönderildi, ancak röle henüz yanıt vermedi. Bir bloğa girdiğinde bu sayfa güncellenir.",
+"sdk.chainTimeWait": "Zincirin saati okunuyor. Birazdan tekrar deneyin."
 },
 "vi": {
 "sdk.apiHdr": "API · MCP",
@@ -2819,7 +2834,7 @@
 "sdk.fairPrivate": "Bí mật không bao giờ rời trình duyệt",
 "sdk.fairRecompute": "Mọi nút đều tính lại kết quả",
 "sdk.fairReferee": "Hợp đồng phân xử mọi nước đi",
-"sdk.fairStall": "Câu giờ không thắng — chỉ hoàn tiền",
+"sdk.fairStall": "Hết giờ là mất tiền cược chung",
 "sdk.fileDrop": "Kéo và thả tệp vào đây hoặc nhấp để chọn",
 "sdk.fileRemove": "Gỡ bỏ",
 "sdk.fileReplace": "Thay thế",
@@ -2941,7 +2956,8 @@
 "sdk.notSignedIn": "chưa đăng nhập",
 "sdk.fairFree": "Miễn phí, chơi lấy điểm",
 "sdk.fairOnePick": "Mỗi người một dự đoán cuối cùng trước giờ bắt đầu",
-"sdk.sentUnknown": "Đã gửi, nhưng relay chưa trả lời. Trang này sẽ cập nhật khi nó vào một khối."
+"sdk.sentUnknown": "Đã gửi, nhưng relay chưa trả lời. Trang này sẽ cập nhật khi nó vào một khối.",
+"sdk.chainTimeWait": "Đang đọc đồng hồ của chuỗi. Hãy thử lại sau giây lát."
 },
 "zh": {
 "sdk.apiHdr": "API · MCP",
@@ -3003,7 +3019,7 @@
 "sdk.fairPrivate": "你的秘密从不离开浏览器",
 "sdk.fairRecompute": "每个节点都会重新计算结果",
 "sdk.fairReferee": "合约裁判每一步",
-"sdk.fairStall": "拖延赢不了——只会退款",
+"sdk.fairStall": "超时者输掉奖池",
 "sdk.fileDrop": "将文件拖放到此处，或点击浏览",
 "sdk.fileRemove": "移除",
 "sdk.fileReplace": "替换",
@@ -3125,6 +3141,7 @@
 "sdk.notSignedIn": "未登录",
 "sdk.fairFree": "免费游玩，只计积分",
 "sdk.fairOnePick": "每人一次，开赛前确定",
-"sdk.sentUnknown": "已发送，但中继尚未回应。写入区块后本页会自动更新。"
+"sdk.sentUnknown": "已发送，但中继尚未回应。写入区块后本页会自动更新。",
+"sdk.chainTimeWait": "正在读取链上时钟，请稍后再试。"
 }
 }

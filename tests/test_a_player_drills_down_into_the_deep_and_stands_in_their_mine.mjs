@@ -143,11 +143,17 @@ try {
   const hud = await hudText(B);
   ok(hud.includes(`height ${depth} m`), "they stand on the mine's floor, " + (-depth) + " m under the sea, and do not fall through: " + hud);
   // what is on screen (a WebGL canvas cannot be read back): a screenshot, decoded by the page itself
+  // The mine's blocks reach the screen some seconds after the height does (measured 2026-12-25 on a loaded server: sky in
+  // one picture, rock in the next), so the picture is retaken for up to 45 s; a mine that never draws still fails.
+  let px = null;
+  for (const end = Date.now() + 45000; ; await sleep(1500)) {
   const png = (await send(B, "Page.captureScreenshot", { format: "png" })).result.data;
-  const px = await evl(B, `new Promise((res) => { const im = new Image(); im.onload = () => { const g = document.createElement('canvas'); g.width = 90; g.height = 60;
+  px = await evl(B, `new Promise((res) => { const im = new Image(); im.onload = () => { const g = document.createElement('canvas'); g.width = 90; g.height = 60;
     const x = g.getContext('2d'); x.drawImage(im, 0, 0, 90, 60); const d = x.getImageData(0, 15, 90, 30).data; let rock = 0, sky = 0;
     for (let i = 0; i < d.length; i += 4) { const s = d[i] + d[i + 1] + d[i + 2]; if (s > 12 && s < 300 && d[i + 2] <= d[i] + 10) rock++; if (d[i + 2] > 150 && d[i + 2] > d[i] + 30) sky++; }
     res({ rock, sky }); }; im.src = 'data:image/png;base64,${png}'; })`);
+  if ((px.rock > 300 && px.sky < 50) || Date.now() > end) break;
+  }
   ok(px.rock > 300 && px.sky < 50, "the page draws the mine's rock around them, not open sky: " + JSON.stringify(px));
   if (process.env.SHOTS) { const r = await send(B, "Page.captureScreenshot", { format: "png" }); writeFileSync(join(process.env.SHOTS, "deep.png"), Buffer.from(r.result.data, "base64")); }
   ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));

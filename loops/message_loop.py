@@ -5,7 +5,7 @@ import time
 
 from config import get_timestamp_seconds
 from loops.pass_loop import PassLoop
-from ops import self_update
+from ops import faults, self_update
 
 
 def key_collision(status_pool, our_address, our_height, our_hash, local_addresses=()):
@@ -149,6 +149,7 @@ class MessageClient(PassLoop):
                 return False
             return (self.memserver.latest_block["block_number"] - blk["block_number"]) <= 2
         except Exception:
+            faults.note()
             return False                          # never let a health cosmetic raise
 
     def health_report(self):
@@ -274,6 +275,7 @@ class MessageClient(PassLoop):
             else:
                 components["Identity"] = ("ok", "key is unique among reporting peers")
         except Exception:
+            faults.note()
             pass
 
         # --- Quorum depth -------------------------------------------------
@@ -300,6 +302,7 @@ class MessageClient(PassLoop):
             else:
                 components["Quorum"] = ("ok", f"{fleet} distinct nodes")
         except Exception:
+            faults.note()
             pass
 
         # --- Reachability / mining ports ----------------------------------
@@ -375,6 +378,7 @@ class MessageClient(PassLoop):
                    if tip_level != "ok" and getattr(self.memserver, "last_block_reject", None) else ""),
             )
         except Exception:
+            faults.note()
             pass
 
         # --- Native crates ----------------------------------------------------
@@ -419,6 +423,7 @@ class MessageClient(PassLoop):
             if getattr(self, "_native_state", None):
                 components["Native"] = self._native_state
         except Exception:
+            faults.note()
             pass
 
         # --- Running code --------------------------------------------------

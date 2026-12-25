@@ -19,6 +19,7 @@ caller that asks for that sender. A stranger dropping a valid attestation for so
 own tap on that node's benefit. Bounded (MAX_DROPS) and expiring (a drop dies when its max_block passes the tip),
 rate-limited at the endpoint like every other wallet-facing route.
 """
+from ops import faults
 import threading
 import time
 
@@ -283,6 +284,7 @@ def bind_info(address: str, acc: dict | None = None) -> dict:
             if row and row[0] == address and row[2] == "perm":
                 out.update({"bind_mode": "perm", "bind_live": True, "bind_epoch": int(row[1])})
     except Exception:
+        faults.note()
         pass
     return out
 
@@ -387,11 +389,13 @@ def renew_without_statement(memserver, tip: int, logger=None) -> dict:
         from ops import identity_log
         identity_log.record("self", tx, ok, None if ok else (result.get("message") if isinstance(result, dict) else result))
     except Exception:
+        faults.note()
         pass
     if ok:
         try:
             memserver.enqueue_gossip(tx)
         except Exception:
+            faults.note()
             pass
     if logger:
         (logger.warning if ok else logger.error)(
@@ -408,6 +412,7 @@ def _own_register_pending(memserver) -> bool:
         return any(isinstance(t, dict) and t.get("recipient") == "register" and t.get("sender") == memserver.address
                    for t in txs)
     except Exception:
+        faults.note()
         return False
 
 
@@ -477,6 +482,7 @@ def _bound_elsewhere(own: str, address: str) -> bool:
         row = kv_ops.devbind_get(own)
         return bool(row) and str(row[0]) != str(address)
     except Exception:
+        faults.note()
         return False
 
 
@@ -539,11 +545,13 @@ def register_from_drop(memserver, blob: dict, logger=None) -> dict:
         from ops import identity_log
         identity_log.record("self", tx, ok)
     except Exception:
+        faults.note()
         pass
     if ok:
         try:
             memserver.enqueue_gossip(tx)
         except Exception:
+            faults.note()
             pass
     if logger:
         (logger.warning if ok else logger.error)(
@@ -580,10 +588,12 @@ class NodeAttestPoller:
         try:
             tip = int(self.memserver.latest_block["block_number"])
         except Exception:
+            faults.note()
             return
         try:
             st = lease_state(self.memserver.address, tip)
         except Exception:
+            faults.note()
             return
         if not st["wants"] or _own_register_pending(self.memserver):
             return

@@ -6,7 +6,7 @@ doc/leaderless-assembly.md."""
 import time
 
 from config import get_timestamp_seconds
-from ops import checkpoint_capture, kv_ops, snapshot_ops
+from ops import checkpoint_capture, faults, kv_ops, snapshot_ops
 from ops.account_ops import (
     get_totals, index_totals, get_bonded_registry, set_finalized_height,
     get_finalized_height, get_hard_finality, set_hard_finality)
@@ -418,6 +418,7 @@ class BlockPipeline:
                         and get_block_hash_by_number(_ph) == _phash):
                     _ext = _ph
         except Exception:
+            faults.note()
             pass                                   # corroboration is an enabler; failing to find it is safe
         self._ext_corrob_height = _ext
         backstop_final = min(block["block_number"] - FINALITY_HARD_BACKSTOP, _ext)
@@ -458,14 +459,17 @@ class BlockPipeline:
             try:
                 kv_ops.execsum_revert_prune(new_hard)
             except Exception:
+                faults.note()
                 pass
             try:                                         # one store's trouble must not skip the others
                 kv_ops.undo_prune(new_hard)
             except Exception:
+                faults.note()
                 pass
             try:
                 kv_ops.attest_memo_prune(self.memserver.finalized_height // EPOCH_LENGTH - 2)
             except Exception:
+                faults.note()
                 pass
 
         # ROLLING-NODE SYNC: at each checkpoint interval, persist a verified snapshot of state@N.
@@ -497,6 +501,7 @@ class BlockPipeline:
                 if snapshot_ops.list_checkpoint_heights():
                     return
             except Exception:
+                faults.note()
                 return
             if n % CHECKPOINT_CATCHUP_EVERY != 0:
                 return
@@ -702,11 +707,13 @@ class BlockPipeline:
             self.logger.error(f"STATE DIVERGENCE ({layer}) @block {block['block_number']} "
                               f"(ours {str(ours)[:16]} vs producer {str(theirs)[:16]}) — our per-DB roots: {fp}")
         except Exception:
+            faults.note()
             pass
         try:
             from ops import rollback_stats
             rollback_stats.record_reject()
         except Exception:
+            faults.note()
             pass
 
     def verify_block(self, block, remote, remote_peer=None):
@@ -932,6 +939,7 @@ class BlockPipeline:
                     "hash": str(block.get("block_hash"))[:16] if isinstance(block, dict) else None,
                     "error": str(e)[:200], "at": get_timestamp_seconds()}
             except Exception:
+                faults.note()
                 pass
             time.sleep(1)
             return False

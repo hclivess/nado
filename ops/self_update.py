@@ -28,6 +28,7 @@ GENESIS REROLLS are fully covered by one /update wave: a reroll commit bumps pro
 the post-update boot sees the bump, wipes all chain-derived data (never private/) and regenesis/resyncs
 (ops/data_ops.py purge-epoch machinery). No manual purge step on any operator's box.
 """
+from ops import faults
 import glob
 import json
 import os
@@ -267,6 +268,7 @@ def apply_stale_checkout(now=None):
             if get_config().get("auto_update", True) is False:
                 return {"status": "disabled", "reason": "auto_update=false in config"}
         except Exception:
+            faults.note()
             pass                                    # config unreadable: fall through to the safety guards
         if _stale_acted[0] == repo:
             return {"status": "already_restarted", "repo": repo}
@@ -325,6 +327,7 @@ def apply_stale_checkout(now=None):
         return {"status": "restarting", "running": run, "repo": repo, "services": services,
                 **({"native": native} if native else {})}
     except Exception as e:
+        faults.note()
         return {"status": "error", "reason": f"{type(e).__name__}: {e}"}
     finally:
         if held:
@@ -477,6 +480,7 @@ def peer_hint(commit):
             _git("merge-base", "--is-ancestor", c, "HEAD")
             return False
         except Exception:
+            faults.note()
             pass
         # ONE DELAYED CHECK AT A TIME: the jitter below can outlast the hint cooldown, and a second hint
         # must not start a second pull racing the first.
@@ -542,6 +546,7 @@ def _free_disk_mb():
         st = os.statvfs(_REPO_DIR)
         return round((st.f_bavail * st.f_frsize) / (1024 * 1024), 1)
     except Exception:
+        faults.note()
         return None
 
 
@@ -773,6 +778,7 @@ def ensure_updatable(logger=None, auto_heal=True) -> dict:
     try:
         report = updatability()
     except Exception as e:
+        faults.note()
         return {"capable": None, "error": repr(e)}
     if report["capable"]:
         for w in report["warnings"]:
@@ -793,6 +799,7 @@ def ensure_updatable(logger=None, auto_heal=True) -> dict:
             auto_heal = False
             report["heal"] = {"status": "disabled", "reason": "auto_heal=false in config"}
     except Exception:
+        faults.note()
         pass                                            # no config -> still heal (the default posture)
     if auto_heal:
         report["heal"] = heal(logger=logger)
@@ -810,6 +817,7 @@ def check_and_update(trigger: str) -> dict:
         if get_config().get("auto_update", True) is False:
             return {"status": "disabled", "reason": "auto_update=false in config"}
     except Exception:
+        faults.note()
         pass                                            # no config -> still allow (dev checkouts)
     if not _lock.acquire(blocking=False):
         return {"status": "busy", "reason": "another update check is already running"}
@@ -1130,6 +1138,7 @@ def _stale_required_libs():
     try:
         from execnode import native_guard as _ng
     except Exception:
+        faults.note()
         return []                                   # no guard ⇒ nothing refuses a stale lib ⇒ nothing to fix
     out = []
     for crate in _CRATES:
@@ -1305,6 +1314,7 @@ def _remove_retired_build_dirs():
                 os.rmdir(path)
                 removed.append(crate)
         except Exception:
+            faults.note()
             continue
     return removed
 
@@ -1342,6 +1352,7 @@ def _move_aside_untracked_collisions(remote):
         tracked = set(_git("ls-tree", "-r", "--name-only", remote, timeout=30).splitlines())
         untracked = _git("ls-files", "--others", "--exclude-standard", timeout=30).splitlines()
     except Exception:
+        faults.note()
         return []
     return _move_aside([rel for rel in untracked if rel in tracked])
 
@@ -1404,6 +1415,7 @@ def _move_aside_dirty_conflicts(remote):
         dirty = set((_git("diff", "--no-renames", "--name-only", timeout=30) + "\n"
                      + _git("diff", "--no-renames", "--cached", "--name-only", timeout=30)).splitlines())
     except Exception:
+        faults.note()
         return []
     conflicts = sorted(p for p in (dirty & incoming) if p)
     moved = _move_aside(conflicts)
@@ -1411,6 +1423,7 @@ def _move_aside_dirty_conflicts(remote):
         try:
             _git("checkout", "HEAD", "--", rel, timeout=30)      # index AND worktree back to HEAD's copy
         except Exception:
+            faults.note()
             pass
     return moved
 
@@ -1503,6 +1516,7 @@ def _rebuild_native_if_changed(old, new):
         else:
             report[crate] = "pure-python"                # no cargo / build failed, but no stale .so existed anyway
       except Exception:
+        faults.note()
         continue                                         # one crate's trouble never aborts the others (or the update)
     report.update(_rebuild_optional_crates(changed, have_cargo))
     return report
@@ -1529,6 +1543,7 @@ def _rebuild_optional_crates(changed, have_cargo):
                 continue
             report[crate] = "built" if _build_crates([crate]).get(crate) == "built" else "optional-build-failed"
         except Exception:
+            faults.note()
             continue
     return report
 
@@ -1557,6 +1572,7 @@ def _schedule_restart():
                 fh.write(str(int(time.time())))
             return services
         except Exception:
+            faults.note()
             pass                                         # bridge present but flag unwritable — try systemctl anyway
     cmd = ["systemctl", "restart", *services]
     try:

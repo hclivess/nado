@@ -9,7 +9,7 @@ import threading
 import time
 
 from config import get_timestamp_seconds, get_config
-from ops import fork_resolution, kv_ops, snapshot_ops
+from ops import faults, fork_resolution, kv_ops, snapshot_ops
 from ops.account_ops import get_finalized_height, get_hard_finality
 from ops.block_ops import get_blocks_after, save_block, set_latest_block_info, set_earliest_block_info
 from ops.data_ops import get_home
@@ -584,6 +584,7 @@ class ChainRecovery:
             try:
                 self.memserver.dead_fork_probe["fork_state"] = str(_fs)
             except Exception:
+                faults.note()
                 pass
             if _fs != fork_resolution.DEAD_FORK:
                 self.logger.warning(f"dead-fork suspected but the measured fork state says {_fs} — not purging")
@@ -613,6 +614,7 @@ class ChainRecovery:
                 self.memserver.dead_fork_probe["our_weight"] = _ours_w
                 self.memserver.dead_fork_probe["their_weight"] = _their_w
             except Exception:
+                faults.note()
                 pass
             # UNANIMOUS ISOLATION OVERRIDES WEIGHT. The weight tie-break exists to stop BOTH halves of an
             # even split purging each other; it is not a claim that the heavier chain is the right one. When
@@ -636,6 +638,7 @@ class ChainRecovery:
             try:
                 self.memserver.dead_fork_probe["unanimous"] = _unanimous
             except Exception:
+                faults.note()
                 pass
             # SUSTAINED ISOLATION IS DECISIVE, even when we are heavier and one peer stayed silent.
             #
@@ -657,6 +660,7 @@ class ChainRecovery:
             try:
                 self.memserver.dead_fork_probe["alone_for_s"] = int(_alone_for)
             except Exception:
+                faults.note()
                 pass
             _sustained = bool(self._dead_fork_alone_since) and _alone_for >= DEAD_FORK_ALONE_S
 
@@ -825,6 +829,7 @@ class ChainRecovery:
         try:
             pending = os.path.exists(f"{get_home()}/index/tx_reindex.json")
         except Exception:
+            faults.note()
             return False
         if pending:
             # A marker with no thread behind it is a rebuild the last restart KILLED mid-walk (the thread is
@@ -954,6 +959,7 @@ class ChainRecovery:
             try:
                 self.memserver.merge_transaction(_tx, user_origin=True)
             except Exception:
+                faults.note()
                 pass
         self._state_heal = (height, tracker[1] + 1)
         self._rec_fail("our state diverged at the agreed parent — reverted it to re-apply",

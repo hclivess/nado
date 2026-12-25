@@ -39,7 +39,9 @@ function loanFrom(sto, id) {
   if (!_m(sto, "ln")[id]) return { exists: false };
   const st = _m(sto, "st")[id] || 0;
   const due = _m(sto, "dl")[id] || 0;
-  const now = Math.floor(Date.now() / 1000);
+  // INVARIANT: the deadline is chain TIME (take: TIME + duration), never the browser's clock; see dapp.chainNow. Until
+  // the clock is read a live loan is shown without a countdown, and Repay stays available (the contract decides).
+  const now = dapp.chainNow();
   return {
     exists: true, id: Number(id), state: st,
     lender: _m(sto, "lr")[id] || "", borrower: _m(sto, "bw")[id] || "",
@@ -49,8 +51,8 @@ function loanFrom(sto, id) {
     // A live loan past its deadline is DEFAULTABLE but not yet defaulted — the state only changes when
     // somebody calls default(). Showing that distinction is the difference between "you lost it" and
     // "someone still has to press the button", and the second one is actionable.
-    expired: st === ST_TAKEN && due > 0 && now >= due,
-    secsLeft: st === ST_TAKEN && due > 0 ? due - now : 0,
+    expired: st === ST_TAKEN && due > 0 && now != null && now >= due,
+    secsLeft: st === ST_TAKEN && due > 0 && now != null ? (due > now ? dapp.realSecs(due - now) : 0) : null,
   };
 }
 
@@ -64,13 +66,14 @@ const stateLabel = (l) => {
 };
 
 function fmtDuration(secs) {
-  secs = Number(secs || 0);
-  if (secs % DAY === 0) return window.t("lend.nDays", "{n} days", { n: secs / DAY });
+  secs = dapp.realSecs(Number(secs || 0));   // stored in TIME seconds; a person reads real days
+  if (secs >= DAY * 0.98) return window.t("lend.nDays", "{n} days", { n: Math.round(secs / DAY) });
   const h = Math.round(secs / 3600);
   return window.t("lend.nHours", "{n} hours", { n: h });
 }
 
 function fmtLeft(secs) {
+  if (secs == null) return "…";
   if (secs <= 0) return window.t("lend.overdueNow", "overdue");
   if (secs >= DAY) return window.t("lend.leftDays", "{n} days left", { n: Math.floor(secs / DAY) });
   if (secs >= 3600) return window.t("lend.leftHours", "{n} hours left", { n: Math.floor(secs / 3600) });
@@ -103,6 +106,7 @@ async function postOffer() {
   const interest = rawToUnits(nadoToRaw($("oInterest").value || "0"));
   const collateral = rawToUnits(nadoToRaw($("oCollateral").value || "0"));
   const days = parseInt($("oDays").value, 10) || 0;
+  if (dapp.chainNow() == null) return notify(window.t("sdk.chainTimeWait", "Reading the chain's clock. Try again in a moment."));
 
   if (principal <= 0n) return notify(window.t("lend.needPrincipal", "Enter how much you want to lend."));
   if (collateral <= principal) {
@@ -116,7 +120,7 @@ async function postOffer() {
 
   const id = randId();
   active = id;
-  dapp.call("offer", [id, Number(principal), Number(interest), Number(collateral), days * DAY], stakeRaw,
+  dapp.call("offer", [id, Number(principal), Number(interest), Number(collateral), dapp.chainSecs(days * DAY)], stakeRaw,
     window.t("lend.callOffer", "offer loan #{id} · lend {p} for {i} interest", {
       id, p: showUnits(principal), i: showUnits(interest) }),
     { loanId: id, phase: "offer" });
@@ -193,7 +197,7 @@ function loanRow(l, role) {
 
   const when = l.state === ST_TAKEN
     ? `<span class="dim">${fmtLeft(l.secsLeft)}</span>`
-    : (l.due ? `<span class="dim">${fmtWhen(l.due * 1000)}</span>` : "");
+    : (l.due && dapp.chainNow() != null ? `<span class="dim">${fmtWhen(Date.now() / 1000 + dapp.realSecs(l.due - dapp.chainNow()))}</span>` : "");
 
   return `<div class="loan">
     <div class="loanmain">
@@ -238,7 +242,8 @@ function render() {
 
 async function refresh() {
   try {
-    const sto = await dapp.storage();
+    // dapp.refresh() reads the chain's clock and the balance; without it no deadline can be judged (2026-12-25)
+    const [sto] = await Promise.all([dapp.storage(), dapp.refresh()]);
     if (sto) lastSto = sto;
   } catch (e) { /* transient relay blip — keep the last good view rather than blanking the page */ }
   render();

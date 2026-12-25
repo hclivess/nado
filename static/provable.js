@@ -24,7 +24,15 @@ import { blake2bHash } from "./nadotx.js";
 // av[day] then stores that block's hash VALUE forever. Historical L1 blocks are NOT assumed fetchable
 // (nodes bootstrap from snapshots and prune bodies — a chain bisection breaks the day it's needed most),
 // so no verifier ever walks the chain: everyone reads the same number out of contract storage.
-export const todayIdx = () => Math.floor(Date.now() / 86400000);
+//
+// todayIdx(): the CHAIN's day, the only day a daily contract takes: anchor(day) wants exactly TIME // 86400 and
+// post(day) that day or its neighbour. null until the chain's clock has been read once.
+// INVARIANT: never the browser's date. TIME counts blocks at an assumed cadence and runs ahead (82 h on 2026-12-25);
+// while this read Date.now(), every anchor and post reverted and no daily challenge in any game could start from the
+// day the lead passed 24 h (last anchored day 20769, about 43 days before anybody noticed).
+let _chainTime = null;
+export const noteChainTime = (secs) => { if (Number(secs) > 0) _chainTime = Number(secs); };   // the SDK, at every cursor read
+export const todayIdx = () => _chainTime == null ? null : Math.floor(_chainTime / 86400);
 export function anchorOf(sto, _m, day) {
   const v = _m(sto, "av")[day];
   return v ? String(v) : null;
@@ -40,6 +48,7 @@ const _anchDrive = {};
 // long since mined, so a retry only ever chases a tx that is genuinely gone.
 const ANCH_RETRY_MS = 30000;
 export async function ensureAnchor(dapp, base, sto, _m, day) {
+  if (day == null) return null;                               // the chain's clock is not read yet: no day to seed
   const ready = anchorOf(sto, _m, day);
   if (ready) return ready;
   if (!dapp.me) return null;                                  // upkeep needs a signer; readers just wait
@@ -100,6 +109,7 @@ export function markDaily(slug, day) {
  */
 export async function seedDaily(dapp, o) {
   const { slug, day, base, getStorage, _m: m, tries = 20, everyMs = 3000, onProgress } = o;
+  if (day == null) return null;                  // see todayIdx: nothing to seed before the first clock read
   let sto = await getStorage();
   let anch = sto ? await ensureAnchor(dapp, base, sto, m, day).catch(() => null) : null;
   if (anch) { markDaily(slug, 0); return anch; }

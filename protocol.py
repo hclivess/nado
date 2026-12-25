@@ -3289,6 +3289,8 @@ CLIENT_EXPORTS = (
     "ALIAS_REGISTRATION_FEE", "ALIAS_REGISTRATION_FEE_V2", "ALIAS_MARKET_HEIGHT", "AUTO_BOND_MIN_RAW", "AUTO_BOND_DEFAULT_PERCENT",
     "INVITE_MIN_TIMELOCK", "INVITE_MAX_TIMELOCK",
     "CHAIN_GENERATION",
+    # a page turns a contract deadline (chain TIME) into real time left (static/nadodapp.js chainRate)
+    "GENESIS_TIMESTAMP",
     # the wallet offers a signature scheme per account (doc/signature-schemes.md)
     "SIG_SCHEME_SIZES", "SIG_SCHEMES_OFFERED", "SIG_ML44_ONLY_RECIPIENTS", "SIG_EVERYWHERE_HEIGHT", "SIG_ML44_ONLY_AFTER",
     "SLHDSA128F_HEIGHT", "SLH_EVERYWHERE_HEIGHT",

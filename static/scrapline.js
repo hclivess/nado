@@ -11,7 +11,7 @@ import { DuelGame } from "./duelgame.js";
 import * as E from "./scrapline-engine.js";
 import { ART } from "./scrapline-art.js";
 import { prand, Practice } from "./practice.js";   // practice-vs-computer + solo persistence
-import { anchorOf as anchorVal, ensureAnchor, verifyEntries, entriesFrom, seedDaily, pendingDaily, markDaily } from "./provable.js";   // provable daily claims (see doc/provable-practice.md)
+import { todayIdx, anchorOf as anchorVal, ensureAnchor, verifyEntries, entriesFrom, seedDaily, pendingDaily, markDaily } from "./provable.js";   // provable daily claims (see doc/provable-practice.md)
 
 const CID = "d624fe09b631773a607ddfaecb9e5191";
 const dapp = new NadoDapp({ cid: CID, app: "Scrapline" });
@@ -242,7 +242,7 @@ let soloSel = null;
 // binds (a) the FIRST FINALIZED L1 BLOCK of the UTC day — nobody can pre-grind tomorrow's run — and
 // (b) YOUR ADDRESS — a copied move list verifies only for its owner. Signed-out players get an "anon"
 // run they can play but never post; the daily button hints to sign in first.
-const today = () => Math.floor(Date.now() / 86400000);
+const today = todayIdx;   // INVARIANT: the CHAIN's day (provable.todayIdx), never Date.now(): the contract refuses the browser's
 let _anch = { day: 0, hash: null };
 // the anchor now lives in CONTRACT STORAGE (av[day], see _lib.daily_anchor) — read it out of any
 // storage snapshot; the dailySeed() button path below drives the pin/resolve calls when it's missing.

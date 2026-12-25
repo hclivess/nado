@@ -5,7 +5,7 @@ from ops.address_ops import validate_address
 from ops.block_ops import get_block_number
 from config import get_timestamp_seconds
 from hashing import create_nonce, blake2b_hash, canonical_bytes
-from ops import da_fetch, kv_ops
+from ops import da_fetch, faults, kv_ops
 import protocol as _P
 from protocol import (CHAIN_ID, MIN_TX_FEE, EPOCH_LENGTH, SLASH_BOND_PENALTY, B_MIN, FINALITY_DEPTH,
 
@@ -993,6 +993,7 @@ def tpm_pending_duties(tip: int, live) -> dict:
         try:
             drawn = tpm_drawn_challengers(rec, tip) or []
         except Exception:
+            faults.note()
             continue                                 # a window or beacon this node does not hold yet
         lo, hi = tpm_duty_bounds(rec, tip)
         if lo > hi:

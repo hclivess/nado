@@ -199,7 +199,7 @@ function statusText(mk) {
   if (mk.voided) return window.t("bet.stVoided", "called off — scores for nobody");
   if (mk.resolved) return window.t("bet.stResolved", "resolved — {label} won", { label: mk.labels[mk.winner] });
   if (mk.locked) return window.t("bet.stLocked", "locked — awaiting the result") + (mk.cur >= mk.deadline + VOID_GRACE_SEC ? window.t("bet.stPastDeadline", " (past the deadline — anyone can call it off)") : "");
-  const left = mk.cur != null ? fmtLeft(mk.lock - mk.cur) : "…";
+  const left = mk.cur != null ? fmtLeft(dapp.realSecs(mk.lock - mk.cur)) : "…";
   return window.t("bet.stOpen", "open — picks close in {left}", { left });
 }
 
@@ -288,6 +288,7 @@ function createMarket() {
   if (closeMin <= 0) return alertBar(window.t("bet.needClose", "Picks must close in a positive number of minutes."));
   if (thr && resolvers.length && thr > resolvers.length) return alertBar(window.t("bet.thrTooHigh", "Threshold can't exceed the number of resolvers."));
   const now = dapp.chainNow();
+  if (now == null) return alertBar(window.t("sdk.chainTimeWait", "Reading the chain's clock. Try again in a moment."));   // the browser's clock would list a match that is already closed
   const lock = Math.round(now + closeMin * 60);               // picks close closeMin minutes from now (epoch secs)
   const deadline = Math.round(lock + Math.max(voidHrs, 0.5) * 3600);   // anyone may call it off this long after close
   const id = marketIdFor([title, labels.join("\n"), source, ev, closeMin, voidHrs, resolvers.join(","), thr].join("|"));

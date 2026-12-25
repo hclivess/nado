@@ -1,3 +1,4 @@
+from ops import faults
 import asyncio
 import re
 import glob
@@ -376,6 +377,7 @@ def _our_hash_at(height):
         from ops.block_ops import get_block_hash_by_number
         return get_block_hash_by_number(int(height))
     except Exception:
+        faults.note()
         return None
 
 

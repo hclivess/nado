@@ -30,7 +30,7 @@ import json
 import threading
 
 import lmdb
-from ops import codec
+from ops import codec, faults
 
 from .data_ops import get_home
 from .files import write_json
@@ -272,6 +272,7 @@ def _publish_commit(txn, gen):
         try:
             fn(txn.touched, txn.dropped, gen)
         except Exception:
+            faults.note()
             pass
 
 
@@ -1187,6 +1188,7 @@ def attest_memo_prune(below_epoch: int):
                     if int(k.decode()) < int(below_epoch):
                         txn.delete(k, db=_dbs()["attest_memo"])
                 except Exception:
+                    faults.note()
                     continue
     _write(_do)
     with _attest_memo_lock:
@@ -1234,6 +1236,7 @@ def execsum_revert_prune(below_height: int):
                     if int(k.decode()) < int(below_height):
                         txn.delete(k, db=_dbs()["execsum_revert"])
                 except Exception:
+                    faults.note()
                     continue
     _write(_do)
 
@@ -2389,6 +2392,7 @@ def prune_tx_history(cutoff_height: int, max_rows: int = 20000):
             try:
                 rec = _unpack(raw)
             except Exception:
+                faults.note()
                 continue                          # unreadable row: leave it rather than guess
             if int(rec.get("block_number", 0)) < cutoff_height:
                 doomed.append((key, rec))
@@ -2405,6 +2409,7 @@ def prune_tx_history(cutoff_height: int, max_rows: int = 20000):
                 try:
                     txn.delete(addr.encode(), dv, db=db)
                 except Exception:
+                    faults.note()
                     pass
         return len(doomed)
     return _write(_do)
@@ -2583,6 +2588,7 @@ def devbind_rows():
                         continue
                     out.append((k.decode(), str(rec[0]), int(rec[1]), str(rec[2]) if len(rec) > 2 else "lease"))
                 except Exception:
+                    faults.note()
                     continue                                   # a row we cannot decode is not a device
         return out
     return _read(_do)

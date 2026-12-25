@@ -27,7 +27,7 @@ import time
 import os
 import shutil
 
-from ops import codec
+from ops import codec, faults
 from protocol import INDEX_RETENTION_NUM, INDEX_RETENTION_HASH, EPOCHW_ROOT_WINDOWED, regsnap_floor
 
 from ops.data_ops import get_home
@@ -781,6 +781,7 @@ def _check_in_background(home, inc_root):
             if txn is not None:
                 txn.abort()
         except Exception:
+            faults.note()
             pass                             # the environment was closed under us: the txn is gone already
 
     # INVARIANT: this check never fails the block it rides on. No reader slot or no thread to be had = try next period.

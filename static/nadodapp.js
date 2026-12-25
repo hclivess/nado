@@ -19,7 +19,12 @@ import { loadCrypto, blake2bHash } from "./nadotx.js";
 // not already place in it. Re-exported so a game imports them from the SDK like everything else (BLOCK_TIME for its
 // countdowns, EPOCH_LENGTH for beacon seats); tests/test_constant_mirrors.py refuses a literal copy anywhere in static/.
 import { EPOCH_LENGTH, BLOCK_TIME, DENOMINATION, ADDRESS_PREFIX, ADDRESS_BODY, ADDRESS_CHECKSUM, CHAIN_ID } from "/protocol.js";
+// INVARIANT: a constant that is NEW in protocol.CLIENT_EXPORTS is read through the namespace and may be undefined. After a
+// push this file is served from the new checkout while the old process still renders /protocol.js (up to ~90 s); a named
+// import of a missing export is a SyntaxError that stops EVERY app page, a missing property is only a default.
+import * as PROTO from "/protocol.js";
 import { hashWords } from "./blake2s.js";
+import { noteChainTime } from "./provable.js";   // the day a daily challenge belongs to is the chain's day
 import { icon } from "./icons.js";   // the drawn icons every game shares — never emoji (#233)
 export { loadCrypto, blake2bHash, EPOCH_LENGTH, BLOCK_TIME };
 
@@ -138,7 +143,7 @@ const FAIR_FACTS = {
   noHouse: ['<path d="M3 10l9-6 9 6M5 10v9h14v-9M3 21h18"/><path d="M4 4l16 16"/>', "fairNoHouse", "No house — players bank it"],
   cover: ['<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>', "fairCover", "Every win is covered up front"],
   autopay: ['<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>', "fairAutopay", "Wins pay out automatically"],
-  stall: ['<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3"/>', "fairStall", "Stalling never wins — it refunds"],
+  stall: ['<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3"/>', "fairStall", "Out of time loses the pot"],
   burn: ['<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/>', "fairBurn", "Fees are burned — no house wallet"],
   private: ['<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>', "fairPrivate", "Your secret never leaves your browser"],
   pool: ['<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 15c.9-.6 1.9-1 3-1 2.8 0 4 2 4 5"/>', "fairPool", "Winners split the whole pool"],
@@ -933,6 +938,12 @@ export async function renderScore(el, board, me, empty, prize) {
 //   - onPick(row, i): if given, every row whose `replay` is not false becomes a clickable "▶ replay this run"
 //     button. `replay` may be any handle the caller wants back (the entry, an id, …) — the SDK just returns
 //     the row. Boards that can't reconstruct a given run set replay:false on that row and it stays inert.
+// INVARIANT: a score's ts and day are chain TIME, which runs ahead of real time (see chainNow): convert before showing a
+// date, or a score posted this minute is stamped three days from now.
+let _clock = null;   // the dapp that last read the chain's clock
+const _realTs = (t) => t > 0 && _clock ? Math.min(Date.now() / 1000, Date.now() / 1000 - _clock.realSecs(_clock.now - t)) : t;
+const _scoredWhen = (r) => { const ts = Number(r.ts) || 0, day = Number(r.day) || 0;
+  return ts > 0 ? fmtWhen(_realTs(ts)) : fmtWhen(0, Math.floor(_realTs(day * 86400) / 86400)); };
 export async function renderTopScores(el, rows, me, empty, scoreHead, prize, onPick) {
   if (!el) return;
   if (!rows.length) { el.innerHTML = '<span class="dim">' + (empty || _t("noScores", "No scores yet — be the first on the board.")) + "</span>"; return; }
@@ -949,7 +960,7 @@ export async function renderTopScores(el, rows, me, empty, scoreHead, prize, onP
           + '><td>' + (i + 1) + "</td><td>" + disp(r.addr) + (you ? " (you)" : "")
           + (pick ? ' <span class="dim">▶</span>' : "")
           + (r.tag ? ' <span class="dim">' + r.tag + "</span>" : "") + '</td><td class="pos">' + r.score + "</td>"
-          + (showWhen ? '<td class="dim mono">' + esc(fmtWhen(r.ts, r.day)) + "</td>" : "")
+          + (showWhen ? '<td class="dim mono">' + esc(_scoredWhen(r)) + "</td>" : "")
           + (prize ? _prizeCell(i) : "") + "</tr>"; }).join("")
     + "</tbody></table>" + _prizeNote(prize);
   if (onPick) el.querySelectorAll("tr[data-pick]").forEach((tr) => { tr.style.cursor = "pointer";
@@ -2070,16 +2081,26 @@ export class NadoDapp {
       // "the game ate my egg" and "the chain is catching up". Only the FIRST observation seeds the clock.
       if (this._cursorAt == null || c !== this.cursor) this._cursorAt = this._nowMs();
       this.cursor = c;
-      if (s.block_ts != null) this.now = Number(s.block_ts);
+      if (s.block_ts != null) { this.now = Number(s.block_ts); _clock = this; noteChainTime(this.now); }
     } catch {}
   }
   // chainStalled(): ms the exec cursor has been frozen, or 0 while blocks are flowing. STALL_MS is ~7 block
   // times, so ordinary jitter (a slow block, one missed poll) never trips it — only a real halt does.
   chainStalled() { return this._cursorAt != null && this._nowMs() - this._cursorAt > STALL_MS ? this._nowMs() - this._cursorAt : 0; }
-  // chainNow(): the L1 wall-clock the contracts see (the TIME opcode), in epoch seconds. Prefer the chain's
-  // clock over the browser's so a skewed local clock can't misjudge a deadline; fall back to Date.now() until
-  // the first root poll lands.
-  chainNow() { return this.now != null ? this.now : Math.floor(Date.now() / 1000); }
+  // chainNow(): the clock the contracts see (the TIME opcode), in epoch seconds, or null until the first read of it.
+  // INVARIANT: it never falls back to the browser's clock, and no page compares a contract deadline with Date.now().
+  // TIME counts blocks at an assumed cadence, so it drifts: 82 h AHEAD of real time on 2026-12-25, when the lend page,
+  // judging a deadline by the browser, would have shown days left on a loan anybody could already close.
+  chainNow() { return this.now; }
+  // chainRate(): how many TIME seconds pass in one real second (1.06 on 2026-12-25), the average since genesis. A
+  // browser clock that is far off gives a senseless ratio; it is then read as 1. realSecs()/chainSecs() convert a
+  // LENGTH of time: what a person is told ("2 days left") is real time, what a contract stores is TIME.
+  chainRate() {
+    const g = PROTO.GENESIS_TIMESTAMP, r = this.now == null || !g ? 1 : (this.now - g) / (this._nowMs() / 1000 - g);
+    return r > 0.5 && r < 2 ? r : 1;
+  }
+  realSecs(chain) { return chain / this.chainRate(); }
+  chainSecs(real) { return Math.round(real * this.chainRate()); }
   // storage(opts): fetch the contract's PROVISIONAL storage. opts.append = list of APPEND-ONLY map names
   // (settled flags, moves, results, hit-counts — state that only ever GROWS and never legitimately reverts).
   // The provisional read tracks the L1 tip, so a shallow reorg can momentarily drop a just-included tx and make

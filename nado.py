@@ -9,7 +9,7 @@ import signal
 import socket
 import sys
 
-from ops import codec
+from ops import codec, faults
 from ops.gossip import should_gossip, gossip_targets
 from ops.message_gossip import newly_admitted
 from ops.stwo_relay import StwoRelay, make_handlers as _stwo_relay_handlers, STWO_RELAY_MAX_BODY
@@ -459,6 +459,7 @@ def _jobs_report():
     try:
         return jobs.report()
     except Exception:
+        faults.note()
         return None
 
 
@@ -563,6 +564,8 @@ async def status(request):
             # systemd state, the in-node samplers' last success, and `problems` — so a job that stops is seen from
             # /status and from every peer's status_pool instead of failing silently for days.
             "jobs": _jobs_report(),
+            # ERRORS THIS NODE SURVIVED (ops/faults.py): places and types only, never the message (it may hold an address)
+            "faults": faults.report(),
             "undo_shadow": _undo_shadow_status(),
             # PROOF RULE GATES (2026-09-23): a proof is judged by the rules of the block it lands in, and the
             # wallet's on-device prover must produce that format, so the heights are published here rather
@@ -648,6 +651,7 @@ async def status(request):
     try:
         return _resp(await asyncio.to_thread(_build))
     except Exception as e:
+        faults.note()
         return _resp(f"Error: {e}", status=403)
 
 
@@ -2859,6 +2863,7 @@ def _geo_compute():
             try:
                 write_json(_geo_cache_path(), cache)
             except Exception:
+                faults.note()
                 pass            # persistence is best-effort; the in-memory cache still serves
         except Exception as e:
             logger.warning(f"geo compute failed: {e}")
@@ -3940,6 +3945,7 @@ def _updates_disabled():
     try:
         return get_config().get("auto_update", True) is False
     except Exception:
+        faults.note()
         return False
 
 
@@ -4298,6 +4304,7 @@ async def make_app(port):
 
 """warning, no intensive operations or locks should be invoked from API interface"""
 logger = get_logger(logger_name="main_logger")
+faults.use_logger(logger)
 
 # DEVICE ATTESTATION KERNEL — REFUSE TO START without it once the rule is active. A node that updated the Python
 # code but did not build native/attest (no cargo, a failed build) would otherwise reject every register tx and
@@ -4571,12 +4578,14 @@ def _long_term_levels(tip):
         total = TREASURY_GENESIS + t["produced"] - t["fees"]
         out["supply"] = total - int(get_account(address=TREASURY_ADDRESS)["balance"])
     except Exception:
+        faults.note()
         pass
     try:
         from ops import kv_ops
         out["accounts"] = sum(1 for _a, acc in kv_ops.iter_accounts()
                               if int(acc.get("balance") or 0) + int(acc.get("bonded") or 0) > 0)
     except Exception:
+        faults.note()
         pass
     try:
         from ops import kv_ops
@@ -4586,10 +4595,12 @@ def _long_term_levels(tip):
         ep = epoch_of(tip + 1)
         out["identities"] = int(device_histogram(kv_ops.devbind_rows(), ep, set(get_open_registry(ep))).get("live_total") or 0)
     except Exception:
+        faults.note()
         pass
     try:
         out["chain_bytes"] = int(_chain_size()["total"])
     except Exception:
+        faults.note()
         pass
     return out
 
@@ -4615,6 +4626,7 @@ def _daily_stats_loop():
                     gauges["open"] = len(get_open_registry(epoch_of(tip + 1)))
                     gauges["bonded"] = len(get_bonded_registry())
                 except Exception:
+                    faults.note()
                     pass                                 # gauge unavailable this pass -> stays a null, never a fake 0
                 floors = {}
                 # consensus agreement gauges only once a quorum has FORMED (the attributes boot as 0)
@@ -4638,6 +4650,7 @@ def _daily_stats_loop():
                     from ops import treasury_history as _th
                     _th.scan(tip, _load_block)
                 except Exception:
+                    faults.note()
                     pass
         except Exception as e:
             logger.info(f"daily-stats sample failed (retrying next pass): {e}")

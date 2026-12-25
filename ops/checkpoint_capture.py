@@ -19,6 +19,7 @@ INVARIANTS
   * after a child ends for any reason, reader_check() frees its slot: a killed reader keeps its slot, and every page
     freed since its snapshot stays unusable, so the database file would grow without end.
 """
+from ops import faults
 import json
 import os
 import select
@@ -80,6 +81,7 @@ def _release_reader(home):
     try:
         kv_ops.get_env(home).reader_check()
     except Exception:
+        faults.note()
         pass                  # the next capture checks again
 
 

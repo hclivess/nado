@@ -7,7 +7,7 @@ import threading
 import time
 
 from config import get_config
-from ops import kv_ops, snapshot_ops
+from ops import faults, kv_ops, snapshot_ops
 from ops.account_ops import get_finalized_height
 from ops.block_ops import save_block, set_earliest_block_info, get_block, prune_block_bodies, prune_tx_history_window
 from ops.peer_ops import get_remote_status, own_ips
@@ -498,6 +498,7 @@ class HistoryDuties:
                                 recip = _alias_buy_seller(tx) or alias_ops.resolve_alias(tx["recipient"]) or tx["recipient"]
                                 rows.append((tx["txid"], h, tx["sender"], recip))
                             except Exception:
+                                faults.note()
                                 pass
                     h += 1
                     done += 1
@@ -509,6 +510,7 @@ class HistoryDuties:
                 try:
                     _json.dump({"next": h}, open(marker, "w"))
                 except Exception:
+                    faults.note()
                     pass
                 time.sleep(0.02)          # release the writer lock long enough for the core loop to take it
             try:
@@ -519,6 +521,7 @@ class HistoryDuties:
                 else:
                     _json.dump({"next": h}, open(marker, "w"))
             except Exception:
+                faults.note()
                 pass
             self.logger.warning(f"tx-history reindex: {done} blocks indexed ({start}..{h - 1})")
 

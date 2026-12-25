@@ -6,7 +6,7 @@ import json
 import secrets as _secrets
 import time
 
-from ops import kv_ops
+from ops import faults, kv_ops
 from ops.block_ops import get_block_hash_by_number
 from ops.data_ops import get_home
 from ops.files import write_json
@@ -434,6 +434,7 @@ class TpmDuties:
                 try:
                     return tpm_drawn_challengers(r, tip) or []
                 except Exception:
+                    faults.note()
                     return []               # a window this node cannot read yet: skip, the next pass retries
             drawn_of = {e: _drawn(r) for e, r in live}
             mine_count = sum(1 for e, _r in live if me in drawn_of[e])

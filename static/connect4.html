@@ -57,7 +57,7 @@ table.score .neg{color:var(--danger)}
 <body>
 <div class="wrap">
   <header><span class="logo"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="38" height="34" rx="4"/><circle cx="16" cy="17" r="4"/><circle cx="32" cy="17" r="4" fill="currentColor"/><circle cx="16" cy="31" r="4" fill="currentColor"/><circle cx="32" cy="31" r="4" fill="currentColor"/></svg></span><h1>NADO <span class="a" data-i18n="c4.title">Connect Four</span></h1><a class="hub" href="https://nadochain.com/apps" data-i18n="c4.allApps">🎮 All apps</a></header>
-  <p class="sub" data-i18n-html="c4.sub">The classic, for stakes — and the <b>contract itself is the referee</b>: every drop is checked on-chain (turn, gravity), four-in-a-row pays the pot to the winner <b>instantly</b>, a full board refunds both. No disputes possible. 🟢 moves first; each move lands in the next block (~6–12&nbsp;s). Stalling can't steal — a silent opponent only voids the game and refunds you.</p>
+  <p class="sub" data-i18n-html="c4.sub">The classic, for stakes — and the <b>contract itself is the referee</b>: every drop is checked on-chain (turn, gravity), four-in-a-row pays the pot to the winner <b>instantly</b>, a full board refunds both. No disputes possible. 🟢 moves first; each move lands in the next block (~6–12&nbsp;s). Each move has about 30&nbsp;minutes. When a player runs out of time, the pot goes to the one who was waiting.</p>
 
   <div id="status"></div>
 
@@ -93,7 +93,7 @@ table.score .neg{color:var(--danger)}
   <!-- NEW GAME -->
   <div class="card hidden" id="opencard">
     <h2 data-i18n="c4.startGame">🟢 Start a game</h2>
-    <p class="small dim" data-i18n-html="c4.startBlurb">Stake NADO; your opponent matches it — winner takes both, a draw refunds each. You play <b>🟢</b> and move first.</p>
+    <p class="small dim" data-i18n-html="c4.startBlurb">Stake NADO; your opponent matches it — winner takes both, a draw refunds each. You play <b>🟢</b> and move first. Stay close by: the clock starts when your opponent joins, about 30&nbsp;minutes per move, and running out of time loses the pot.</p>
     <div class="row">
       <input id="stakeAmt" value="1" placeholder="stake (NADO)" data-i18n-ph="c4.stakePh" inputmode="decimal" autocomplete="off">
       <button class="primary" id="btnNewGame" style="flex:0 0 auto" data-i18n="c4.openGame">Open a game</button>
@@ -130,7 +130,7 @@ table.score .neg{color:var(--danger)}
   <!-- FAIRNESS -->
   <div class="card" data-fair="referee,autopay,stall">
     <h2 data-i18n="c4.fairHead">Why nobody can cheat</h2>
-    <p class="small dim" data-i18n-html="c4.fairBody">Every move is a signed transaction bound to its exact turn number — replays and stale retries bounce off. The contract enforces whose turn it is, drops the disc by gravity itself, and detects four-in-a-row on-chain, paying the winner in the same instant. A full board refunds both stakes automatically. If your opponent walks away, the move clock (~30&nbsp;min) lets anyone refund the game — stalling only ever voids, never wins.</p>
+    <p class="small dim" data-i18n-html="c4.fairBody">Every move is a signed transaction bound to its exact turn number — replays and stale retries bounce off. The contract enforces whose turn it is, drops the disc by gravity itself, and detects four-in-a-row on-chain, paying the winner in the same instant. A full board refunds both stakes automatically. Each move has about 30&nbsp;minutes. When a player runs out of time, the pot goes to the one who was waiting.</p>
   </div>
 
   <!-- PRACTICE — free vs-computer game, fully in-browser -->

@@ -27,8 +27,10 @@ MM = importlib.util.module_from_spec(spec); spec.loader.exec_module(MM)      # k
 from execnode.games import otc as O
 
 DEX = open(os.path.join(ROOT, "static/dex.js"), encoding="utf-8").read()
-RULE = "const okAsk = fdl > nowS + 1800 && fdl < nowS + blocksLeft * 6 * 0.75;"
-check("dex.js's ask rule is the one this test runs", RULE in DEX)
+RULE = ("const otcTimely = (ask, expf, left, wall) => ask ? expf > wall + 1800 && expf < wall + left * 4.5"
+        " : expf > wall + left * 8 + OTC_MARGIN;")
+check("dex.js's ask rule is the one this test runs", RULE in DEX
+      and "if (!otcTimely(od.kind === OTC_ASK, fdl, blocksLeft, nowS)) {" in DEX)
 otc_src = open(os.path.join(ROOT, "execnode/games/otc.py"), encoding="utf-8").read()
 check("the contract's post and take checks are the inequalities modelled here",
       "m.require(m.time() + FOREIGN_MIN_S < m.arg(16))" in otc_src
@@ -73,7 +75,7 @@ check("...and the contract's take check holds at every one of those moments", no
 
 # taker_fills against dex.js's own line, on the cases above and on refused ones
 probe = cases[::211] + [(e, f + 10 ** 6, c, w) for e, f, c, w in cases[::401]] + [(e, w + 60, c, w) for e, f, c, w in cases[::397]]
-js = ("const out=[];for(const [expn,fdl,cur,nowS] of JSON.parse(require('fs').readFileSync(0,'utf8'))){const blocksLeft=Math.max(0,expn-cur);%s out.push(okAsk);}"
+js = ("const OTC_MARGIN=7200;const out=[];for(const [expn,fdl,cur,nowS] of JSON.parse(require('fs').readFileSync(0,'utf8'))){const blocksLeft=Math.max(0,expn-cur);%s out.push(otcTimely(true,fdl,blocksLeft,nowS));}"
       "console.log(JSON.stringify(out))") % RULE
 got = json.loads(subprocess.run(["node", "-e", js], input=json.dumps(probe), capture_output=True, text=True, check=True).stdout)
 mine = [MM.taker_fills(*p) for p in probe]

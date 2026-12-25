@@ -1270,6 +1270,29 @@ function otcOrdersOf(otcSto) {
     parent: Number(g("parent", o) || 0), taken: BigInt(g("taken", o) || 0), hvm: String(g("hvm", o) || "0"),
   })).filter((x) => x.kind);
 }
+// --- the two deadlines of an order -------------------------------------------------------------------------------------
+// The contract (otc.py post/fill) judges expf by the CHAIN's clock, which counts blocks and was 82 h ahead of real time on
+// 2026-12-25; the counterparty's page (otcTimely, below) and the foreign chain judge it by REAL time. Until that day this
+// page placed expf by the chain's clock alone, so every sell order posted here was refused by its own take button. The same
+// rule as scripts/otc_mm.py ask_window/bid_window. Returns { expn, expf }, "clock" (no chain time yet) or "long".
+const OTC_FOREIGN_MIN = 3600, OTC_MARGIN = 7200, OTC_FOREIGN_MAX = 29 * 86400;   // HtlcEth and the Solana program cap a lock at 30 days
+/** May a taker fill by REAL time? The leg the secret's holder claims must end first (otc.py §6.3). */
+const otcTimely = (ask, expf, left, wall) => ask ? expf > wall + 1800 && expf < wall + left * 4.5 : expf > wall + left * 8 + OTC_MARGIN;
+function otcWindow(kind, blocks, cursor, chain, wall) {
+  if (chain == null || cursor == null) return "clock";
+  if (kind === OTC_ASK) {
+    const open = Math.max(3600, Math.floor(blocks * 1.5));            // how long it stays fillable
+    const expf = Math.max(chain + OTC_FOREIGN_MIN, wall + 1800) + open + 7200;
+    if (expf > wall + OTC_FOREIGN_MAX) return "long";
+    const n = Math.max(blocks, Math.ceil((expf + OTC_MARGIN - chain) / 6), Math.ceil((expf - wall + open) / 4.5)) + 600;   // the order lands some blocks later
+    return { expn: cursor + n, expf };
+  }
+  const expf = Math.max(chain + blocks * 6 + OTC_MARGIN + 3600 + blocks, wall + blocks * 8 + OTC_MARGIN + 3600);   // + blocks: the chain's clock gains up to 1 s a block
+  return expf > wall + OTC_FOREIGN_MAX ? "long" : { expn: cursor + blocks, expf };
+}
+/** The longest buy order both clocks allow, in blocks. */
+const otcLongestBid = (chain, wall) => Math.max(0, Math.floor(Math.min((wall + OTC_FOREIGN_MAX - chain - OTC_MARGIN - 3600) / 7, (OTC_FOREIGN_MAX - OTC_MARGIN - 3600) / 8)));
+
 const otcLeft = (od) => od.expn - (dapp.cursor || 0);          // blocks until the refund window opens
 
 // ---- PARTIAL FILLS (#236, otc.py fill_part / arm): an order is taken in parts, each part a child order of its own with
@@ -2459,31 +2482,12 @@ async function otcPost() {
   otcSaveRec(o, Object.assign({ s: sHex }, kp || {})); // BEFORE the wallet redirect can navigate away
   const hsha = await sha256Hex(sHex);
   const vmParts = otcVmParts(sHex);            // the four hashlocks, eight 32-bit halves
-  // expf: the FOREIGN leg's deadline both parties sign. Advisory to the VM (it cannot read that chain);
-  // the wallet suggests ~60% of the NADO window in unix seconds so the foreign refund opens first (§6.3).
-  // Derive the foreign deadline from CHAIN time, not the poster's clock, and keep it comfortably inside
-  // the NADO window (§6.3): the foreign side must be refundable BEFORE the NADO escrow unlocks.
-  const nowSec = (dapp.chainNow && dapp.chainNow()) || Math.floor(Date.now() / 1000);
-  // Land in the middle of the window the contract enforces (§6.3, otc.py FOREIGN_MIN_S/FOREIGN_MARGIN_S):
-  // late enough for the foreign leg to be funded and confirmed, early enough to refund before the NADO side.
-  const FOREIGN_MIN_S = 3600, FOREIGN_MARGIN_S = 7200, windowS = blocks * 6;
-  // Every foreign HTLC template caps its deadline (HtlcEth / the Solana program: 30 days), so the deadline
-  // this order carries must be reachable there — otherwise the lock reverts and the order can only expire.
-  const FOREIGN_MAX_S = 29 * 24 * 3600;
-  if (windowS < FOREIGN_MIN_S + FOREIGN_MARGIN_S + 1800)
-    return alertBar(LT("expShort", "That expiry is too short for a {c} swap — use at least {n} blocks.", { c: (NETS[$("otcNet").value] || {}).coin || LT("crossWord", "cross-chain"), n: Math.ceil((FOREIGN_MIN_S + FOREIGN_MARGIN_S + 1800) / 6) }));
-  // §6.3 is KIND-DEPENDENT (otc.py post): the maker generates the secret for both kinds, and the leg the
-  // maker FUNDS must outlast the leg they CLAIM. ASK: maker funds NADO, so the foreign deadline sits
-  // inside the NADO window. BID: maker funds the foreign leg, so its deadline sits PAST the NADO window.
-  let expf;
-  if (kind === OTC_ASK) expf = Math.floor(nowSec + (FOREIGN_MIN_S + windowS - FOREIGN_MARGIN_S) / 2);
-  else {
-    expf = Math.floor(nowSec + windowS + FOREIGN_MARGIN_S + 3600);
-    if (expf > nowSec + FOREIGN_MAX_S)
-      return alertBar(LT("expLong", "A buy order's {c} lock must outlast its NADO expiry, and that chain allows at most 30 days — use at most {n} blocks.", { c: (NETS[$("otcNet").value] || {}).coin || LT("foreignWord", "foreign"), n: Math.floor((FOREIGN_MAX_S - FOREIGN_MARGIN_S - 3600) / 6) }));
-  }
-  if (expf > nowSec + FOREIGN_MAX_S) expf = nowSec + FOREIGN_MAX_S;   // ASK: clamp long NADO windows; the margin still holds
-  const expn = (dapp.cursor || 0) + blocks;
+  // expn/expf: both deadlines the parties sign. otcWindow makes them hold on the chain's clock AND on real time.
+  const win = otcWindow(kind, blocks, dapp.cursor, dapp.chainNow(), Math.floor(Date.now() / 1000));
+  if (win === "clock") return alertBar(window.t("sdk.chainTimeWait", "Reading the chain's clock. Try again in a moment."));
+  if (win === "long")
+    return alertBar(LT("expLong", "A buy order's {c} lock must outlast its NADO expiry, and that chain allows at most 30 days — use at most {n} blocks.", { c: (NETS[$("otcNet").value] || {}).coin || LT("foreignWord", "foreign"), n: otcLongestBid(dapp.chainNow(), Math.floor(Date.now() / 1000)) }));
+  const { expn, expf } = win, openFor = expn - dapp.cursor;       // an ASK may need more blocks than the form asked for
   {
     const coinName = tokenV ? (tokensFor(netSelV)[tokenV] || {}).sym || LT("tokensWord", "tokens") : (NETS[netSelV] || {}).coin || LT("coinsWord", "coins");
     const nadoF = Number(rawToNado(raw.toString())), price = nadoF > 0 ? Number(famt) / nadoF : 0;
@@ -2494,7 +2498,7 @@ async function otcPost() {
       rows: [{ k: LT("youGive", "You give"), v: give }, { k: LT("youGet", "You receive"), v: get },
              { k: LT("rowPrice", "Price"), v: `1 NADO = ${fmtPrice(price)} ${coinName}` },
              { k: LT("rowPaidTo", "Paid to"), v: faddr.slice(0, 14) + "…" + faddr.slice(-6) },
-             { k: LT("rowOpenFor", "Open for"), v: `≈ ${blocksToTime(blocks)}` }],
+             { k: LT("rowOpenFor", "Open for"), v: `≈ ${blocksToTime(openFor)}` }],
       confirmText: LT("otcPostBtn", "Post order") })) { otcForget(o); return; }
   }
   const box = $("otcSecretBox"); if (box) { box.classList.remove("hidden"); $("otcSecretHex").textContent = sHex + (kp ? "  ·  " + LT("btcKeyLbl", "BTC key:") + " " + kp.k : ""); }
@@ -2566,9 +2570,7 @@ async function otcAction(what, o, btn) {
     const nowS = Math.floor(Date.now() / 1000);
     const blocksLeft = Math.max(0, (od.expn - (dapp.cursor || 0)));
     const fdl = Number(od.expf) || 0;
-    const okAsk = fdl > nowS + 1800 && fdl < nowS + blocksLeft * 6 * 0.75;
-    const okBid = fdl > nowS + blocksLeft * 8 + 7200;
-    if (od.kind === OTC_ASK ? !okAsk : !okBid) {
+    if (!otcTimely(od.kind === OTC_ASK, fdl, blocksLeft, nowS)) {
       return alertBar(LT("fillUnsafe",
         "This order's foreign deadline does not line up with its NADO expiry — filling it could let the maker reclaim their own lock and still take yours. Not safe to fill."));
     }
@@ -2674,7 +2676,7 @@ async function otcAction(what, o, btn) {
     if (known === null) return alertBar(LT("lkCheck", "Couldn't check for an earlier lock just now. Try again in a moment."));
     if (known) { SWAP[o] = null; swapRefresh(od); return alertBar(LT("lkFound", "You already locked the NADO for this swap. It is being recorded on the order.")); }
     const blocks = Math.max(1, od.expn - (dapp.cursor || 0));
-    if (!sells && !(Number(od.expf) > Math.floor(Date.now() / 1000) + blocks * 8 + 7200)) {   // C3, at lock time
+    if (!sells && !otcTimely(false, Number(od.expf) || 0, blocks, Math.floor(Date.now() / 1000))) {   // C3, at lock time
       return alertBar(LT("lkUnsafe",
         "The maker's foreign deadline no longer sits safely past this order's NADO expiry (judged by your clock, not the chain's). Locking now could let the maker reclaim their lock and still take yours."));
     }

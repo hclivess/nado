@@ -265,6 +265,7 @@ def _ckpt_maybe_persist(prev_cursor, cursor):
                     except OSError:
                         pass
     except Exception:
+        faults.note()
         pass
 
 
@@ -442,7 +443,7 @@ async def _recover_from_revert(session, status, reason):
 # --- DA layer: erasure-coded availability for the shielded-transfer STARK proofs (too big for an L1 blob,
 # so only the transfer STATEMENT + the proof's `commitment` ride on-chain). This node keeps a local DaStore;
 # NADO_DA_URL is a peer DA node to fetch a proof from by commitment when we don't hold it locally.
-from ops import da
+from ops import da, faults
 from ops.da_store import DaStore, reconstruct_from
 from ops.files import replace_file
 DA_DIR = os.environ.get("NADO_EXEC_DA", "exec_da")
@@ -1075,6 +1076,7 @@ async def _stwo_settle_bundle_inner(session, ns, st, cur, SETTLE_PROOF_MAX_SPAN,
         try:
             await da_announce(session, c)
         except Exception:
+            faults.note()
             pass                                          # best-effort: peers still fetch on demand
     except Exception as e:
         globals()["_settle_publishing"] = 0.0
@@ -1272,6 +1274,7 @@ async def maybe_settle(session):
                               f"lineage is non-canonical. Muting attestations until repair-bootstrap "
                               f"adopts the settled checkpoint.", flush=True)
             except Exception:
+                faults.note()
                 pass  # best-effort; the gate below still holds
             # COMPLETENESS GATE. window_canonical() checks the RANDOMNESS window against a MOVING
             # retention horizon — it self-heals with time even when the state underneath was built over
@@ -1343,6 +1346,7 @@ async def maybe_settle(session):
                 _fresh = await _get_json(session, "/get_latest_block")
                 target = int(_fresh["block_number"]) + (SETTLE_PROOF_TX_MARGIN if stwo_c else 12)
             except Exception:
+                faults.note()
                 pass                                       # keep the old deadline rather than skip the settle
             # CURSOR QUANTIZATION (2026-08-20). A bare attestation only counts toward the quorum when
             # other settlers attest the IDENTICAL (cursor, root) — and free-running checkpoint cadences
@@ -1375,6 +1379,7 @@ async def maybe_settle(session):
                     _fresh = await _get_json(session, "/get_latest_block")
                     target = int(_fresh["block_number"]) + 12
                 except Exception:
+                    faults.note()
                     pass
                 tx = construct_settle_tx(keys, cur, root, target, ns=ns)
                 out = await _submit_settle(session, tx)
@@ -1434,6 +1439,7 @@ async def maybe_settle(session):
                     _pre = await _get_json(session, f"/get_settled?ns={ns}")
                     _settle_pending[ns]["pre_cursor"] = int((_pre or {}).get("exec_cursor", -1))
                 except Exception:
+                    faults.note()
                     pass
         if ok_any:
             _last_settled_cursor = state.cursor
@@ -1632,6 +1638,7 @@ async def _apply_block_inner(session, states_map, default_state, block, verbose=
                 try:
                     DA.pin(d["proof_da"], int(h) + DA_PIN_BLOCKS, cap=DA_PIN_MAX)
                 except Exception:
+                    faults.note()
                     pass                                       # availability bookkeeping never fails a block
                 resolved[tx.get("txid")] = (inject, bb.decode())
             except Exception as e:
@@ -1661,6 +1668,7 @@ async def _apply_block_inner(session, states_map, default_state, block, verbose=
         try:
             DA.expire_pins(h)
         except Exception:
+            faults.note()
             pass
     return True
 
@@ -2060,6 +2068,7 @@ def _observe_settles(block, our_attested):
             for old in [c for c in _settle_observed[ns] if c < sc - 2000]:
                 del _settle_observed[ns][old]
     except Exception:
+        faults.note()
         pass
 
 
@@ -2175,6 +2184,7 @@ async def _root_pool_probe(session):
         pr = await _get_json(session, "/peers")
         peers = (pr.get("peers") or []) if isinstance(pr, dict) else []
     except Exception:
+        faults.note()
         return
     for ns, st in states.items():
         if not st.boundary_roots:
@@ -2526,6 +2536,7 @@ async def tail_loop():
                             try:
                                 _st.note_root_point()
                             except Exception:
+                                faults.note()
                                 pass                           # bookkeeping must never stall the tail
                     # EXEC HASH POOL entry (see ExecState.boundary_roots): at every epoch-boundary cursor,
                     # record the root — the exactly-comparable point the root-pool probe below compares
@@ -3297,6 +3308,7 @@ async def h_root(request):
     return web.json_response({"ns": request.query.get("ns", "default"),
                               "state_root": st.state_root() if want_root else None,
                               "cursor": st.cursor, "block_ts": st.block_ts, "contracts": len(st.contracts), "l1": L1,
+                              "faults": faults.report(),          # errors this process survived (ops/faults.py)
                               # non-empty while this node's exec state is known to belong to an abandoned
                               # chain and is awaiting a recovery source (see FINALITY-REVERT PROBE)
                               "stranded": dict(STRANDED) if STRANDED else None})

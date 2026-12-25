@@ -17,7 +17,7 @@ from loops.history_duties import HistoryDuties
 from loops.pass_loop import PassLoop
 from loops.tpm_duties import TpmDuties
 from loops.validator_duties import ValidatorDuties
-from ops import fork_resolution, kv_ops, ruleset, snapshot_ops
+from ops import faults, fork_resolution, kv_ops, ruleset, snapshot_ops
 from ops.block_ops import (
     knows_block, get_blocks_after, SYNC_BATCH_MAX, get_block_candidate, save_block, get_block, sign_block,
     get_block_hash_by_number)
@@ -551,6 +551,7 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
             bh = get_block_hash_by_number(h)
             return {"block_hash": bh, "block_number": h} if bh else None
         except Exception:
+            faults.note()
             return None
 
     def _root_known_to(self, peer) -> bool:
@@ -800,6 +801,7 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
                         if isinstance(v, dict) and isinstance(v.get("latest_block_height"), int))
             return hs[len(hs) // 2] if hs else 0
         except Exception:
+            faults.note()
             return 0
 
     def _depth_floor_corroborated(self) -> bool:
@@ -1349,6 +1351,7 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
                     _f.write(_json.dumps(_d) + "\n")
                 break                                    # the first divergent block is the seed
         except Exception:
+            faults.note()
             pass
 
     def _adopt_branch(self, anc):
@@ -1628,6 +1631,7 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
                 from ops import rollback_stats
                 rollback_stats.record_emergency()
             except Exception:
+                faults.note()
                 pass
         self.memserver.rollbacks = 0            # fresh burst: per-burst rollback rate limit (see docstring)
         if self.snapshot_bootstrap():
@@ -2111,6 +2115,7 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
             try:
                 self.memserver.merge_transaction(_tx, user_origin=True)
             except Exception:
+                faults.note()
                 pass
 
         # ALWAYS count the rollback (even under force_sync_ip): the finalized floor is the hard
@@ -2127,6 +2132,7 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
             return {h for p, h in self.consensus.block_hash_pool.copy().items()
                     if h and self.consensus.tip_source_benched(p)}
         except Exception:
+            faults.note()
             return set()
 
     def _reject_heaviest_tip(self):

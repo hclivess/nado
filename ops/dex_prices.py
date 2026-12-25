@@ -25,6 +25,7 @@ volume] for the life of the chain, in static/market/history.json. INVARIANTS:
     back as anything this node still holds;
   * it carries the chain id and restarts on a reroll, exactly like the samples.
 """
+from ops import faults
 import json
 import os
 import re
@@ -125,6 +126,7 @@ def load(chain_id):
         if doc.get("chain_id") == chain_id and isinstance(doc.get("pools"), dict):
             return doc
     except Exception:
+        faults.note(expected=(FileNotFoundError,))
         pass
     return {"chain_id": chain_id, "pools": {}}
 
@@ -239,6 +241,7 @@ def history(chain_id):
             _hist = doc
             return _hist
     except Exception:
+        faults.note(expected=(FileNotFoundError,))
         pass
     _hist = {"chain_id": chain_id, "tf": HOUR, "pools": {}}
     return _hist
@@ -342,12 +345,14 @@ def sample_once(chain_id):
     try:
         prices, res, fills = sample(amm, otc)
     except Exception:
+        faults.note()
         return None                                   # no exec node here (fleet nodes run none) or it is restarting
     now = int(time.time())
     doc = fold(load(chain_id), prices, res, fills, now)
     try:
         refresh_ref(doc, now)
     except Exception:
+        faults.note()
         pass                                          # a label: never lose the samples for it
     closed = roll(doc, prices, now)
     hist = history(chain_id)

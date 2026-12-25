@@ -2,7 +2,7 @@ import json
 import os
 import time
 
-from ops import codec
+from ops import codec, faults
 from .account_ops import get_bonded_registry, get_open_registry, fetch_totals, get_account
 from config import get_timestamp_seconds, get_config
 from .data_ops import average, get_home, is_hex_hash
@@ -420,6 +420,7 @@ def get_block_number(number):
             return False
         return get_block(block_hash)
     except Exception:
+        faults.note()
         return False
 
 
@@ -434,6 +435,7 @@ def genesis_hash_cached():
         try:
             _GENESIS_HASH_CACHE[0] = get_block_hash_by_number(0)
         except Exception:
+            faults.note()
             return None
     return _GENESIS_HASH_CACHE[0]
 
@@ -443,6 +445,7 @@ def get_block_hash_by_number(number):
     try:
         return kv_ops.hash_by_number(number)
     except Exception:
+        faults.note()
         return None
 
 
@@ -793,6 +796,7 @@ def block_already_indexed(block_hash):
     try:
         return kv_ops.block_hash_indexed(block_hash)
     except Exception:
+        faults.note()
         return False
 
 
@@ -946,6 +950,7 @@ def get_block_ends_info(logger):
                     try:
                         _update_block_ends({"earliest_block": earliest_block["block_hash"]}, logger=logger)
                     except Exception:
+                        faults.note()
                         pass
 
             block_ends = {"earliest_block": earliest_block,

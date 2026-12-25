@@ -1,3 +1,4 @@
+from ops import faults
 import time
 
 from config import get_timestamp_seconds
@@ -308,6 +309,7 @@ class ConsensusClient(PassLoop):
                             f"({[str(x)[:15] for x in _best]}); our checkpoint cannot win a bootstrap "
                             f"quorum vote — a payload row is leaking node-local state into the digest")
         except Exception:
+            faults.note()
             pass
 
         # FLEET-BLIND RELEASE VALVE (2026-07-30, .210 post-reroll). Peer-benching is PER-PEER anti-DoS:

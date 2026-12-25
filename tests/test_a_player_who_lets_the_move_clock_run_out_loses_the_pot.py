@@ -65,4 +65,38 @@ from execnode.games import chess, stormhold, pool
 for name, mod in (("chess", chess), ("stormhold", stormhold), ("pool", pool)):
     T.check(f"{name}: abort is the refund abort, not the timeout win",
             mod.SRC["abort"] == tictactoe.ABORT_REFUND and mod.SRC["abort"] != tictactoe.SRC["abort"])
+# THE PAGES SAY WHAT THE CONTRACT DOES (found 2026-12-25): for two months after abort became a timeout win, the three
+# pages, the lobby and the shared badge still promised a refund ("stalling only ever voids"), in all 17 languages — a
+# player who believed it left the table and lost the stake. Whoever changes `abort` changes these texts with it.
+import json, re
+def table(n):
+    return json.load(open(os.path.join(_harness.ROOT, "static", "i18n_games", n + ".json"), encoding="utf-8"))
+MIN = re.compile(r"30(&nbsp;|\u00a0| )")
+RULE = "When a player runs out of time, the pot goes to the one who was waiting."
+lobby, sdk = table("gameslobby"), table("sdk")
+T.check("the move clock is still the ~30 minutes the pages name", 25 <= tictactoe.MOVE_CLOCK * 6.5 / 60 <= 35, tictactoe.MOVE_CLOCK)
+for name, p in (("tictactoe", "ttt"), ("connect4", "c4"), ("reversi", "rv")):
+    d = table(name)
+    page = open(os.path.join(_harness.ROOT, "static", name + ".html"), encoding="utf-8").read()
+    T.check(f"{name}: all 17 languages are there", len(d) == 17, len(d))
+    for k in ("sub", "fairBody"):
+        T.check(f"{name}: {k} says the waiting player takes the pot, on the page too",
+                d["en"][f"{p}.{k}"].endswith(RULE) and d["en"][f"{p}.{k}"] in page)
+        tails = {l: re.split(MIN, d[l][f"{p}.{k}"])[-1] for l in d}
+        other = {l: re.split(MIN, d[l][f"{p}.{'fairBody' if k == 'sub' else 'sub'}"])[-1] for l in d}
+        T.check(f"{name}: {k} ends on that rule in every language", tails == other
+                and all(MIN.search(d[l][f"{p}.{k}"]) for l in d), [l for l in d if tails[l] != other[l]])
+    T.check(f"{name}: whoever opens a table is told, before staking, that the clock starts at the join",
+            all(MIN.search(d[l][p + ".startBlurb"]) for l in d) and "starts when your opponent joins" in d["en"][p + ".startBlurb"]
+            and d["en"][p + ".startBlurb"] in page)
+for k in ("games.ttt.blurb", "games.connect4.blurb"):
+    T.check(f"the lobby's {k} says the same", lobby["en"][k].endswith(RULE) and all(MIN.search(lobby[l][k]) for l in lobby))
+# the badge belongs to the games that pay on time, and to no refund game
+badged = sorted(f[:-5] for f in os.listdir(os.path.join(_harness.ROOT, "static")) if f.endswith(".html") and re.search(
+    r'data-fair="[^"]*\bstall\b', open(os.path.join(_harness.ROOT, "static", f), encoding="utf-8").read()))
+T.check("the 'out of time loses the pot' badge stands on exactly the four games whose clock pays",
+        badged == ["battleship", "connect4", "reversi", "tictactoe"], badged)
+js = open(os.path.join(_harness.ROOT, "static", "nadodapp.js"), encoding="utf-8").read()
+T.check("the badge says so, in the SDK and its table", '"fairStall", "Out of time loses the pot"' in js
+        and sdk["en"]["sdk.fairStall"] == "Out of time loses the pot" and len({sdk[l]["sdk.fairStall"] for l in sdk}) == 17)
 T.done("ALL PASS — a player who lets the move clock run out loses the pot")
