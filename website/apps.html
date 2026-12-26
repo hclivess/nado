@@ -173,6 +173,7 @@ const SVG = {
   dex:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
     <path d="M8 18h22l-6-6 4-4 13 13-13 13-4-4 6-6H8z" fill="#35d6b4"/>
     <path d="M40 30H18l6 6-4 4L7 27 20 14l4 4-6 6h22z" fill="#00ad93" opacity=".75"/></svg>`,
+  autociv:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="9" fill="#0d3b40" stroke="#1f6f78" stroke-width="2"/><path d="M9 34c5-3 9-2 15-1s10 1 15-1v3a5 5 0 0 1-5 4H14a5 5 0 0 1-5-5z" fill="#3f9a6b"/><path d="M13 33V21h7v12z" fill="#d94f32"/><path d="M20 33V17l7-5 7 5v16z" fill="#ff6b4a"/><path d="M25 33v-6h4v6z" fill="#0d3b40"/><path d="M27 12V7l5 2-5 2" fill="#ffd27a" stroke="#ffd27a"/></svg>`,
   land:`<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
     <circle cx="24" cy="24" r="17" fill="#2f6fc8" stroke="#1b3a66" stroke-width="2"/>
     <path d="M13 17c4-3 8-2 10 1s6 2 8-1M10 27c5 1 7 4 12 3s7 4 11 2M20 37c2-3 6-3 9-1" fill="none" stroke="#5aa64a" stroke-width="4" stroke-linecap="round"/>
@@ -243,6 +244,10 @@ const GAMES = [
   { svg:SVG.land, name:"Land", tag:"Early build", live:true, early:true, slug:"land", url:"https://land.nadochain.com",
     blurb:"One shared planet, built block by block on plots you can own. Gather with your hands, make tools, build houses and towns, grow crops and fly crafts you put together yourself — a world still being built, played as it grows.",
     meta:["Own your plot","Gather, craft, build","Fly what you build","Early build"] },
+  // AUTOCIV: runs apart from the node on its own server. It is free and touches no wallet, so no faucet pill and no stake text.
+  { svg:SVG.autociv, name:"AutoCiv", tag:"Live", live:true, slug:"autociv", url:"https://autociv.nadochain.com",
+    blurb:"A 3D real-time strategy game in your browser. Raise farms, workshops, towers and cities on an island, research upgrades and lead your army against the computer or friends in an online room. Free to play, with no account and no NADO at stake.",
+    meta:["Solo or up to 8 online","8 factions","Matches of 5 to 20 minutes","Free, no account"] },
   { svg:SVG.reimburse, name:"NADO 2022 claims", tag:"Live", live:true, slug:"reimburse", url:"https://reimburse.nadochain.com",
     kind:"tool", kindLabel:"not a game — for holders of the 2022 network",
     blurb:"Held NADO on the 2022 network? Prove the address is yours with your 2022 key — the page signs your claim in your browser and the key never leaves it — and name the NADO address to be repaid. Every claim is public: who claimed, their 2022 and NADO addresses, and what each may be repaid at today's rate, NADO issued a minute now against the 2022 network's. The treasury pays manually after the distribution is voted on.",

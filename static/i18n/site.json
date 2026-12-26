@@ -95,7 +95,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Apps",
-  "sitebar.forum": "Forum"
+  "sitebar.forum": "Forum",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "A 3D real-time strategy game in your browser. Raise farms, workshops, towers and cities on an island, research upgrades and lead your army against the computer or friends in an online room. Free to play, with no account and no NADO at stake.",
+  "games.autociv.m0": "Solo or up to 8 online",
+  "games.autociv.m1": "8 factions",
+  "games.autociv.m2": "Matches of 5 to 20 minutes",
+  "games.autociv.m3": "Free, no account"
  },
  "cs": {
   "apps.fairBody": "Každá hra je běžný <b>kontrakt na řetězci</b> v exekuční vrstvě NADO, bez zvláštního serveru a bez účtu kasina. <b>V soubojích vidí všichni u stolu stejné rozdání</b> dřív, než vsadí, nebo hrají na otevřené desce, takže bank bere lepší hra. Kde hráči plánují tajně, plán se nejdřív zapečetí na řetězci a kontrakt ho potom zkontroluje. Sázky drží a vyplácí sám kontrakt a nic se nerazí ani neztratí. Váš klíč nikdy neopustí vaši <a href=\"https://get.nadochain.com/\">peněženku NADO</a>; každá aplikace vás tam jen pošle podepsat. V ostatních aplikacích, jako jsou Lend a DEX, jsou podmínky pevné ve chvíli podpisu. Tři položky fungují jinak a každá to vysvětluje na své stránce: Land běží na herním serveru, Pozvi a vydělej se vyplácí z faucetu a nároky z roku 2022 vyplácí pokladna po hlasování. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Podívejte se, jak kontrakty fungují →</a>",
@@ -193,7 +199,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Aplikace",
-  "sitebar.forum": "Fórum"
+  "sitebar.forum": "Fórum",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "3D strategie v reálném čase přímo v prohlížeči. Stavějte na ostrově farmy, dílny, věže a města, zkoumejte vylepšení a veďte armádu proti počítači nebo přátelům v online místnosti. Zdarma, bez účtu a bez sázek v NADO.",
+  "games.autociv.m0": "Sólo nebo až 8 hráčů online",
+  "games.autociv.m1": "8 frakcí",
+  "games.autociv.m2": "Zápasy na 5 až 20 minut",
+  "games.autociv.m3": "Zdarma, bez účtu"
  },
  "es": {
   "apps.fairBody": "Cada juego es un <b>contrato en la cadena</b> corriente de la capa de ejecución de NADO, sin servidor especial y sin cuenta de la casa. <b>En los duelos todos en la mesa ven el mismo reparto</b> antes de apostar, o juegan en un tablero abierto, así que el bote es para quien juega mejor. Cuando se planea en secreto, el plan se sella primero en la cadena y el contrato lo comprueba después. El propio contrato guarda y paga las apuestas, y nada se acuña ni se pierde. Tu clave nunca sale de tu <a href=\"https://get.nadochain.com/\">cartera NADO</a>; cada aplicación solo te lleva allí a firmar. En las demás aplicaciones, como Lend y el DEX, las condiciones quedan fijadas al firmar. Tres entradas funcionan de otro modo y cada una lo explica en su página: Land corre en un servidor de mundo, Invita y gana se paga desde el faucet y las reclamaciones de 2022 las paga la tesorería tras una votación. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Mira cómo funcionan los contratos →</a>",
@@ -291,7 +303,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Apps",
-  "sitebar.forum": "Foro"
+  "sitebar.forum": "Foro",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Un juego de estrategia en tiempo real en 3D en tu navegador. Levanta granjas, talleres, torres y ciudades en una isla, investiga mejoras y dirige tu ejército contra el ordenador o tus amigos en una sala en línea. Gratis, sin cuenta y sin apostar NADO.",
+  "games.autociv.m0": "Solo o hasta 8 en línea",
+  "games.autociv.m1": "8 facciones",
+  "games.autociv.m2": "Partidas de 5 a 20 minutos",
+  "games.autociv.m3": "Gratis, sin cuenta"
  },
  "pt": {
   "apps.fairBody": "Cada jogo é um <b>contrato na cadeia</b> comum na camada de execução da NADO, sem servidor especial e sem conta da casa. <b>Nos duelos, todos à mesa veem a mesma distribuição</b> antes de apostar, ou jogam em um tabuleiro aberto, então o pote vai para quem joga melhor. Quando se planeja em segredo, o plano é selado primeiro na cadeia e conferido depois pelo contrato. O próprio contrato guarda e paga as apostas, e nada é cunhado nem perdido. Sua chave nunca sai da sua <a href=\"https://get.nadochain.com/\">carteira NADO</a>; cada aplicativo só leva você até lá para assinar. Nos outros aplicativos, como o Lend e a DEX, os termos ficam fixados na assinatura. Três itens funcionam de outro modo, e cada um explica isso na própria página: Land roda em um servidor de mundo, Convide e ganhe é pago pelo faucet e os resgates de 2022 são pagos pela tesouraria após uma votação. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Veja como os contratos funcionam →</a>",
@@ -389,7 +407,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Apps",
-  "sitebar.forum": "Fórum"
+  "sitebar.forum": "Fórum",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Um jogo de estratégia em tempo real em 3D no seu navegador. Erga fazendas, oficinas, torres e cidades numa ilha, pesquise melhorias e lidere o seu exército contra o computador ou amigos numa sala online. Grátis, sem conta e sem NADO em jogo.",
+  "games.autociv.m0": "Solo ou até 8 online",
+  "games.autociv.m1": "8 facções",
+  "games.autociv.m2": "Partidas de 5 a 20 minutos",
+  "games.autociv.m3": "Grátis, sem conta"
  },
  "fr": {
   "apps.fairBody": "Chaque jeu est un <b>contrat sur la chaîne</b> ordinaire de la couche d'exécution de NADO, sans serveur spécial ni compte de la maison. <b>Dans les duels, tout le monde à la table voit la même donne</b> avant de miser, ou joue sur un plateau ouvert : le pot revient donc à qui joue le mieux. Quand les joueurs préparent un plan secret, il est d'abord scellé sur la chaîne, puis vérifié par le contrat. Le contrat garde et verse lui-même les mises, et rien n'est créé ni perdu. Votre clé ne quitte jamais votre <a href=\"https://get.nadochain.com/\">portefeuille NADO</a> ; chaque application vous y envoie seulement pour signer. Dans les autres applications, comme Lend et le DEX, les conditions sont fixées à la signature. Trois entrées fonctionnent autrement, et chacune l'explique sur sa page : Land tourne sur un serveur de monde, Invitez et gagnez est payé par le faucet, et les demandes de 2022 sont payées par la trésorerie après un vote. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Voir comment fonctionnent les contrats →</a>",
@@ -487,7 +511,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Applis",
-  "sitebar.forum": "Forum"
+  "sitebar.forum": "Forum",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Un jeu de stratégie en temps réel en 3D dans votre navigateur. Bâtissez fermes, ateliers, tours et villes sur une île, recherchez des améliorations et menez votre armée contre l’ordinateur ou vos amis dans un salon en ligne. Gratuit, sans compte et sans NADO en jeu.",
+  "games.autociv.m0": "Seul ou jusqu’à 8 en ligne",
+  "games.autociv.m1": "8 factions",
+  "games.autociv.m2": "Parties de 5 à 20 minutes",
+  "games.autociv.m3": "Gratuit, sans compte"
  },
  "de": {
   "apps.fairBody": "Jedes Spiel ist ein gewöhnlicher <b>Vertrag auf der Chain</b> in der Ausführungsschicht von NADO, ohne besonderen Server und ohne Hauskonto. <b>In den Duellen sehen alle am Tisch dieselbe Ausgangslage</b>, bevor sie setzen, oder spielen auf einem offenen Brett. Deshalb gewinnt das bessere Spiel den Pot. Wo im Geheimen geplant wird, wird der Plan zuerst auf der Chain versiegelt und danach vom Vertrag geprüft. Der Vertrag selbst verwahrt die Einsätze und zahlt sie aus, und nichts wird geprägt oder geht verloren. Dein Schlüssel verlässt nie deine <a href=\"https://get.nadochain.com/\">NADO-Wallet</a>; jede App schickt dich nur zum Signieren dorthin. Bei den anderen Apps, etwa Lend und der DEX, stehen die Bedingungen mit der Unterschrift fest. Drei Einträge funktionieren anders und erklären das auf ihrer eigenen Seite: Land läuft auf einem Weltserver, Einladen & verdienen wird aus dem Faucet bezahlt, und die Ansprüche von 2022 zahlt die Treasury nach einer Abstimmung. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">So funktionieren die Contracts →</a>",
@@ -585,7 +615,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Apps",
-  "sitebar.forum": "Forum"
+  "sitebar.forum": "Forum",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Ein 3D-Echtzeitstrategiespiel im Browser. Errichte auf einer Insel Farmen, Werkstätten, Türme und Städte, erforsche Verbesserungen und führe deine Armee gegen den Computer oder Freunde in einem Online-Raum. Kostenlos, ohne Konto und ohne NADO-Einsatz.",
+  "games.autociv.m0": "Allein oder bis zu 8 online",
+  "games.autociv.m1": "8 Fraktionen",
+  "games.autociv.m2": "Partien von 5 bis 20 Minuten",
+  "games.autociv.m3": "Kostenlos, ohne Konto"
  },
  "it": {
   "apps.fairBody": "Ogni gioco è un normale <b>contratto sulla catena</b> nel livello di esecuzione di NADO, senza server speciali e senza un conto del banco. <b>Nei duelli tutti al tavolo vedono la stessa partenza</b> prima di puntare, o giocano su un tavoliere aperto, quindi il piatto va a chi gioca meglio. Quando si pianifica in segreto, il piano viene prima sigillato sulla catena e poi controllato dal contratto. Le puntate sono custodite e pagate dal contratto stesso, e nulla viene coniato né perso. La tua chiave non lascia mai il tuo <a href=\"https://get.nadochain.com/\">portafoglio NADO</a>; ogni app ti manda lì solo per firmare. Nelle altre app, come Lend e il DEX, le condizioni sono fissate alla firma. Tre voci funzionano diversamente, e ognuna lo spiega nella propria pagina: Land gira su un server di mondo, Invita e guadagna è pagato dal faucet e le richieste del 2022 sono pagate dalla tesoreria dopo un voto. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Scopri come funzionano i contratti →</a>",
@@ -683,7 +719,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "App",
-  "sitebar.forum": "Forum"
+  "sitebar.forum": "Forum",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Un gioco di strategia in tempo reale in 3D nel browser. Costruisci fattorie, officine, torri e città su un’isola, ricerca potenziamenti e guida il tuo esercito contro il computer o gli amici in una stanza online. Gratis, senza account e senza NADO in palio.",
+  "games.autociv.m0": "Da solo o fino a 8 online",
+  "games.autociv.m1": "8 fazioni",
+  "games.autociv.m2": "Partite da 5 a 20 minuti",
+  "games.autociv.m3": "Gratis, senza account"
  },
  "ru": {
   "apps.fairBody": "Каждая игра — обычный <b>контракт в блокчейне</b> на уровне исполнения NADO, без особого сервера и без счёта заведения. <b>В дуэлях все за столом видят одну и ту же раскладку</b> до ставки или играют на открытом поле, поэтому банк получает тот, кто сыграл лучше. Если план составляют втайне, он сначала запечатывается в блокчейне, а затем проверяется контрактом. Ставки хранит и выплачивает сам контракт, и ничего не чеканится и не теряется. Ваш ключ никогда не покидает ваш <a href=\"https://get.nadochain.com/\">кошелёк NADO</a>; каждое приложение лишь отправляет вас туда подписать. В других приложениях, таких как Lend и DEX, условия закреплены в момент подписи. Три пункта работают иначе, и каждый объясняет это на своей странице: Land работает на сервере мира, «Приглашай и зарабатывай» оплачивается из крана, а заявки 2022 года выплачивает казна после голосования. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Как работают контракты →</a>",
@@ -781,7 +823,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Аирдроп",
   "sitebar.apps": "Приложения",
-  "sitebar.forum": "Форум"
+  "sitebar.forum": "Форум",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Трёхмерная стратегия в реальном времени прямо в браузере. Стройте на острове фермы, мастерские, башни и города, изучайте улучшения и ведите армию против компьютера или друзей в онлайн-комнате. Бесплатно, без аккаунта и без ставок в NADO.",
+  "games.autociv.m0": "В одиночку или до 8 онлайн",
+  "games.autociv.m1": "8 фракций",
+  "games.autociv.m2": "Матчи от 5 до 20 минут",
+  "games.autociv.m3": "Бесплатно, без аккаунта"
  },
  "zh": {
   "apps.fairBody": "每个游戏都是 NADO 执行层上的普通<b>链上合约</b>，没有专用服务器，也没有庄家账户。<b>在对决中，桌上每个人在下注前看到的开局完全相同</b>，或者在公开的棋盘上对弈，因此奖池归玩得更好的人。需要秘密规划时，方案先封存在链上，之后由合约核对。注额由合约本身保管和支付，不会凭空增发，也不会丢失。你的密钥永远不会离开你的 <a href=\"https://get.nadochain.com/\">NADO 钱包</a>；每个应用只是带你到那里签名。在 Lend 和 DEX 等其他应用中，条款在你签名时就已确定。有三个条目的运作方式不同，各自在其页面上说明：Land 运行在世界服务器上，邀请并赚取由水龙头支付，2022 年的申领则在投票后由国库支付。 <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">了解合约如何运作 →</a>",
@@ -879,7 +927,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "空投",
   "sitebar.apps": "应用",
-  "sitebar.forum": "论坛"
+  "sitebar.forum": "论坛",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "浏览器中的 3D 即时战略游戏。在岛上建造农场、工坊、塔楼和城市，研究升级，率领军队对抗电脑，或在在线房间中与朋友对战。免费游玩，无需账户，也不押注 NADO。",
+  "games.autociv.m0": "单人或最多 8 人在线",
+  "games.autociv.m1": "8 个阵营",
+  "games.autociv.m2": "每局 5 至 20 分钟",
+  "games.autociv.m3": "免费，无需账户"
  },
  "ja": {
   "apps.fairBody": "どのゲームも NADO の実行レイヤーにある普通の<b>オンチェーンコントラクト</b>です。特別なサーバーも胴元の口座もありません。<b>対決では、賭ける前に全員が同じ配置を見ます</b>。または公開された盤で対戦します。だからポットはよいプレイをした人のものです。秘密に計画する場面では、計画をまずチェーンに封印し、あとでコントラクトが確認します。賭け金はコントラクト自身が預かって支払い、新たに発行されることも失われることもありません。鍵があなたの <a href=\"https://get.nadochain.com/\">NADO ウォレット</a> から出ることはなく、各アプリは署名のためにそこへ案内するだけです。Lend や DEX などのほかのアプリでは、条件は署名した時点で決まります。3 つの項目は仕組みが異なり、それぞれのページで説明しています：Land はワールドサーバー上で動き、招待して稼ぐはフォーセットから支払われ、2022 年の請求は投票の後に財務から支払われます。 <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">コントラクトの仕組みを見る →</a>",
@@ -977,7 +1031,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "エアドロップ",
   "sitebar.apps": "アプリ",
-  "sitebar.forum": "フォーラム"
+  "sitebar.forum": "フォーラム",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "ブラウザで遊べる3Dリアルタイム戦略ゲーム。島に農場、工房、塔、都市を築き、強化を研究し、軍を率いてコンピューターやオンラインルームの友達と戦います。無料、アカウント不要、NADOの賭けはありません。",
+  "games.autociv.m0": "ソロまたは最大8人オンライン",
+  "games.autociv.m1": "8つの勢力",
+  "games.autociv.m2": "1試合5〜20分",
+  "games.autociv.m3": "無料、アカウント不要"
  },
  "ko": {
   "apps.fairBody": "모든 게임은 NADO 실행 계층의 평범한 <b>온체인 컨트랙트</b>이며, 특별한 서버도 하우스 계정도 없습니다. <b>대결에서는 돈을 걸기 전에 모두가 같은 배치를 보거나</b> 공개된 판에서 겨루므로, 판돈은 더 잘 둔 사람에게 갑니다. 비밀리에 계획할 때는 계획을 먼저 체인에 봉인하고 나중에 컨트랙트가 확인합니다. 건 금액은 컨트랙트가 직접 보관하고 지급하며, 새로 발행되거나 사라지는 것은 없습니다. 키는 당신의 <a href=\"https://get.nadochain.com/\">NADO 지갑</a>을 절대 떠나지 않으며, 각 앱은 서명할 때만 그곳으로 안내합니다. Lend와 DEX 같은 다른 앱에서는 서명하는 순간 조건이 정해집니다. 세 가지 항목은 다르게 작동하며, 각자의 페이지에서 그 방식을 설명합니다: Land는 월드 서버에서 실행되고, 초대하고 벌기는 포싯에서 지급되며, 2022년 청구는 투표 후 트레저리가 지급합니다. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">컨트랙트 작동 방식 보기 →</a>",
@@ -1075,7 +1135,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "에어드롭",
   "sitebar.apps": "앱",
-  "sitebar.forum": "포럼"
+  "sitebar.forum": "포럼",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "브라우저에서 즐기는 3D 실시간 전략 게임입니다. 섬에 농장, 작업장, 탑, 도시를 세우고 업그레이드를 연구하며 군대를 이끌어 컴퓨터나 온라인 방의 친구와 겨루세요. 무료이며 계정이 필요 없고 NADO를 걸지 않습니다.",
+  "games.autociv.m0": "혼자 또는 최대 8명 온라인",
+  "games.autociv.m1": "8개 세력",
+  "games.autociv.m2": "한 판 5~20분",
+  "games.autociv.m3": "무료, 계정 불필요"
  },
  "ar": {
   "apps.fairBody": "كل لعبة هي <b>عقد عادي على السلسلة</b> في طبقة التنفيذ في NADO، دون خادم خاص ودون حساب للدار. <b>في المبارزات يرى كل من على الطاولة التوزيع نفسه</b> قبل الرهان، أو يلعب على لوحة مكشوفة، لذلك يذهب الرصيد إلى من يلعب أفضل. وعندما يخطط اللاعبون سرًا، تُختم الخطة على السلسلة أولًا ثم يتحقق منها العقد. يحتفظ العقد نفسه بالرهانات ويدفعها، ولا يُسكّ شيء ولا يضيع شيء. مفتاحك لا يغادر أبدًا <a href=\"https://get.nadochain.com/\">محفظة NADO</a> الخاصة بك؛ كل تطبيق يرسلك إلى هناك للتوقيع فقط. في التطبيقات الأخرى، مثل Lend وDEX، تُثبَّت الشروط لحظة التوقيع. ثلاثة عناصر تعمل بشكل مختلف، ويشرح كلٌّ منها ذلك في صفحته: Land يعمل على خادم عالم، و«ادعُ واربح» يُدفع من الصنبور، ومطالبات 2022 تدفعها الخزينة بعد تصويت. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">اطّلع على كيفية عمل العقود →</a>",
@@ -1173,7 +1239,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "الإسقاط الجوي",
   "sitebar.apps": "التطبيقات",
-  "sitebar.forum": "المنتدى"
+  "sitebar.forum": "المنتدى",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "لعبة استراتيجية ثلاثية الأبعاد في الوقت الحقيقي داخل متصفحك. شيّد المزارع والورش والأبراج والمدن على جزيرة، وابحث عن التحسينات، وقُد جيشك ضد الحاسوب أو أصدقائك في غرفة عبر الإنترنت. مجانية، بلا حساب وبلا رهان بعملة NADO.",
+  "games.autociv.m0": "فردي أو حتى 8 لاعبين عبر الإنترنت",
+  "games.autociv.m1": "8 فصائل",
+  "games.autociv.m2": "مباريات من 5 إلى 20 دقيقة",
+  "games.autociv.m3": "مجانية، بلا حساب"
  },
  "hi": {
   "apps.fairBody": "हर गेम NADO की एक्ज़ीक्यूशन लेयर पर एक सामान्य <b>ऑन-चेन कॉन्ट्रैक्ट</b> है, बिना किसी विशेष सर्वर और बिना हाउस खाते के। <b>मुक़ाबलों में मेज़ पर हर कोई दाँव से पहले वही बाज़ी देखता है</b>, या खुले बोर्ड पर खेलता है, इसलिए पॉट बेहतर खेलने वाले को मिलता है। जहाँ योजना गुप्त बनती है, वहाँ उसे पहले चेन पर सील किया जाता है और बाद में कॉन्ट्रैक्ट जाँचता है। दाँव ख़ुद कॉन्ट्रैक्ट रखता और चुकाता है, और कुछ भी न बनाया जाता है न खोता है। आपकी कुंजी कभी आपके <a href=\"https://get.nadochain.com/\">NADO वॉलेट</a> से बाहर नहीं जाती; हर ऐप आपको वहाँ केवल साइन करने भेजता है। Lend और DEX जैसे दूसरे ऐप में शर्तें साइन करते ही तय हो जाती हैं। तीन प्रविष्टियाँ अलग तरह से काम करती हैं, और हर एक अपने पेज पर बताती है कैसे: Land एक वर्ल्ड सर्वर पर चलता है, आमंत्रित करें और कमाएँ का भुगतान फ़ॉसेट से होता है, और 2022 के दावों का भुगतान वोट के बाद ट्रेज़री करती है। <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">देखें कि कॉन्ट्रैक्ट कैसे काम करते हैं →</a>",
@@ -1271,7 +1343,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "एयरड्रॉप",
   "sitebar.apps": "ऐप्स",
-  "sitebar.forum": "फ़ोरम"
+  "sitebar.forum": "फ़ोरम",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "आपके ब्राउज़र में 3D रीयल-टाइम रणनीति गेम। द्वीप पर खेत, कार्यशालाएँ, मीनारें और शहर बनाएँ, अपग्रेड खोजें और कंप्यूटर या ऑनलाइन रूम में दोस्तों के ख़िलाफ़ अपनी सेना का नेतृत्व करें। मुफ़्त, बिना खाते और बिना NADO दाँव के।",
+  "games.autociv.m0": "अकेले या 8 तक ऑनलाइन",
+  "games.autociv.m1": "8 गुट",
+  "games.autociv.m2": "5 से 20 मिनट के मैच",
+  "games.autociv.m3": "मुफ़्त, खाता ज़रूरी नहीं"
  },
  "tr": {
   "apps.fairBody": "Her oyun, NADO'nun yürütme katmanında sıradan bir <b>zincir üstü sözleşmedir</b>; özel sunucu ve kasa hesabı yoktur. <b>Düellolarda masadaki herkes bahisten önce aynı dağılımı görür</b> ya da açık bir tahtada oynar; bu yüzden potu daha iyi oynayan alır. Oyuncular gizlice plan yaptığında plan önce zincirde mühürlenir, sonra sözleşme tarafından denetlenir. Bahisleri sözleşmenin kendisi tutar ve öder; hiçbir şey basılmaz ve kaybolmaz. Anahtarın <a href=\"https://get.nadochain.com/\">NADO cüzdanından</a> asla çıkmaz; her uygulama seni oraya yalnızca imzalaman için gönderir. Lend ve DEX gibi diğer uygulamalarda koşullar imza anında kesinleşir. Üç başlık farklı çalışır ve her biri bunu kendi sayfasında anlatır: Land bir dünya sunucusunda çalışır, Davet et ve kazan musluktan ödenir, 2022 talepleri ise bir oylamadan sonra hazine tarafından ödenir. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Kontratların nasıl çalıştığını gör →</a>",
@@ -1369,7 +1447,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Uygulamalar",
-  "sitebar.forum": "Forum"
+  "sitebar.forum": "Forum",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Tarayıcınızda 3D gerçek zamanlı strateji oyunu. Bir adada çiftlikler, atölyeler, kuleler ve şehirler kurun, geliştirmeler araştırın ve ordunuzu bilgisayara ya da çevrimiçi odadaki arkadaşlarınıza karşı yönetin. Ücretsiz, hesapsız ve NADO bahsi yok.",
+  "games.autociv.m0": "Tek başına veya 8 kişiye kadar çevrimiçi",
+  "games.autociv.m1": "8 taraf",
+  "games.autociv.m2": "5–20 dakikalık maçlar",
+  "games.autociv.m3": "Ücretsiz, hesap gerekmez"
  },
  "id": {
   "apps.fairBody": "Setiap permainan adalah <b>kontrak on-chain</b> biasa di lapisan eksekusi NADO, tanpa server khusus dan tanpa akun bandar. <b>Dalam duel, semua orang di meja melihat susunan yang sama</b> sebelum bertaruh, atau bermain di papan terbuka, jadi pot jatuh ke permainan yang lebih baik. Bila pemain menyusun rencana diam-diam, rencananya disegel dulu di chain lalu diperiksa oleh kontrak. Taruhan disimpan dan dibayarkan oleh kontrak itu sendiri, tanpa ada yang dicetak atau hilang. Kuncimu tidak pernah meninggalkan <a href=\"https://get.nadochain.com/\">dompet NADO Anda</a>; setiap aplikasi hanya mengirimmu ke sana untuk menandatangani. Di aplikasi lain, seperti Lend dan DEX, syaratnya tetap sejak ditandatangani. Tiga entri bekerja dengan cara berbeda, dan masing-masing menjelaskannya di halamannya sendiri: Land berjalan di server dunia, Undang & dapatkan dibayar dari faucet, dan klaim 2022 dibayar oleh treasury setelah pemungutan suara. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Lihat cara kerja kontraknya →</a>",
@@ -1467,7 +1551,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Aplikasi",
-  "sitebar.forum": "Forum"
+  "sitebar.forum": "Forum",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Game strategi real-time 3D di browser Anda. Dirikan ladang, bengkel, menara, dan kota di sebuah pulau, teliti peningkatan, dan pimpin pasukan melawan komputer atau teman di ruang online. Gratis, tanpa akun, dan tanpa taruhan NADO.",
+  "games.autociv.m0": "Sendiri atau hingga 8 orang online",
+  "games.autociv.m1": "8 faksi",
+  "games.autociv.m2": "Pertandingan 5 hingga 20 menit",
+  "games.autociv.m3": "Gratis, tanpa akun"
  },
  "vi": {
   "apps.fairBody": "Mỗi trò chơi là một <b>hợp đồng trên chuỗi</b> thông thường ở lớp thực thi của NADO, không có máy chủ đặc biệt và không có tài khoản nhà cái. <b>Trong các trận đấu, mọi người tại bàn đều thấy cùng một thế bài</b> trước khi đặt cược, hoặc chơi trên bàn cờ mở, nên hũ thuộc về người chơi hay hơn. Khi người chơi lên kế hoạch bí mật, kế hoạch được niêm phong trên chuỗi trước rồi mới được hợp đồng kiểm tra. Chính hợp đồng giữ và trả tiền cược, không có gì được đúc thêm hay mất đi. Khóa của bạn không bao giờ rời khỏi <a href=\"https://get.nadochain.com/\">ví NADO của bạn</a>; mỗi ứng dụng chỉ đưa bạn đến đó để ký. Ở các ứng dụng khác như Lend và DEX, điều khoản được chốt khi bạn ký. Ba mục hoạt động khác đi, và mỗi mục giải thích trên trang riêng: Land chạy trên máy chủ thế giới, Mời và kiếm được trả từ vòi, còn các yêu cầu năm 2022 do ngân quỹ chi trả sau một cuộc bỏ phiếu. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Xem cách hợp đồng vận hành →</a>",
@@ -1565,7 +1655,13 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Ứng dụng",
-  "sitebar.forum": "Diễn đàn"
+  "sitebar.forum": "Diễn đàn",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Trò chơi chiến thuật thời gian thực 3D ngay trong trình duyệt. Dựng nông trại, xưởng, tháp và thành phố trên một hòn đảo, nghiên cứu nâng cấp và dẫn quân đấu với máy hoặc bạn bè trong phòng trực tuyến. Miễn phí, không cần tài khoản, không đặt cược NADO.",
+  "games.autociv.m0": "Chơi đơn hoặc tối đa 8 người trực tuyến",
+  "games.autociv.m1": "8 phe",
+  "games.autociv.m2": "Trận đấu 5 đến 20 phút",
+  "games.autociv.m3": "Miễn phí, không cần tài khoản"
  },
  "pl": {
   "apps.fairBody": "Każda gra to zwykły <b>kontrakt w łańcuchu</b> w warstwie wykonawczej NADO, bez specjalnego serwera i bez konta kasyna. <b>W pojedynkach wszyscy przy stole widzą to samo rozdanie</b>, zanim postawią, albo grają na otwartej planszy, więc pulę bierze lepsza gra. Gdy gracze planują w tajemnicy, plan jest najpierw pieczętowany w łańcuchu, a potem sprawdzany przez kontrakt. Stawki przechowuje i wypłaca sam kontrakt, a nic nie jest bite ani tracone. Twój klucz nigdy nie opuszcza twojego <a href=\"https://get.nadochain.com/\">portfela NADO</a>; każda aplikacja tylko wysyła cię tam po podpis. W pozostałych aplikacjach, takich jak Lend i DEX, warunki są ustalone w chwili podpisu. Trzy pozycje działają inaczej i każda wyjaśnia to na własnej stronie: Land działa na serwerze świata, Zaproś i zarabiaj jest wypłacane z kranu, a roszczenia z 2022 roku wypłaca skarbiec po głosowaniu. <a href=\"https://github.com/hclivess/nado/blob/main/doc/exec-instructions.md\">Zobacz, jak działają kontrakty →</a>",
@@ -1663,6 +1759,12 @@
   "sitebar.dex": "DEX",
   "sitebar.airdrop": "Airdrop",
   "sitebar.apps": "Aplikacje",
-  "sitebar.forum": "Forum"
+  "sitebar.forum": "Forum",
+  "games.autociv.name": "AutoCiv",
+  "games.autociv.blurb": "Strategia czasu rzeczywistego 3D w przeglądarce. Wznoś na wyspie farmy, warsztaty, wieże i miasta, badaj ulepszenia i prowadź armię przeciwko komputerowi lub znajomym w pokoju online. Za darmo, bez konta i bez stawek w NADO.",
+  "games.autociv.m0": "Solo lub do 8 osób online",
+  "games.autociv.m1": "8 frakcji",
+  "games.autociv.m2": "Mecze od 5 do 20 minut",
+  "games.autociv.m3": "Za darmo, bez konta"
  }
 }
