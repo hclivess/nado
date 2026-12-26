@@ -445,6 +445,7 @@ def _tip_of(memserver) -> int:
     try:
         return int(memserver.latest_block["block_number"])
     except Exception:
+        faults.note()
         return 0
 
 

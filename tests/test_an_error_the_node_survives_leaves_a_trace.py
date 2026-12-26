@@ -117,6 +117,16 @@ try:
 finally:
     self_update._git = real
 
+# A block hash the exec node could not keep makes its contracts read BLOCKHASH differently from every other node's.
+from execnode.state import ExecState
+ring = type("S", (), {"blockhash_floor": None, "block_hashes": {}})()
+faults.reset()
+ExecState.record_block_hash(ring, 7, "ab")
+T.check("a block hash that is kept is no fault", ring.block_hashes == {7: 0xab} and faults.report() == [])
+ExecState.record_block_hash(ring, 8, "not hex")
+T.check("a block hash that could not be kept is on record, and pins nothing", ring.block_hashes == {7: 0xab} and
+        [x["where"] for x in faults.report()] == ["execnode/state.py:record_block_hash:ValueError"], str(faults.report()))
+
 node, ex = open(f"{ROOT}/nado.py").read(), open(f"{ROOT}/execnode/execnode.py").read()
 T.check("/status shows the record", '"faults": faults.report()' in node and "faults.use_logger(logger)" in node)
 T.check("the exec node shows its own", '"faults": faults.report()' in ex)
@@ -145,24 +155,24 @@ CEILING = {
     "loops/block_pipeline.py": 0,
     "loops/chain_recovery.py": 0,
     "loops/consensus_loop.py": 0,
-    "loops/core_loop.py": 4,
+    "loops/core_loop.py": 2,
     "loops/history_duties.py": 0,
-    "loops/message_loop.py": 1,
+    "loops/message_loop.py": 0,
     "loops/pass_loop.py": 0,
     "loops/peer_loop.py": 1,
     "loops/tpm_duties.py": 1,
     "loops/validator_duties.py": 1,
-    "ops/block_ops.py": 3,
+    "ops/block_ops.py": 2,
     "ops/checkpoint_capture.py": 0,
-    "ops/dex_prices.py": 2,
+    "ops/dex_prices.py": 1,
     "ops/kv_ops.py": 1,
-    "ops/node_attest.py": 4,
+    "ops/node_attest.py": 3,
     "ops/peer_ops.py": 10,
     "ops/self_update.py": 4,
     "ops/snapshot_ops.py": 2,
     "ops/transaction_ops.py": 4,
     "execnode/execnode.py": 6,
-    "execnode/state.py": 6,
+    "execnode/state.py": 5,
 }
 for f, most in CEILING.items():
     n = silent(f"{ROOT}/{f}")

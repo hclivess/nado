@@ -14,6 +14,7 @@ import json
 import os
 import threading
 
+from ops import faults
 from execnode.zkvm2 import ZkVMError
 from execnode import zkvm2                # method_reads_actx (C1 rule, EXEC_RULES_V2_HEIGHT)
 from execnode import runtimes   # pluggable contract-runtime registry (zkvm is the only runtime)
@@ -972,7 +973,7 @@ class ExecState:
                 for k in sorted(self.block_hashes)[:len(self.block_hashes) - _BLOCKHASH_RING]:
                     self.block_hashes.pop(k, None)
         except Exception:
-            pass
+            faults.note()                       # a height missing here makes BLOCKHASH answer differently from other nodes
 
     def apply_field_shield(self, amount, owner, rho):
         """Add the note of an L1 field-shield deposit. C-2: the note value is BOUND to the L1 escrow — the commitment is

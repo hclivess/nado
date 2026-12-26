@@ -88,7 +88,7 @@ def own_addresses(configured_ip=None):
                     if entry.family in (socket.AF_INET, socket.AF_INET6) and entry.address:
                         found.add(entry.address.split("%")[0])
         except Exception:
-            pass
+            faults.note()
         _own_addresses_cache["v"] = found
     return _own_addresses_cache["v"] | ({str(configured_ip)} if configured_ip else set())
 

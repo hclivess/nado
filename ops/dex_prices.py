@@ -114,7 +114,7 @@ def sample(amm, otc):
                 if mid:
                     out["x:" + net] = mid
         except Exception:
-            pass                                      # the book is optional — never lose the AMM samples
+            faults.note()                             # the book is optional — never lose the AMM samples
     return out, res, fills
 
 

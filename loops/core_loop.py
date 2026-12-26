@@ -1098,7 +1098,7 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
             self.memserver.recovery_fail = {"why": why, "at": get_timestamp_seconds(),
                                             "tip": self.memserver.latest_block.get("block_number"), **detail}
         except Exception:
-            pass
+            faults.note()
 
     def _rec(self, phase, **detail):
         """Publish the recovery state machine's current step to /status ("recovery" field). Two nodes
@@ -1110,7 +1110,7 @@ class CoreClient(BlockPipeline, ChainRecovery, TpmDuties, HistoryDuties, Validat
                                              "tip": self.memserver.latest_block.get("block_number"),
                                              **detail}
         except Exception:
-            pass
+            faults.note()
 
     def _memo_probe(self, peer, h, tip):
         """probe_block_hash_signed with a 90 s (peer, height) memo. A verdict round is ~46 probes and the

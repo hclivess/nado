@@ -536,6 +536,7 @@ def prune_block_bodies(finalized_height: int, retention: int, logger) -> int:
                 kept_blob += 1
                 continue
         except Exception:
+            faults.note()                                      # a body that can never be read keeps its space for good
             continue                                           # can't inspect it -> never delete it (fail-safe)
         if kv_ops.block_loc_del(bh):
             pruned += 1
