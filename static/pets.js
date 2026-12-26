@@ -1308,6 +1308,10 @@ function renderHomestead() {
             busyU = dapp.busy("upgb", "bid", b.id);
       let yieldLine;
       if (!b.works && !b.pending) yieldLine = '<span class="dim">' + window.t("pets.idleBase", "idle — nobody working") + "</span>";
+      // INVARIANT: "collect to keep earning" and "worked by" only while a living pet of the owner works here (b.works).
+      // A mine whose worker had died said both, and collecting it earns nothing more until a pet is staffed.
+      else if (!b.works) yieldLine = b.pending + " " + RES[b.trade].name() + ' <span class="dim">· '
+        + window.t("pets.idleBase", "idle — nobody working") + "</span>";
       else if (b.capped) yieldLine = '<span style="color:var(--gold)">' + window.t("pets.baseFull",
         "{n} {res} — full, collect to keep earning", { n: b.pending, res: RES[b.trade].name() }) + "</span>";
       else yieldLine = window.t("pets.basePending", "{n} {res} ready · {rate}/1k blocks",
@@ -1319,7 +1323,8 @@ function renderHomestead() {
       const what = nf ? window.t("pets.findNext", "Next find: {rarity} {slot} ({aff})", { rarity: esc(RAR_NAME(nf.rarity)), slot: esc((GEAR_KIND[nf.slot] || GEAR_KIND[0]).name()),
           aff: nf.affixes.map((a) => "+" + a.points + " " + esc(G.STAT_NAMES[a.stat] || "?")).join(", ") })
         : window.t("pets.findNothing", "Next collect finds nothing; the one after may.");
-      const findLine = !b.pin ? window.t("pets.findStart", "Collect to start the next find.") + " " + what
+      // with nobody at work the contract records tier 0, which never finds: say nothing about finds then
+      const findLine = !b.works && !rar ? "" : !b.pin ? window.t("pets.findStart", "Collect to start the next find.") + " " + what
         : pinReady(b.pin) ? what + " " + window.t("pets.findReadyNow", "Ready — collect to take it.")
         : what + " " + window.t("pets.findAt", "Ready from epoch {e} (~{time}).", { e: b.pin, time: pinWait(b.pin) });
       return '<div class="base" data-b="' + b.id + '">'
@@ -1334,9 +1339,9 @@ function renderHomestead() {
                   { n: b.level + 1, cost: rawToNado(BUILD_FEE * BigInt(b.level + 1)) })) + "</button>"
             : "")
         + "</div>"
-        + (op ? '<div class="small dim" style="margin-top:5px">' + window.t("pets.workedBy", "worked by {pet}", { pet: esc(op.label) })
-                + (busyS ? " · " + confirmingLabel() : "") + "</div>" : "")
-        + '<div class="small dim" style="margin-top:3px">' + findLine + "</div>"
+        + (b.works || busyS ? '<div class="small dim" style="margin-top:5px">' + [b.works ? window.t("pets.workedBy", "worked by {pet}", { pet: esc(op.label) }) : "",
+            busyS ? confirmingLabel() : ""].filter(Boolean).join(" · ") + "</div>" : "")
+        + (findLine ? '<div class="small dim" style="margin-top:3px">' + findLine + "</div>" : "")
         + "</div>";
     }).join("");
   // ...and an unchanged list is not rebuilt, nor one whose worker picker is open: a rebuild closes the
@@ -1363,6 +1368,7 @@ function renderHomestead() {
   const able = workers.filter((p) => tradeOf(p) === want);
   pSel.innerHTML = able.map((p) => '<option value="' + p.id + '">' + esc(p.label) + " · "
     + esc(TRADES[want].name()) + "</option>").join("");
+  pSel.parentElement.classList.toggle("hidden", !able.length);   // an empty list is not a choice; the hint says what is missing
   $("btnBuild").disabled = dapp.busy("build");   // INVARIANT: never disabled for a missing builder — buildBase explains that
   $("btnBuild").textContent = dapp.busy("build") ? confirmingLabel()
     : window.t("pets.raiseFor", "Raise a {bld} · {cost} NADO", { bld: TRADES[want].build(), cost: rawToNado(BUILD_FEE) });

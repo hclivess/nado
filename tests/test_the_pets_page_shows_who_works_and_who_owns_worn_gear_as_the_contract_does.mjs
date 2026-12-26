@@ -37,4 +37,20 @@ check("gear on a pet I bought is mine", item(pet({ owner: "B" }), "B").mine);
 check("gear on a pet I sold is no longer mine", !item(pet({ owner: "B" }), "A").mine);
 check("gear on a released pet stays with its recorded owner", item(pet({ owner: "0" }), "A").mine && item({}, "A").mine);
 check("gear nobody wears belongs to its recorded owner", item(pet({ owner: "B" }), "A", {}).mine);
+
+// the words on a building's card (2026-12-26: a mine whose worker had died said "full, collect to keep earning")
+const cardSrc = cut("      let yieldLine;", "    }).join(\"\");");
+const card = (b, op) => new Function("b", "op", "window", "RES", "G", "esc", "RAR_NAME", "GEAR_KIND", "pinReady", "pinWait", "icon", "T", "staffOpts",
+  "busyC", "busyS", "busyU", "confirmingLabel", "MAX_LEVEL", "bldOpts", "RATE_DIV", cardSrc)(
+  b, op, { t: (k, en, v) => en.replace(/\{(\w+)\}/g, (_, n) => (v || {})[n]) }, [{ name: () => "Ore" }], { findOf: () => null, STAT_NAMES: [] },
+  String, String, [], () => true, () => "", () => "", { ic: "", build: () => "Mine" }, "", false, false, false, () => "confirming", 5, "", 1000);
+const full = { id: "1", trade: 0, level: 1, pending: 37, capped: true, rate: 1, works: true, pin: 0, rar: 0, n: 0 }, cat = { label: "Cat #1", sp: 1, hatched: true };
+let c = card(full, cat);
+check("a full mine with a worker asks to be collected", /keep earning/.test(c) && /worked by Cat #1/.test(c) && /next find/.test(c), c);
+c = card({ ...full, works: false }, cat);
+check("a full mine whose worker died promises no more earnings", /37 Ore/.test(c) && /nobody working/.test(c) && !/keep earning|worked by|next find/i.test(c), c);
+c = card({ ...full, works: false, pending: 0, capped: false }, null);
+check("an idle building promises no find", /nobody working/.test(c) && !/find/i.test(c), c);
+c = card({ ...full, works: false, pin: 9, rar: 1 }, cat);
+check("a find started while the worker lived is still shown", /collect to take it/i.test(c), c);
 console.log(bad ? bad + " FAILURES" : "ALL PASS"); process.exit(bad ? 1 : 0);
