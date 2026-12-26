@@ -105,7 +105,7 @@ function perfSample(now) {
   PERF.at = now; PERF.dts = []; PERF.long = 0; PERF.in = {};
   const gpu = (typeof document !== "undefined" && document.getElementById("hudGpu") || {}).textContent || "";
   return trace("perf", { fps: +(1000 / mean).toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), worst: +d[d.length - 1].toFixed(1), n: d.length,
-    gpu, view: SET.view, res: SET.res, px: [innerWidth, innerHeight, +devicePixelRatio.toFixed(2)], long, in: top });
+    gpu, view: SET.view, res: SET.res, cap: SET.fps || 0, px: [innerWidth, innerHeight, +devicePixelRatio.toFixed(2)], long, in: top });
 }
 const tracePose = (p) => (p ? p.slice(0, 7).map((x, i) => (i ? +Number(x).toFixed(2) : x)) : null);
 window.addEventListener("error", (e) => trace("error", { msg: String(e.message || e).slice(0, 300), src: String(e.filename || "").slice(-60), line: e.lineno }));
@@ -2214,7 +2214,8 @@ function connect() {
     } else if (m.t === "charge") {
       sound.cue("charge", 1, 1500);
       // an animal turned on this player (#176): said in words and shown by side, while it is still metres off
-      notify(T("charging", "A {a} is charging you!", { a: animalName(m.by) }), 3000);
+      // …and what to do about it: one nobody struck leaves a player who stands still (land_server.py World.standing)
+      notify(T("charging", "A {a} is charging you!", { a: animalName(m.by) }) + (m.leaves ? " " + T("chargeStill", "Run, or stand still until it turns away.") : ""), m.leaves ? 5000 : 3000);
       hitFrom(m.at, m.id, true);
     } else if (m.t === "died") {
       trace("died", { by: m.by, at: tracePose([P.face, P.u, P.v, P.h, P.yaw]), bed: m.bed || null });

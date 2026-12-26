@@ -495,6 +495,8 @@ CRAFT_LAG = 0.5                   # s of a network's lag at top speed a pose may
 FAR_R = 2600.0                    # m: the farthest a page may ask for the built land's far view (#193; the page asks 2 km)
 CHARGE_RISE = 8.0                 # m above or below itself an animal still charges a player — DESIGN CHOICE (#192): a hillside
                                   # it runs up, never the air; the strike itself stays within 2.5 m (herd)
+STAND_S = 3.0                     # s a player has stood still after which an animal nobody struck lets them be — DESIGN CHOICE
+STAND_M = 0.3                     # m a player moves before they count as moving again — DESIGN CHOICE (World.standing)
 
 
 def boxes_touch(a, b):
@@ -664,6 +666,7 @@ class World:
         self.sdirty = False
         # HUNTING (#156): the animals near players — the world server's own, never saved (they wander off and others come)
         self.animals, self.animal_seq, self.rng = {}, 0, random.Random()
+        self.stood = {}                                       # who -> (face, u, v, h, since when): World.standing
         # things lying on the ground to pick up — arrows that missed, a thrown spear (#157) — KEPT ACROSS RESTARTS: held in
         # memory only, every restart took them, and a thrown spear is a TOOL (found 2026-11-18); each keeps its own expiry
         try:
@@ -887,6 +890,21 @@ class World:
         p = plot_of(face, int(u), int(v))
         return (face == 0 and p in TOWN_PLOTS) or bool((self.plots.get(p) or {}).get("boxes"))
 
+    def standing(self, players, now):
+        """STAND STILL AND IT LEAVES YOU (players' traces to 2026-12-26: 45 deaths, every one to a deer, most of them six
+        strikes in ten seconds on a player who never took a step — reading the bag, or the tab behind another). Settled
+        land was made safe for that (tame, #168) and the wild was not. Returns who has not moved STAND_M for STAND_S: an
+        animal nobody struck turns from them. One a hunter struck fights on whatever they do (herd)."""
+        seen = {}
+        for who, q in players or ():
+            if q:
+                at = self.stood.get(who)
+                if not at or at[0] != q[0] or math.dist(at[1:4], q[1:4]) > STAND_M:
+                    at = (q[0], q[1], q[2], q[3], now)
+                seen[who] = at
+        self.stood = seen                                     # (those who left are forgotten)
+        return {who for who, at in seen.items() if now - at[4] >= STAND_S}
+
     async def herd(self, present, dt=0.5, players=None):
         """One step of the animals near the players present ([face, u, v, h, ...] each): those no player is near go,
         each player's surroundings fill up to per_area (a couple a step, 18-40 m off, on dry land, of the kinds its biome
@@ -916,6 +934,7 @@ class World:
                                               "angry": self.rng.random() < Hn["species"][kind].get("angry", 0)}
         moved, hits = [], []
         self.charges, self.struck_from = [], {}
+        still = self.standing(players, now)
         for a in self.animals.values():
             sp = Hn["species"][a["kind"]]["speed"]
             # AGGRESSION (#162): an angry animal — a stag, or one a hunter struck — charges the nearest player within charge
@@ -926,15 +945,17 @@ class World:
                 # …and only one it can reach on foot (#192): within CHARGE_RISE of its own height — a slope it runs up,
                 # not a pilot in the air or a player on a roof. A craft 500 m up was charged (by ground distance alone),
                 # and the warning that it had turned on them reached a pilot nothing could touch.
+                # …and, unless they struck it, only one who is on the move (standing)
+                mad = a.get("mad", 0) > now
                 foe = min(((math.hypot(q[1] - a["u"], q[2] - a["v"]), who, q) for who, q in players
-                           if q and q[0] == a["face"] and abs(q[3] - a["h"]) < CHARGE_RISE and not self.tame(q[0], q[1], q[2])), default=None, key=lambda x: x[0])
+                           if q and (mad or who not in still) and q[0] == a["face"] and abs(q[3] - a["h"]) < CHARGE_RISE and not self.tame(q[0], q[1], q[2])), default=None, key=lambda x: x[0])
                 if foe and foe[0] < Hn["charge"]:
                     a["yaw"] = math.atan2(foe[2][1] - a["u"], foe[2][2] - a["v"])
                     # THE WARNING (#176): the player is told the moment it turns on them — once per charge — while it
                     # is still `charge` metres off; a strike used to be the first they knew of it
                     if a.get("warned") != foe[1]:
                         a["warned"] = foe[1]
-                        self.charges.append((foe[1], a["id"], a["kind"], a["u"], a["v"]))
+                        self.charges.append((foe[1], a["id"], a["kind"], a["u"], a["v"], not mad))
                     if foe[0] <= Hn["strike_reach"] and abs(foe[2][3] - a["h"]) < 2.5:
                         if now >= a.get("bite", 0):
                             a["bite"] = now + Hn["strike_every_s"]
@@ -3292,8 +3313,8 @@ class Hub:
         socks = [st for st in self.socks.values() if st.get("pos")]
         # the signed-in ones can be charged (#162); a visitor is seen by the animals, never hurt
         hits = await world.herd([st["pos"] for st in socks], players=[(st["who"], st["pos"]) for st in socks if st["who"]])
-        for who, aid, kind, au, av in world.charges:
-            await self.charged(who, aid, kind, au, av)
+        for who, aid, kind, au, av, leaves in world.charges:
+            await self.charged(who, aid, kind, au, av, leaves)
         for who, dmg, by in hits or []:
             await self.hurt(world, who, dmg, by)
 
@@ -3316,12 +3337,12 @@ class Hub:
             except Exception:
                 pass
 
-    async def charged(self, who, aid, kind, u, v):
+    async def charged(self, who, aid, kind, u, v, leaves=False):
         """An animal turned on `who` (#176): their pages are told which one and where it is."""
         for ws, st in list(self.socks.items()):
             if st["who"] == who:
                 try:
-                    await ws.send_json({"t": "charge", "id": aid, "by": kind, "at": [round(u, 2), round(v, 2)]})
+                    await ws.send_json({"t": "charge", "id": aid, "by": kind, "at": [round(u, 2), round(v, 2)], "leaves": leaves})
                 except Exception:
                     pass
 

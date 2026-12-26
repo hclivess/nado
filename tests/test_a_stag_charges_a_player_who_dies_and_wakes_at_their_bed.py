@@ -102,6 +102,26 @@ async def main():
     stag["bite"] = 0
     check("a visitor (signed out) is never struck: with nobody signed in near, no strike lands", (await world.herd([pos], players=[])) == [])
 
+    # ---- standing still (2026-12-26: 45 traced deaths, most of them players who never took a step) --------------------
+    world.stood.clear()
+    stag["u"], stag["mad"] = pos[1] + 1.2, 0
+    hits = await step()
+    check("a player only just come to a stop is still struck", len(hits) == 1, hits)
+    f0, u0, v0, h0, _ = world.stood[me]
+    world.stood[me] = (f0, u0, v0, h0, time.time() - S.STAND_S - 1)
+    stag["u"], stag["bite"] = pos[1] + 1.2, 0
+    hits = await step()
+    check("one who has stood still for STAND_S is left alone: no strike, no charge", hits == [] and not world.charges, (hits, world.charges))
+    stag["u"], stag["v"], stag["h"], stag["bite"], stag["mad"] = pos[1] + 1.2, pos[2], pos[3], 0, time.time() + 20
+    hits = await step()
+    check("…but a stag they struck fights on, still or not", len(hits) == 1, hits)
+    stag["u"], stag["v"], stag["h"], stag["bite"], stag["mad"] = pos[1] + 1.2, pos[2], pos[3], 0, 0
+    walked = [pos[0], pos[1] + S.STAND_M + 0.1, *pos[2:]]
+    hits = await world.herd([walked], players=[(me, walked)]) or []
+    check("…and a step taken makes them fair game again", len(hits) == 1, hits)
+    page = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "land.js")).read()
+    check("the page's warning says so when the animal would leave", 'm.leaves ? " " + T("chargeStill"' in page)
+
     # ---- health -----------------------------------------------------------------------------------------------------
     r = world.hurt(me, 3, "deer")
     check("a strike takes health", r == ("hurt", HL["max"] - 3) and world.inv_json(me)["hp"] == HL["max"] - 3, r)

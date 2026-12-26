@@ -143,6 +143,7 @@ The genre's mechanics, in this world's own names and look (no other game's chara
   gifts handed over in person (8 m), the market keeps 5% of what the maker receives. Still open: tools that wear, food that
   spoils, decay; then post, telegraph and the internet widening a market.
 * **aggressive deer, death and respawn — built** (#162): stags charge and strike, any deer or boar struck fights back;
+  an animal nobody struck leaves a player who has stood still for 3 s (land_server.py `World.standing`, 2026-12-26);
   health 20 in the HUD, regenerating; death shows what killed you; you wake at the bed you used, or the landing; the bag
   is kept.
 * **currencies, part 1 — built** (#163): a mint strikes copper, silver and gold coins from mined metal; every offer taken

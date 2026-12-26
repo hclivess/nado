@@ -28,7 +28,7 @@ ok(/function frame\(now\) \{\n  if \(shotTick\(now\)\) return;\n  perfSample\(no
 const src = page.slice(page.indexOf("const PERF = {"), page.indexOf("const tracePose = (p) =>"));
 const traced = [];
 const run = new Function("trace", "SET", "innerWidth", "innerHeight", "devicePixelRatio", src + "\nreturn [perfSample, PERF];");
-const [perfSample, PERF] = run((k, d) => { const e = { t: 0, k, ...d }; traced.push(e); return e; }, { view: 6, res: 100 }, 1920, 1080, 1);
+const [perfSample, PERF] = run((k, d) => { const e = { t: 0, k, ...d }; traced.push(e); return e; }, { view: 6, res: 100, fps: 30 }, 1920, 1080, 1);
 let t = 1000;
 for (let i = 0; i < 1800; i++) { perfSample(t); t += 1000 / 60 + (i % 10 === 0 ? 8 : 0); }   // 60 a second, every tenth frame 8 ms late
 t += 5000;                                                                                     // the tab hidden for 5 s
@@ -38,6 +38,7 @@ ok(traced.length === 1 && e.k === "perf" && Math.abs(e.fps - 57.2) < 1.5 && e.p9
   `a minute of frames traces its rate once: ${JSON.stringify(e)}`);
 ok(e && e.worst < 1000, "a hidden tab's gap is no frame (the worst frame is the late one, not the 5 s gap)");
 ok(e && e.view === 6 && e.res === 100 && Array.isArray(e.px) && "gpu" in e, "…with the view preset, the resolution scale, the screen and the renderer");
+ok(e && e.cap === 30, "…and the frame limit the player chose: a flat 30 they asked for is not a slow page");
 // 4
 ok(e && JSON.stringify(e).length < 2000 && /if len\(line\) > 2000:/.test(server) && /elif t == "trace":/.test(server), `the event fits the server's trace line (${e && JSON.stringify(e).length} bytes of 2,000)`);
 // 5
