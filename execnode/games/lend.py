@@ -15,8 +15,8 @@ deadline are the entire risk model.
 
 That choice buys arithmetic safety for free. No rate means no compounding, which means no repeated
 multiply/divide over a balance — the class of bug that eats lending contracts. The only products here are
-UNIT conversions against constants, and every amount is capped so they stay inside the DIVMODW soundness
-window.
+UNIT conversions against constants, and every amount is capped well below the 256-bit word, where a
+product would wrap.
 
 FUND SAFETY — the property this contract is actually about. Both fund-lock classes this codebase has been
 bitten by are structurally absent, and that is deliberate:

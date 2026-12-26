@@ -43,9 +43,9 @@ MAX_OUT = 8
 _2_32 = 1 << 32
 
 # CARRY_STORAGE (tools/alphanet6_carryforward.carry_policy): markets and picks cross a reroll as they are.
-# INVARIANT: nothing this contract reads is a height, a block hash or a beacon — lock and deadline are TIME (chain_clock,
-# wall-clock seconds), and a reroll starts the new chain's clock at the reroll moment, so every open market keeps its
-# real-world lock and deadline. Re-check before adding any method that reads `cursor`, BHASH or BEACON.
+# INVARIANT: nothing this contract reads is a height, a block hash or a beacon — lock and deadline are TIME (chain_clock:
+# the chain's own clock, near real time but never compared with Date.now()), and a reroll starts the new chain's clock at the
+# reroll moment, so every open market keeps its lock and deadline. Re-check before adding any method that reads `cursor`, BHASH or BEACON.
 CARRY_STORAGE = True
 
 
@@ -77,10 +77,9 @@ CREATE = "\n".join(
     + _sl(MK) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]
     # nout in [2, MAX_OUT]
     + ["movi r1 1", "arg r2 r1",                                     # r2 = nout
-       "movi r3 2", "lt r2 r3", "notb r2", "require r2",             # hmm: lt clobbers r2 — see below
+       "movi r3 2", "lt r2 r3", "notb r2", "require r2",             # lt overwrites r2: the next block reloads its arguments
        ]
 ) + "\n" + "\n".join(
-    # NOTE: the block above consumed r2 in the comparison; re-load args cleanly here.
     # lock > TIME, deadline > lock
     ["movi r1 2", "arg r2 r1",                                       # lock
      "ctx r3 time", "lt r3 r2", "require r3",                        # TIME < lock

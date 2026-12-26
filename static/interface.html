@@ -312,7 +312,7 @@
       <div id="trayApps" style="margin-top:6px"></div>
     </div>
     <!-- NO CEREMONY, BUT NOT NO BACKUP (operator 2026-09-13: "just generate a wallet by default and show them
-         the landing page with the start mining button"). A first visit now creates the wallet silently and
+         the landing page with the start button"). A first visit now creates the wallet silently and
          lands here. The coins are real, so the one thing the old save screen protected against — losing the
          key — survives as this single line: a reminder, not a gate, gone the moment the owner opens the backup
          or downloads the key file. Filled by renderAutoWalletNote(). -->
@@ -364,7 +364,7 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
     </details>
     </details>
     <!-- Staged setup/registration status. Reuses the .hint-banner ⓘ convention; updated live through
-         the one-time auto-registration (solve PoW → submit → wait for confirmation → mining). -->
+         the one-time auto-registration (submit → wait for confirmation → collecting). -->
     <div id="regBanner" class="hint-banner mt hidden" role="status" aria-live="polite">
       <!-- The spinner is a SIBLING of the message and is always in the DOM, so a banner shown with no text
            renders as a turning circle in a blank panel — which is precisely what users reported. It is

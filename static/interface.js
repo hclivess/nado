@@ -3273,6 +3273,15 @@ let _apyAt = 0;
 function dividendShare(bondedFrac, openFrac) {
   return (bondedFrac * BONDED_DIVIDEND_BPS + openFrac * (10000 - OPEN_TIP_BPS - TREASURY_BPS)) / 10000;
 }
+// Where all new coins go, in per cent, for the Statistics chart. INVARIANT: worked out from the chain's constants, never
+// typed in. The chart drew 56 / 30 / 10 / 4, the split of an earlier chain, until 2026-12-26 (the chain: 35 / 49 / 10 / 6).
+// openBps is read through P: for the ~90 s after an update the old process's /protocol.js has no OPEN_BPS yet -> null.
+function rewardSplit(openBps) {
+  if (!openBps) return null;
+  const open = openBps / 10000, saved = 1 - open;
+  return { producer: saved * (10000 - TREASURY_BPS - BONDED_DIVIDEND_BPS) / 100, dividend: dividendShare(saved, open) * 100,
+           treasury: TREASURY_BPS / 100, tip: open * OPEN_TIP_BPS / 100 };
+}
 async function estimateSavingsApy() {
   const box = $("apyResult");
   if (!box || Date.now() - _apyAt < 60000) return;
@@ -3291,7 +3300,7 @@ async function estimateSavingsApy() {
     const avgReward = rewards.length ? Number(rewards.reduce((a, b) => a + b, 0n) / BigInt(rewards.length)) : Number(BASE_SUBSIDY_RAW);
     const blockTime = num(ms.block_time) || state.blockTime || 8;
     const epochLen = num(ms.epoch_length) || EPOCH_LENGTH;
-    const kOpen = num(ms.k_open) || 12;
+    const kOpen = num(ms.k_open) || epochLen * (P.OPEN_BPS || 0) / 10000;
     const bondedFrac = (epochLen - kOpen) / epochLen, openFrac = kOpen / epochLen;
     // The relay's savings-lane total can lag a bond you made against a different node, and it counts a
     // newly-bonded identity's RAMPED weight (which starts small). Fall back to your OWN bonded shares — read
@@ -6718,7 +6727,7 @@ async function refreshPending(addr) {
 }
 
 function renderLanes(ms) {
-  const k = ms.k_open ?? 12, el = ms.epoch_length ?? EPOCH_LENGTH;
+  const el = ms.epoch_length ?? EPOCH_LENGTH, k = ms.k_open ?? el * (P.OPEN_BPS ?? 0) / 10000;
   const openPct = Math.round((k / el) * 100);
   const bondedPct = 100 - openPct;
   $("laneOpen").style.flex = `0 0 ${openPct}%`;
@@ -12836,13 +12845,13 @@ async function renderStats() {
     }
   } catch (e) { pieChart("chartDevices", []); }
 
-  // REWARD DISTRIBUTION by pipeline (structural consensus split): open lane is ~20% of blocks (treasury 10 /
-  // tip 20 / dividend 70), bonded ~80% (producer 70 / dividend 20 / treasury 10) -> effective network split.
-  pieChart("chartRewardSplit", [
-    { label: i18("stats.pipeProducer", "Bonded producer"), value: 56, color: _CACC },
-    { label: i18("stats.pipeDividend", "Presence dividend"), value: 30, color: _CGRN },
-    { label: i18("stats.pipeTreasury", "Treasury"), value: 10, color: _CGOLD },
-    { label: i18("stats.pipeTip", "Open-lane tip"), value: 4, color: _CPUR },
+  // REWARD DISTRIBUTION: the split the chain's constants give across both lanes (rewardSplit).
+  const split = rewardSplit(P.OPEN_BPS);
+  pieChart("chartRewardSplit", !split ? [] : [
+    { label: i18("stats.pipeProducer", "Bonded producer"), value: split.producer, color: _CACC },
+    { label: i18("stats.pipeDividend", "Presence dividend"), value: split.dividend, color: _CGRN },
+    { label: i18("stats.pipeTreasury", "Treasury"), value: split.treasury, color: _CGOLD },
+    { label: i18("stats.pipeTip", "Open-lane tip"), value: split.tip, color: _CPUR },
   ], { fmt: (v) => v.toFixed(0) + "%" });
 
   // SUPPLY DISTRIBUTION (live): where the minted coins currently sit.
