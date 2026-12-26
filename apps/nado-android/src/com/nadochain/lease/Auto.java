@@ -192,6 +192,13 @@ public final class Auto {
         return b.toString();
     }
 
+    /** THE CHAIN ASKS FOR A NEWER APP (#268, 2026-12-26: an owner on an old app tapped Allow three times and read a generic
+     *  line): the node's own words for it (ops/device_attest.android_app_device), the same the wallet matches as APP_OLD_RE.
+     *  INVARIANT: such a refusal is answered with the download, never with "Renew now" alone — trying again cannot help. */
+    public static boolean old(String err) { return err != null && err.contains("NADO app is older than the chain"); }
+    /** A failed try's reason in the owner's language where the app knows it; the node's own words otherwise. */
+    static String say(Context c, String err) { return old(err) ? c.getString(R.string.errOld) : err; }
+
     /** A failed try: count it, keep the node's reason for the screen, and try again after the backoff.
      *  ONLY A DUE RENEWAL IS RETRIED: an early "Renew now" that fails is answered with the node's reason and nothing
      *  more — the retry job is an ordinary tick, which would not renew before the rhythm does, so scheduling one (and

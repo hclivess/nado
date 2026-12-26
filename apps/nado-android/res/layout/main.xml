@@ -27,7 +27,7 @@
       android:singleLine="true" android:ellipsize="middle" android:textDirection="ltr" android:background="@drawable/chip"
       android:textSize="12sp" android:textColor="@color/dim" android:fontFamily="monospace" android:visibility="gone"/>
 
-  <Button style="@style/Nado.Button.Main" android:id="@+id/renew" android:layout_width="match_parent" android:layout_height="56dp"
+  <Button style="@style/Nado.Button.Main" android:id="@+id/renew" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
       android:layout_marginTop="22dp" android:text="@string/renewNow" android:visibility="gone"/>
   <Button style="@style/Nado.Button.Main" android:id="@+id/allow" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
       android:layout_marginTop="22dp" android:text="@string/allowPhone" android:visibility="gone"/>

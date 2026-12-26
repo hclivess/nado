@@ -108,7 +108,7 @@ public class LeaseJob extends JobService {
                             b = toApp ? c.getString(R.string.allowB) : c.getString(R.string.soonB, Chain.human(c, v.secs)); break;
             case "reallow": t = c.getString(R.string.reallowT); b = c.getString(R.string.reallowB); toApp = true; break;
             default:        t = c.getString(R.string.failT);
-                            b = c.getString(R.string.failB, clock(c, v.retryAt), v.err == null ? "?" : v.err); toApp = true;
+                            b = c.getString(R.string.failB, clock(c, v.retryAt), v.err == null ? "?" : Auto.say(c, v.err)); toApp = true;
         }
         notify(c, N_ALERT, CH_ALERT, t, b, l.size(), toApp, auto, grew);
     }

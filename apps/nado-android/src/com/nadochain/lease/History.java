@@ -52,7 +52,7 @@ public final class History {
         long at = e.optLong("at");
         String when = android.text.format.DateFormat.getMediumDateFormat(c).format(new java.util.Date(at)) + " "
                     + android.text.format.DateFormat.getTimeFormat(c).format(new java.util.Date(at));
-        String n = String.valueOf(e.optInt("n")), r = Auto.reason(e.optString("r", "?"));
+        String n = String.valueOf(e.optInt("n")), r = Auto.say(c, Auto.reason(e.optString("r", "?")));
         String what;
         switch (e.optString("w")) {
             case SENT: what = c.getString(R.string.histSent); break;

@@ -25,6 +25,7 @@ public final class Renew {
     public static final int ANCHOR_OFFSET = 150;
     /** The wallet the hand-off opens (Chain.WALLET is this one: the pure classes here run on the build host, Chain cannot). */
     public static final String WALLET = "https://get.nadochain.com/";
+    static final String APK = WALLET + "static/nado-lease.apk";   // this app's own download (Auto.old)
     static final SecureRandom RNG = new SecureRandom();
 
     /** How an auth config names this key (ops/auth_ops.key_pair): bare pubkey for ML-DSA-44, [alg, pubkey] otherwise. */

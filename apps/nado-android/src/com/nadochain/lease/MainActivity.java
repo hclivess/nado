@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
             }).start();
         });
         findViewById(R.id.renew).setOnClickListener(v -> {
+            if (outdated(last)) { view(Renew.APK); return; }        // the button says so (show)
             // RENEWS NOW, AND SAYS WHAT IT EARNS: closer than Plan.MIN_GAP epochs to the last renewal the node renews the
             // lease and leaves fidelity as it is (protocol.fidelity_step) — the owner hears that once, before it is sent
             if (last != null && last.earnsIn > 0 && last.secs > 0)
@@ -118,6 +119,8 @@ public class MainActivity extends Activity {
                 .setNegativeButton(R.string.notNow, (d, w) -> declined = a)
                 .setOnDismissListener(d -> asking = false).show();
     }
+    /** The last try was refused because this app is too old: the main button is the download until one is on its way. */
+    static boolean outdated(Auto.View v) { return v != null && !v.inFlight && Auto.old(v.err); }
     // EVERY LINK OPENS THROUGH HERE: a phone with no browser (or one disabled) throws ActivityNotFoundException, which
     // crashed the Allow button. The tray's Allow click once did nothing at all on Windows (2026-12-16); a launch that
     // cannot happen copies the link and says so, never a crash and never a click with no answer.
@@ -184,7 +187,7 @@ public class MainActivity extends Activity {
                         : v.manual == Auto.IN_FLIGHT ? R.string.renewInFlight : v.manual == Auto.NOT_ALLOWED ? R.string.allowB
                         : 0;
                 // the node's own answer when it refused, never a promise of a retry the app will not make (Auto.failed)
-                String text = say != 0 ? getString(say) : getString(R.string.renewLater, v.err != null ? v.err : getString(R.string.offline));
+                String text = say != 0 ? getString(say) : getString(R.string.renewLater, v.err != null ? Auto.say(this, v.err) : getString(R.string.offline));
                 Toast.makeText(this, text, Toast.LENGTH_LONG).show();
                 show(v);
             });
@@ -215,6 +218,7 @@ public class MainActivity extends Activity {
         pc.setVisibility(v.kind == Auto.ALLOW && pair != null ? View.VISIBLE : View.GONE);
         if (pair != null) pc.setText(getString(R.string.pairCode, pair));
         findViewById(R.id.renew).setVisibility(auto ? View.VISIBLE : View.GONE);
+        ((TextView) findViewById(R.id.renew)).setText(outdated(v) ? R.string.updateApp : R.string.renewNow);
         findViewById(R.id.freqBox).setVisibility(auto ? View.VISIBLE : View.GONE);
         if (auto && v.secs > 0) st.setText(getString(R.string.auto, Chain.human(this, v.secs)));
         else if (v.kind == Auto.PENDING) st.setText(getString(R.string.allowPending, v.eff));
@@ -227,7 +231,7 @@ public class MainActivity extends Activity {
         String d = null;
         if (auto) {
             if (v.inFlight) d = getString(R.string.renewInFlight);
-            else if (v.fails > 0 && v.err != null) d = getString(R.string.retryLine, LeaseJob.clock(this, v.retryAt), v.err);
+            else if (v.fails > 0 && v.err != null) d = getString(R.string.retryLine, LeaseJob.clock(this, v.retryAt), Auto.say(this, v.err));
             else if (v.next > 0) d = getString(R.string.next, Chain.human(this, v.next));
             else if (v.next == 0) d = getString(R.string.autoNow);
             int[] label = {R.string.freqEarly, R.string.freqStd, R.string.freqLate};

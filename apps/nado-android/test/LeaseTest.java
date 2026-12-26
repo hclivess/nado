@@ -36,6 +36,8 @@ public class LeaseTest {
     }
     public static void main(String[] a) throws Exception {
         JSONObject ms = new JSONObject("{\"registered_present\":true,\"epoch\":400,\"block_time\":6}");
+        ok(Auto.old("this NADO app is older than the chain's phone rule — update it from get.nadochain.com")
+           && !Auto.old("sender already recerted this epoch") && !Auto.old(null), "the chain's request for a newer app is recognised, and only that");
         ok(Lease.secondsLeft(new JSONObject("{\"reg_epoch\":100,\"devbind\":{\"lease_epochs\":360}}"), ms) == 21600,
            "time left is the wallet's: 60 epochs x 60 slots x 6 s");
         ok(Lease.wholeSecs(new JSONObject("{\"devbind\":{\"lease_epochs\":100}}"), ms) == 36000 && Lease.wholeSecs(new JSONObject(), ms) == 129600

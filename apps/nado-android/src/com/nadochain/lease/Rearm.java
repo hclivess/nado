@@ -10,6 +10,10 @@ import android.content.Intent;
 public class Rearm extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         String a = i == null ? null : i.getAction();
+        // A NEW VERSION HAS NOT BEEN REFUSED AS TOO OLD: the kept reason would go on showing "update" on the updated app, and
+        // its backoff would hold the first renewal the update makes possible
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(a) && Auto.old(Chain.prefs(c).getString("last_error", null)))
+            Chain.prefs(c).edit().putInt("fails", 0).remove("last_error").remove("retry_at").apply();
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) LeaseJob.schedule(c);
     }
 }

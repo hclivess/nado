@@ -114,7 +114,9 @@
   "histClose": "Close",
   "chipStepBond": "Waiting for the {n} NADO bond — it opens your chip's proof now and returns in about 30 min",
   "chipBondT": "Open your chip's proof now",
-  "chipBondB": "Another enrolment of this chip is already open. Confirm the prepared {n} NADO bond in your wallet and yours opens beside it; the chain returns it in about 30 minutes."
+  "chipBondB": "Another enrolment of this chip is already open. Confirm the prepared {n} NADO bond in your wallet and yours opens beside it; the chain returns it in about 30 minutes.",
+  "errOld": "The network needs a newer NADO app",
+  "updateApp": "Update the NADO app"
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -231,7 +233,9 @@
   "histClose": "Zavřít",
   "chipStepBond": "Čekám na zálohu {n} NADO — hned otevře důkaz vašeho čipu a vrátí se asi za 30 min",
   "chipBondT": "Otevřete důkaz svého čipu hned",
-  "chipBondB": "Pro tento čip už běží jiný zápis. Potvrďte v peněžence připravenou zálohu {n} NADO a váš se otevře vedle něj; řetězec ji vrátí asi za 30 minut."
+  "chipBondB": "Pro tento čip už běží jiný zápis. Potvrďte v peněžence připravenou zálohu {n} NADO a váš se otevře vedle něj; řetězec ji vrátí asi za 30 minut.",
+  "errOld": "Síť potřebuje novější aplikaci NADO",
+  "updateApp": "Aktualizovat aplikaci NADO"
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -348,7 +352,9 @@
   "histClose": "Cerrar",
   "chipStepBond": "Esperando la fianza de {n} NADO: abre ya la prueba de tu chip y vuelve en unos 30 min",
   "chipBondT": "Abre ya la prueba de tu chip",
-  "chipBondB": "Ya hay otra inscripción abierta para este chip. Confirma en tu monedero la fianza preparada de {n} NADO y la tuya se abre a su lado; la cadena la devuelve en unos 30 minutos."
+  "chipBondB": "Ya hay otra inscripción abierta para este chip. Confirma en tu monedero la fianza preparada de {n} NADO y la tuya se abre a su lado; la cadena la devuelve en unos 30 minutos.",
+  "errOld": "La red necesita una app NADO más reciente",
+  "updateApp": "Actualizar la app NADO"
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -465,7 +471,9 @@
   "histClose": "Fechar",
   "chipStepBond": "Aguardando a caução de {n} NADO — abre já a prova do seu chip e volta em cerca de 30 min",
   "chipBondT": "Abra já a prova do seu chip",
-  "chipBondB": "Já existe outra inscrição aberta para este chip. Confirme na sua carteira a caução preparada de {n} NADO e a sua abre ao lado; a cadeia devolve-a em cerca de 30 minutos."
+  "chipBondB": "Já existe outra inscrição aberta para este chip. Confirme na sua carteira a caução preparada de {n} NADO e a sua abre ao lado; a cadeia devolve-a em cerca de 30 minutos.",
+  "errOld": "A rede precisa de um app NADO mais recente",
+  "updateApp": "Atualizar o app NADO"
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -582,7 +590,9 @@
   "histClose": "Fermer",
   "chipStepBond": "En attente de la caution de {n} NADO — elle ouvre tout de suite la preuve de votre puce et revient dans environ 30 min",
   "chipBondT": "Ouvrez dès maintenant la preuve de votre puce",
-  "chipBondB": "Une autre inscription de cette puce est déjà ouverte. Confirmez dans votre portefeuille la caution préparée de {n} NADO et la vôtre s'ouvre à côté ; la chaîne la rend dans environ 30 minutes."
+  "chipBondB": "Une autre inscription de cette puce est déjà ouverte. Confirmez dans votre portefeuille la caution préparée de {n} NADO et la vôtre s'ouvre à côté ; la chaîne la rend dans environ 30 minutes.",
+  "errOld": "Le réseau demande une application NADO plus récente",
+  "updateApp": "Mettre à jour l'application NADO"
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -699,7 +709,9 @@
   "histClose": "Schließen",
   "chipStepBond": "Warte auf die Kaution von {n} NADO — sie öffnet den Nachweis Ihres Chips sofort und kommt in etwa 30 Min. zurück",
   "chipBondT": "Öffnen Sie den Nachweis Ihres Chips jetzt",
-  "chipBondB": "Für diesen Chip ist bereits eine andere Anmeldung offen. Bestätigen Sie die vorbereitete Kaution von {n} NADO in Ihrer Wallet, und Ihre öffnet sich daneben; die Chain gibt sie in etwa 30 Minuten zurück."
+  "chipBondB": "Für diesen Chip ist bereits eine andere Anmeldung offen. Bestätigen Sie die vorbereitete Kaution von {n} NADO in Ihrer Wallet, und Ihre öffnet sich daneben; die Chain gibt sie in etwa 30 Minuten zurück.",
+  "errOld": "Das Netzwerk braucht eine neuere NADO-App",
+  "updateApp": "NADO-App aktualisieren"
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -816,7 +828,9 @@
   "histClose": "Chiudi",
   "chipStepBond": "In attesa della cauzione di {n} NADO — apre subito la prova del tuo chip e torna in circa 30 min",
   "chipBondT": "Apri subito la prova del tuo chip",
-  "chipBondB": "Per questo chip è già aperta un'altra iscrizione. Conferma nel portafoglio la cauzione preparata di {n} NADO e la tua si apre accanto; la catena la restituisce in circa 30 minuti."
+  "chipBondB": "Per questo chip è già aperta un'altra iscrizione. Conferma nel portafoglio la cauzione preparata di {n} NADO e la tua si apre accanto; la catena la restituisce in circa 30 minuti.",
+  "errOld": "La rete richiede un'app NADO più recente",
+  "updateApp": "Aggiorna l'app NADO"
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -933,7 +947,9 @@
   "histClose": "Закрыть",
   "chipStepBond": "Ожидаю залог {n} NADO — он сразу открывает доказательство вашего чипа и вернётся примерно через 30 мин",
   "chipBondT": "Откройте доказательство чипа сейчас",
-  "chipBondB": "Для этого чипа уже открыта другая регистрация. Подтвердите в кошельке подготовленный залог {n} NADO, и ваша откроется рядом; сеть вернёт его примерно через 30 минут."
+  "chipBondB": "Для этого чипа уже открыта другая регистрация. Подтвердите в кошельке подготовленный залог {n} NADO, и ваша откроется рядом; сеть вернёт его примерно через 30 минут.",
+  "errOld": "Сети нужна более новая версия приложения NADO",
+  "updateApp": "Обновить приложение NADO"
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -1050,7 +1066,9 @@
   "histClose": "关闭",
   "chipStepBond": "正在等待 {n} NADO 押金——它会立即开启您芯片的证明，约 30 分钟后退还",
   "chipBondT": "立即开启您芯片的证明",
-  "chipBondB": "此芯片已有另一个登记正在进行。在钱包中确认已准备好的 {n} NADO 押金，您的登记即可在其旁开启；链将在约 30 分钟后退还押金。"
+  "chipBondB": "此芯片已有另一个登记正在进行。在钱包中确认已准备好的 {n} NADO 押金，您的登记即可在其旁开启；链将在约 30 分钟后退还押金。",
+  "errOld": "网络需要更新版本的 NADO 应用",
+  "updateApp": "更新 NADO 应用"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -1167,7 +1185,9 @@
   "histClose": "閉じる",
   "chipStepBond": "{n} NADO の保証金を待っています — チップの証明をすぐに開始し、約 30 分後に返金されます",
   "chipBondT": "チップの証明を今すぐ開始",
-  "chipBondB": "このチップには別の登録がすでに開いています。ウォレットで用意された {n} NADO の保証金を確認すると、あなたの登録がその横で開始されます。保証金は約 30 分後にチェーンから返金されます。"
+  "chipBondB": "このチップには別の登録がすでに開いています。ウォレットで用意された {n} NADO の保証金を確認すると、あなたの登録がその横で開始されます。保証金は約 30 分後にチェーンから返金されます。",
+  "errOld": "ネットワークにはより新しい NADO アプリが必要です",
+  "updateApp": "NADO アプリを更新"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -1284,7 +1304,9 @@
   "histClose": "닫기",
   "chipStepBond": "{n} NADO 보증금을 기다리는 중 — 칩 증명을 바로 열고 약 30분 후 돌려받습니다",
   "chipBondT": "지금 칩 증명을 여세요",
-  "chipBondB": "이 칩에는 이미 다른 등록이 열려 있습니다. 지갑에서 준비된 {n} NADO 보증금을 확인하면 내 등록이 그 옆에서 열립니다. 체인이 약 30분 후 보증금을 돌려줍니다."
+  "chipBondB": "이 칩에는 이미 다른 등록이 열려 있습니다. 지갑에서 준비된 {n} NADO 보증금을 확인하면 내 등록이 그 옆에서 열립니다. 체인이 약 30분 후 보증금을 돌려줍니다.",
+  "errOld": "네트워크에 더 최신 버전의 NADO 앱이 필요합니다",
+  "updateApp": "NADO 앱 업데이트"
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -1401,7 +1423,9 @@
   "histClose": "إغلاق",
   "chipStepBond": "بانتظار تأمين قدره {n} NADO — يفتح إثبات شريحتك الآن ويعود بعد نحو 30 دقيقة",
   "chipBondT": "افتح إثبات شريحتك الآن",
-  "chipBondB": "يوجد تسجيل آخر مفتوح لهذه الشريحة. أكِّد في محفظتك التأمين المُعَدّ بقيمة {n} NADO فيُفتح تسجيلك بجانبه؛ وتعيده السلسلة بعد نحو 30 دقيقة."
+  "chipBondB": "يوجد تسجيل آخر مفتوح لهذه الشريحة. أكِّد في محفظتك التأمين المُعَدّ بقيمة {n} NADO فيُفتح تسجيلك بجانبه؛ وتعيده السلسلة بعد نحو 30 دقيقة.",
+  "errOld": "تحتاج الشبكة إلى إصدار أحدث من تطبيق NADO",
+  "updateApp": "تحديث تطبيق NADO"
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -1518,7 +1542,9 @@
   "histClose": "बंद करें",
   "chipStepBond": "{n} NADO की ज़मानत की प्रतीक्षा — यह आपकी चिप का प्रमाण अभी खोलती है और लगभग 30 मिनट में लौट आती है",
   "chipBondT": "अपनी चिप का प्रमाण अभी खोलें",
-  "chipBondB": "इस चिप का एक और नामांकन पहले से खुला है। अपने वॉलेट में तैयार {n} NADO की ज़मानत की पुष्टि करें और आपका नामांकन उसके साथ खुल जाएगा; चेन इसे लगभग 30 मिनट में लौटा देती है।"
+  "chipBondB": "इस चिप का एक और नामांकन पहले से खुला है। अपने वॉलेट में तैयार {n} NADO की ज़मानत की पुष्टि करें और आपका नामांकन उसके साथ खुल जाएगा; चेन इसे लगभग 30 मिनट में लौटा देती है।",
+  "errOld": "नेटवर्क को नया NADO ऐप चाहिए",
+  "updateApp": "NADO ऐप अपडेट करें"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -1635,7 +1661,9 @@
   "histClose": "Kapat",
   "chipStepBond": "{n} NADO teminat bekleniyor — çipinizin kanıtını hemen açar ve yaklaşık 30 dk sonra geri döner",
   "chipBondT": "Çipinizin kanıtını şimdi açın",
-  "chipBondB": "Bu çip için zaten başka bir kayıt açık. Cüzdanınızda hazırlanan {n} NADO teminatı onaylayın, sizinki yanında açılsın; zincir teminatı yaklaşık 30 dakika sonra iade eder."
+  "chipBondB": "Bu çip için zaten başka bir kayıt açık. Cüzdanınızda hazırlanan {n} NADO teminatı onaylayın, sizinki yanında açılsın; zincir teminatı yaklaşık 30 dakika sonra iade eder.",
+  "errOld": "Ağ daha yeni bir NADO uygulaması istiyor",
+  "updateApp": "NADO uygulamasını güncelle"
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1752,7 +1780,9 @@
   "histClose": "Tutup",
   "chipStepBond": "Menunggu jaminan {n} NADO — jaminan ini langsung membuka bukti chip Anda dan kembali dalam sekitar 30 menit",
   "chipBondT": "Buka bukti chip Anda sekarang",
-  "chipBondB": "Pendaftaran lain untuk chip ini sudah terbuka. Konfirmasikan jaminan {n} NADO yang sudah disiapkan di dompet Anda, dan pendaftaran Anda terbuka di sampingnya; rantai mengembalikannya dalam sekitar 30 menit."
+  "chipBondB": "Pendaftaran lain untuk chip ini sudah terbuka. Konfirmasikan jaminan {n} NADO yang sudah disiapkan di dompet Anda, dan pendaftaran Anda terbuka di sampingnya; rantai mengembalikannya dalam sekitar 30 menit.",
+  "errOld": "Jaringan membutuhkan aplikasi NADO yang lebih baru",
+  "updateApp": "Perbarui aplikasi NADO"
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1869,7 +1899,9 @@
   "histClose": "Đóng",
   "chipStepBond": "Đang chờ khoản đặt cọc {n} NADO — khoản này mở ngay bằng chứng chip của bạn và được hoàn lại sau khoảng 30 phút",
   "chipBondT": "Mở bằng chứng chip của bạn ngay",
-  "chipBondB": "Chip này đã có một lượt đăng ký khác đang mở. Xác nhận khoản đặt cọc {n} NADO đã chuẩn bị trong ví và lượt của bạn sẽ mở bên cạnh; chuỗi hoàn lại sau khoảng 30 phút."
+  "chipBondB": "Chip này đã có một lượt đăng ký khác đang mở. Xác nhận khoản đặt cọc {n} NADO đã chuẩn bị trong ví và lượt của bạn sẽ mở bên cạnh; chuỗi hoàn lại sau khoảng 30 phút.",
+  "errOld": "Mạng cần phiên bản ứng dụng NADO mới hơn",
+  "updateApp": "Cập nhật ứng dụng NADO"
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -1986,6 +2018,8 @@
   "histClose": "Zamknij",
   "chipStepBond": "Czekam na kaucję {n} NADO — od razu otwiera dowód Twojego chipu i wraca po około 30 min",
   "chipBondT": "Otwórz dowód swojego chipu już teraz",
-  "chipBondB": "Dla tego chipu jest już otwarta inna rejestracja. Potwierdź w portfelu przygotowaną kaucję {n} NADO, a Twoja otworzy się obok; łańcuch zwróci ją po około 30 minutach."
+  "chipBondB": "Dla tego chipu jest już otwarta inna rejestracja. Potwierdź w portfelu przygotowaną kaucję {n} NADO, a Twoja otworzy się obok; łańcuch zwróci ją po około 30 minutach.",
+  "errOld": "Sieć wymaga nowszej aplikacji NADO",
+  "updateApp": "Zaktualizuj aplikację NADO"
  }
 }
