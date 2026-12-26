@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
                     if (u == null) Toast.makeText(this, getString(!Device.mainUser(this) ? R.string.mainProfile
                             : last != null && last.fresh ? R.string.noAttestJoin : R.string.noAttest), Toast.LENGTH_LONG).show();
                     else view(u);
+                    if (last != null) show(last);   // the refusal stays on the screen after the toast is gone
                 });
                 Report.flush(this);
             }).start();
@@ -212,23 +213,25 @@ public class MainActivity extends Activity {
         last = v;
         TextView st = findViewById(R.id.status), dt = findViewById(R.id.detail);
         boolean auto = v.kind == Auto.AUTO;
-        findViewById(R.id.allow).setVisibility(v.kind == Auto.ALLOW ? View.VISIBLE : View.GONE);
+        // a refused phone reads why, and is not asked to tap what can never work (Auto.refusedHere)
+        boolean refused = v.kind == Auto.ALLOW && Auto.refusedHere(this), offer = v.kind == Auto.ALLOW && (!refused || Auto.mayGetCertificate(this));
+        findViewById(R.id.allow).setVisibility(offer ? View.VISIBLE : View.GONE);
         ((android.widget.Button) findViewById(R.id.allow)).setText(v.fresh ? R.string.joinPhone : R.string.allowPhone);
         TextView pc = findViewById(R.id.pair);
-        pc.setVisibility(v.kind == Auto.ALLOW && pair != null ? View.VISIBLE : View.GONE);
+        pc.setVisibility(offer && pair != null ? View.VISIBLE : View.GONE);
         if (pair != null) pc.setText(getString(R.string.pairCode, pair));
         findViewById(R.id.renew).setVisibility(auto ? View.VISIBLE : View.GONE);
         ((TextView) findViewById(R.id.renew)).setText(outdated(v) ? R.string.updateApp : R.string.renewNow);
         findViewById(R.id.freqBox).setVisibility(auto ? View.VISIBLE : View.GONE);
         if (auto && v.secs > 0) st.setText(getString(R.string.auto, Chain.human(this, v.secs)));
         else if (v.kind == Auto.PENDING) st.setText(getString(R.string.allowPending, v.eff));
-        else if (v.kind == Auto.ALLOW && v.fresh) st.setText(R.string.joinLine);
+        else if (v.kind == Auto.ALLOW && v.fresh) st.setText(refused ? R.string.noAttestJoin : R.string.joinLine);
         // THE APP RENEWS A LAPSED LEASE ITSELF (operator's phone, 2026-12-17: "Ready to collect — open the wallet" sat
         // beside "A renewal is on its way", and Renew now was what brought it back). INVARIANT: with the renew key held,
         // a paused lease points at Renew now, never at the wallet.
         else if (auto && (v.secs == Lease.PAUSED || v.secs == 0)) st.setText(v.inFlight ? R.string.resuming : R.string.pausedAuto);
         else st.setText(Chain.line(this, v.secs));
-        String d = null;
+        String d = refused && !v.fresh ? getString(R.string.noAttest) : null;
         if (auto) {
             if (v.inFlight) d = getString(R.string.renewInFlight);
             else if (v.fails > 0 && v.err != null) d = getString(R.string.retryLine, LeaseJob.clock(this, v.retryAt), Auto.say(this, v.err));

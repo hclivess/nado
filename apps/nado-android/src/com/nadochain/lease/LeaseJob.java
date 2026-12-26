@@ -90,6 +90,10 @@ public class LeaseJob extends JobService {
     static void alert(Context c, Auto.View v) {
         SharedPreferences pr = Chain.prefs(c);
         List<String> l = conditions(v, pr.getBoolean("was_auto", false));
+        // a refused phone (Auto.refusedHere) is never called back to tap Join or Allow: that tap can never work.
+        // Decided before the key, so a reminder posted before the refusal is taken down
+        boolean refused = v.kind == Auto.ALLOW && Auto.refusedHere(c) && !Auto.mayGetCertificate(c);
+        if (refused && v.fresh) l.clear();
         String key = String.join(",", l), was = pr.getString("alert", "");
         if (key.equals(was)) return;                    // unchanged: no repost, so an alert swiped away stays away
         pr.edit().putString("alert", key).apply();
@@ -102,10 +106,10 @@ public class LeaseJob extends JobService {
             // NOT YET ALLOWED, THE APP'S ALLOW IS THE WAY BACK (A PHONE SIGNS UP WITH THE NADO APP): its link carries the
             // statement that renews or joins (Auto.offer); the wallet's Start would prompt a passkey the chain refuses
             case "paused":  if (toApp) { t = c.getString(v.fresh ? R.string.joinPhone : R.string.pausedT);
-                                         b = c.getString(v.fresh ? R.string.joinLine : R.string.pausedAllowB); }
+                                         b = c.getString(v.fresh ? R.string.joinLine : refused ? R.string.noAttest : R.string.pausedAllowB); }
                             else { t = c.getString(R.string.pausedT); b = c.getString(auto ? R.string.pausedAutoB : R.string.pausedB); } break;
             case "soon":    t = c.getString(toApp ? R.string.allowT : R.string.soonT);
-                            b = toApp ? c.getString(R.string.allowB) : c.getString(R.string.soonB, Chain.human(c, v.secs)); break;
+                            b = toApp ? c.getString(refused ? R.string.noAttest : R.string.allowB) : c.getString(R.string.soonB, Chain.human(c, v.secs)); break;
             case "reallow": t = c.getString(R.string.reallowT); b = c.getString(R.string.reallowB); toApp = true; break;
             default:        t = c.getString(R.string.failT);
                             b = c.getString(R.string.failB, clock(c, v.retryAt), v.err == null ? "?" : Auto.say(c, v.err)); toApp = true;

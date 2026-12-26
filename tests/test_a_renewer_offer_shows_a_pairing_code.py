@@ -65,7 +65,7 @@ check("tray: the code sits under Allow and leaves with it",
 check("headless: --offer prints the code on stderr, the link alone on stdout", "eprintln!(\"pairing code" in rs)
 ui, lay = src(L + "src/com/nadochain/lease/MainActivity.java"), src(L + "res/layout/main.xml")
 check("phone: the code shows under Allow/Join", 'android:id="@+id/pair"' in lay
-      and "pc.setVisibility(v.kind == Auto.ALLOW && pair != null ? View.VISIBLE : View.GONE);" in ui)
+      and "pc.setVisibility(offer && pair != null ? View.VISIBLE : View.GONE);" in ui)
 a = json.loads(src("apps/nado-tray/i18n.json"))
 for k in ("pairCode", "adoptT", "adoptB", "adoptYes"):
     check(f"app: {k} is in all 17 languages", len(a) == 17 and all(a[l].get(k) for l in a))

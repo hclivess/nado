@@ -85,6 +85,17 @@ public final class Auto {
     }
     /** Why the last statement() was not made, when it was this phone's Keystore that would not; for Report only. */
     private static String attestErr;
+    /** THE VERDICT STAYS ON THE SCREEN (2026-12-26: a phone with a factory certificate was refused seven times in three
+     *  minutes; the reason was a toast gone in seconds, and the screen went back to "Tap Join"). INVARIANT: a chain the node
+     *  would refuse is remembered for this system build, and shown until a try succeeds or the system is updated. */
+    private static final String REFUSED_BUILD = "refused_build";
+    static boolean refusedHere(Context c) { return android.os.Build.FINGERPRINT.equals(Chain.prefs(c).getString(REFUSED_BUILD, "")); }
+    /** Can this phone still be given a certificate of its own? One with a KeyMint chip (keystore version 100 on, the wallet's
+     *  own line for "waiting") fetches it online and may only be waiting, so it keeps the button; an older one keeps the
+     *  certificate it left the factory with. */
+    static boolean mayGetCertificate(Context c) {
+        return c.getPackageManager().hasSystemFeature("android.hardware.hardware_keystore", 100);
+    }
     /** Is the account's device this phone? Its certificate key, or the phone-id key the node binds from its height. */
     static boolean bound(JSONObject acc, Object[] s) { return Phone.isBound(acc.optString("devkey"), (String) s[1], (String) s[2]); }
     public static boolean fresh(JSONObject acc) { return acc.optLong("reg_epoch", -1) < 0 && acc.optString("devkey", "").isEmpty(); }
@@ -242,6 +253,7 @@ public final class Auto {
             if (!Relays.tipAgreed(st.optLong("latest_block_height"))) return null;
             long mb = st.optLong("latest_block_height") + Renew.HANDOFF_MARGIN;
             Object[] s = statement(c, a, cid, mb);
+            if (s != null) Chain.prefs(c).edit().putString(REFUSED_BUILD, s[1] == null ? android.os.Build.FINGERPRINT : "").apply();
             if (s == null || s[1] == null) {
                 // THIS PHONE COULD NOT VOUCH: told by itself (#256); a block hash out of reach is not the phone's failure
                 if (s != null || attestErr != null)
