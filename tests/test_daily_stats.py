@@ -24,7 +24,8 @@ check = _report.run
 NOW = int(time.time())
 # The sampler reads this same clock: with its own, a run that crosses midnight UTC looks for "today" under yesterday's
 # date (CI went red at 00:00 on 2026-12-26).
-DS.time = types.SimpleNamespace(time=lambda: NOW, strftime=time.strftime, gmtime=time.gmtime)
+DS.time = types.SimpleNamespace(time=lambda: NOW, strftime=time.strftime,
+                                gmtime=lambda ts=None: time.gmtime(NOW if ts is None else ts))
 DAY = lambda off: time.strftime("%Y-%m-%d", time.gmtime(NOW - off * 86400))
 
 
