@@ -42,6 +42,9 @@ while [ $# -gt 0 ]; do
     --all) TIER=all; shift;;
     --) shift; break;;
     -h|--help) sed -n '2,36p' "$0"; exit 0;;
+    # An empty pattern is a caller's file list that came out empty, never a wish for the whole suite: it started all of
+    # it, the hour-long proof tests included, on the machine that runs the live node (2026-12-26). No argument = all.
+    "") echo "run_tests.sh: the pattern is empty: give a test's path, or no pattern at all for the whole suite" >&2; exit 2;;
     -*) echo "run_tests.sh: unknown option $1 (--fast, --slow, or a pattern)" >&2; exit 2;;
     *) break;;
   esac

@@ -42,6 +42,16 @@ def times():
     return {l.split("\t")[0]: l.rstrip("\n").split("\t") for l in open(TIMES)} if os.path.exists(TIMES) else {}
 
 
+# An empty file list must never become the whole suite (2026-12-26). The short timeout ends a runner that starts it anyway.
+for args in ([""], ["--fast", ""]):
+    try:
+        r = subprocess.run(["timeout", "-k", "5", "20", "bash", RUNNER, *args], cwd=ROOT, capture_output=True, text=True,
+                           env=dict(os.environ, PY="false", NADO_TEST_TIMES=TIMES, NADO_TEST_JOBS="1"), timeout=60)
+        ok, why = r.returncode == 2 and "pattern is empty" in r.stderr and not r.stdout, (r.returncode, r.stdout[-200:])
+    except subprocess.TimeoutExpired:
+        ok, why = False, "the runner started the suite"
+    check(f"an empty pattern is refused, not read as the whole suite ({args})", ok, why)
+
 quick = fake("test_zz_quick", 'print("PASS  quick")\n')
 long_ = fake("test_aa_long", 'print("PASS  long")\n')
 skip = fake("test_mm_skips", 'print("SKIP  no TPM on this box")\nprint("SKIP  no TPM on this box")\nprint("PASS  rest")\n')
