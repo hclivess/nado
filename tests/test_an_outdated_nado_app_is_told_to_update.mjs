@@ -27,7 +27,7 @@ async function press(answer, times = 1) {
   const names = ["state", "$", "show", "i18", "log", "escapeHtml", "renewOfferValid", "renewOfferLive", "getLatestBlock", "nowSeconds", "buildRegisterTx",
     "submitTransaction", "reportSignup", "POSW_TARGET_MARGIN", "renewerChangeFeeCap", "renewersSet", "appDownloaded", "startAppDownload"];
   const go = new Function(...names, line("const REG_PENDING_RE") + line("const REG_LANDED_RE") + line("const APP_OLD_RE") + line("const APP_PROFILE_RE")
-    + line("function pendingLandsBy(") + fn("function offerAppDownload(") + fn("async function renewPhoneBind(") + fn("function renewOfferBusy(") + fn("function renewOfferIdle(")
+    + line("function pendingLandsBy(") + "const inAppPage = () => false;\n" + fn("function offerAppDownload(") + fn("async function renewPhoneBind(") + fn("function renewOfferBusy(") + fn("function renewOfferIdle(")
     + fn("async function renewOfferAllow(") + "return renewOfferAllow;")(
     state, $, () => {}, (k, d) => d, () => {}, (x) => x, () => true, () => true, async () => ({ block_number: 1000 }), () => 0, async () => ({ txid: "t" }),
     async () => ({ data: { result: false, message: "Could not merge remote transaction: register: " + answer } }),

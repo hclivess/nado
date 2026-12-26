@@ -22,7 +22,7 @@ function page(ua, over = {}) {
   env.state = { wallet: { address: "a" }, latest: 900000, mining: true, tapArmed: true, attestVia: "platform", devbind: null, devbindFor: "a", ...over };
   const store = {};
   const el = (id) => ({ classList: { contains: () => false, toggle() {} }, scrollIntoView: () => env.scrolled.push(id) });
-  const names = ["helloClosed", "pcJoinsWithApp", "trayPlatform", "startAppDownload", "offerAppDownload", "appDownloaded", "showAppNext", "goToApp", "appHref"];
+  const names = ["helloClosed", "pcJoinsWithApp", "trayPlatform", "startAppDownload", "inAppPage", "offerAppDownload", "appDownloaded", "showAppNext", "goToApp", "appHref"];
   const f = new Function("env", "state", "P", "navigator", "localStorage", "document", "$", "i18", "escapeHtml", "log", "show", "onAndroidPhone", "TRAY_BASE", "APP_VER",
     "LS_APP_DL", "clearRegProgress", "setStartBtnWaitingReg", "setStartBtnIdle", "haltForRegister", "renderMineFix", "renderAppUnder",
     'let _regBannerTag = null; const setRegBanner = (h, k, t) => { env.banner = h; env.draws = (env.draws || 0) + 1; _regBannerTag = h ? t : null; };\n'

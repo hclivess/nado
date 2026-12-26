@@ -75,7 +75,7 @@ check('<div id="appUnder" class="lease-notes">' in under and 'id="settingsApp"' 
 sa = ih[ih.index('id="settingsCard"'):]
 check('id="settingsApp"' not in sa and 'data-i18n="settings.sectApp"' not in sa, "...and Settings no longer lists them")
 ua = js[js.index("function renderAppUnder()"):]; ua = ua[:ua.index("\n}\n")]
-check('u.classList.toggle("hidden", trayShows || (!!state.appWait && _regBannerTag === "app"))' in ua and '!w.classList.contains("hidden")' in ua and 'querySelector("a[data-tray]")' in ua,
+check('u.classList.toggle("hidden", trayShows || inAppPage() || (!!state.appWait && _regBannerTag === "app"))' in ua and '!w.classList.contains("hidden")' in ua and 'querySelector("a[data-tray]")' in ua,
       "it steps aside only while the lease notes show #trayApps with badges of their own, or the banner holds the started download's link — never twice, never none")
 check(js.count("renderAppUnder();") >= 4, "every path that changes #trayApps or #leaseWrap re-decides it")
 check("download_enrol" not in js and "nado-tpm-enrol" not in js,

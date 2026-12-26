@@ -47,7 +47,7 @@ Object.defineProperty(env.window, "PublicKeyCredential", { get: () => (page.weba
 const PKC = { isUserVerifyingPlatformAuthenticatorAvailable: async () => page.platform };
 env.PublicKeyCredential = PKC;
 const W = new Function(...Object.keys(env), "let _deviceVerdict = null; const LS_DEVICE_STATUS_BASE = 'x';" +
-  ["readDeviceStatus", "writeDeviceStatus", "deviceStatusKey", "androidAppSignup", "phoneQualifies", "phoneCheckedByApp", "appChecksText",
+  ["readDeviceStatus", "writeDeviceStatus", "deviceStatusKey", "androidAppSignup", "phoneQualifies", "phoneCheckedByApp", "inAppPage", "appChecksText",
    "platformAttestVerdict", "createAttestedCredential", "attestDevice", "setDeviceStatus", "renderDeviceStatus", "installRefusedHelp", "renderMineFix"].map(grab).join("\n") +
   "; return { attestDevice, phoneCheckedByApp, phoneQualifies, renderDeviceStatus, writeDeviceStatus };")(...Object.values(env));
 

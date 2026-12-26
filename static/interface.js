@@ -1007,7 +1007,31 @@ function phoneCheckedByApp() {
   let st = null; try { st = readDeviceStatus(); } catch (e) {}
   return !!st && !st.ok && /^(unsupported$|NotReadableError|NotSupportedError|UnknownError)/.test(st.reason || "");
 }
+// A PAGE INSIDE ANOTHER APP IS THE WRONG WALLET (sign-up report 2026-12-26: a phone that opened NADO from YouTube): an in-app
+// page keeps its own storage, so the wallet made here is not the one the NADO app's Join and Allow open in the phone's
+// browser. It cannot ask the chip either, and most such pages drop a download. So the next step here is the browser.
+// INVARIANT: no app download and no "press Start to check" on such a page; the link carries a pending invite or referral along.
+function inAppPage() { return onAndroidPhone() && /; wv\)/.test(navigator.userAgent || ""); }
+function browserLink() {
+  const base = location.origin + location.pathname, p = pendingInviteLoad();
+  let ref = ""; try { ref = localStorage.getItem(LS_PENDING_REF) || ""; } catch (e) {}
+  return base + (ref && validateAddress(ref) ? "?ref=" + ref : "") + (p ? "#invite=" + p.seed : "");
+}
+// an app may ignore an intent link, so the menu's own way and the plain link stand beside the button
+function inAppCard() {
+  const u = browserLink();
+  return '<div class="card" style="text-align:left"><b>' + escapeHtml(i18("fix.inAppH", "Continue in your browser")) + '</b>'
+    + '<div class="dl-text" style="margin:4px 0 10px">' + escapeHtml(i18("fix.inAppP", "This page is open inside another app, which keeps a separate wallet of its own. Open NADO in your phone's browser and start there: that is the wallet the NADO app works with.")) + '</div>'
+    + '<div class="dl-badges"><a class="dl-badge mine" id="inAppOpen" href="' + escapeHtml(u.replace(/^https?:/, "intent:") + "#Intent;scheme=" + location.protocol.replace(":", "") + ";action=android.intent.action.VIEW;end") + '"><span><b>' + escapeHtml(i18("fix.inAppGo", "Open in browser")) + '</b></span></a></div>'
+    + '<div class="dl-text" style="margin-top:8px">' + escapeHtml(i18("fix.inAppAlt", "Nothing opens? Use this app's menu, or copy the link and paste it into your browser.")) + ' '
+    + '<button type="button" class="copy" data-inapp-copy="' + escapeHtml(u) + '">' + escapeHtml(i18("room.copyLink", "Copy link")) + '</button></div></div>';
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-inapp-copy]");
+  if (b) copyToClipboard(b.getAttribute("data-inapp-copy")).then((ok) => { if (ok) toast(i18("earn.copied", "Link copied — paste it anywhere"), "info", 3000); });
+});
 function appChecksText() {
+  if (inAppPage()) return i18("fix.inAppP", "This page is open inside another app, which keeps a separate wallet of its own. Open NADO in your phone's browser and start there: that is the wallet the NADO app works with.");
   return i18("fix.androidNoCheck", "This browser cannot reach the phone's secure chip, so the NADO app does the check: tap Join there and it says at once whether this phone qualifies.");
 }
 function bindDeviceName(cls) {
@@ -1318,6 +1342,7 @@ function renderMineFix(st) {
   // A PHONE SIGNS UP WITH THE NADO APP (androidAppSignup): the download leads, full width, before any prompt — the one
   // control that gets an Android newcomer in (operator 2026-12-17: "you MUST make the app download more visible")
   if (androidAppSignup() && phoneQualifies() === false) { show("mineFix", false); el.innerHTML = ""; return false; }   // the guide says why
+  if (androidAppSignup() && inAppPage()) { el.innerHTML = inAppCard(); show("mineFix", true); return true; }
   if (androidAppSignup() && phoneQualifies() !== true && !phoneCheckedByApp()) {
     el.innerHTML =
       '<div class="card" style="text-align:left">'
@@ -1649,9 +1674,9 @@ function renderDeviceStatus() {
   show("mineDeviceGuide", false);                    // shown again below only for a failed verdict
   // A PHONE SIGNS UP WITH THE NADO APP: a newcomer sees the app first, before any verdict or prompt (androidAppSignup)
   if (androidAppSignup() && phoneQualifies() !== false && !(state.lastMs && state.lastMs.registered_present === true)) {
-    el.textContent = phoneQualifies() || phoneCheckedByApp() ? i18("device.appSignupLine", "This phone joins through the NADO app — three taps, below.")
+    el.textContent = inAppPage() ? "" : phoneQualifies() || phoneCheckedByApp() ? i18("device.appSignupLine", "This phone joins through the NADO app — three taps, below.")
       : i18("device.appCheckLine", "Press Start to check this phone — if it qualifies, it joins through the NADO app.");
-    el.className = "small mt";
+    el.className = "small mt" + (inAppPage() ? " hidden" : "");   // the card below says it all
     renderMineFix({ ok: false });
     return;
   }
@@ -5286,7 +5311,7 @@ function startAppDownload(sys) {
 // `asked`: the press was on a button that says it downloads (an update), so the file starts every time.
 // INVARIANT: a press reaches the download through here, never startAppDownload() directly.
 function offerAppDownload(sys, asked) {
-  if (!asked && appDownloaded()) return false;
+  if (inAppPage() || (!asked && appDownloaded())) return false;      // an in-app page: the browser first (inAppCard)
   startAppDownload(sys);
   return true;
 }
@@ -5333,7 +5358,7 @@ function renderTrayApps(acc) {
   if (!box || !state.wallet || !state.wallet.address) return;
   const cfgs = [acc && acc.auth, acc && acc.auth_pending && acc.auth_pending.cfg].filter(Boolean);
   let got = false; try { got = localStorage.getItem(LS_APP_DL) === state.wallet.address; } catch (e) {}
-  if (cfgs.some((c) => authRenewers(c).length)) { box.innerHTML = ""; box.hidden = true; return; }
+  if (inAppPage() || cfgs.some((c) => authRenewers(c).length)) { box.innerHTML = ""; box.hidden = true; return; }
   // A DOWNLOAD IS NOT AN INSTALL (operator 2026-12-14: "i dont see the nado lease app on my android, what to do?"): the
   // links used to vanish for good on the first tap, so a download that failed or never installed left no way back to the
   // app. Only an allowed renewer proves the app runs; until then a downloaded browser keeps one quiet line of links.
@@ -5353,13 +5378,13 @@ function trayAgain(box) {
 }
 // the app's links under the Collecting button, on every device whatever the lease (see #appUnder in interface.html)
 function renderSettingsApp() { const b = $("settingsApp"); if (b) b.innerHTML = appBadges(); renderAppUnder(); }
-// NEVER TWICE, NEVER NONE: #appUnder is hidden exactly while the lease notes are showing and #trayApps holds badges of
+// NEVER TWICE, NEVER NONE (but for an in-app page, which gets no app at all: inAppPage): #appUnder is hidden exactly while the lease notes are showing and #trayApps holds badges of
 // its own. INVARIANT: every path that changes #trayApps or #leaseWrap ends in renderAppUnder().
 function renderAppUnder() {
   const u = $("appUnder"), w = $("leaseWrap"), t = $("trayApps");
   if (!u) return;
   const trayShows = !!(w && !w.classList.contains("hidden") && t && !t.hidden && t.querySelector("a[data-tray]"));
-  u.classList.toggle("hidden", trayShows || (!!state.appWait && _regBannerTag === "app"));
+  u.classList.toggle("hidden", trayShows || inAppPage() || (!!state.appWait && _regBannerTag === "app"));
 }
 try { renderSettingsApp(); } catch (e) {}
 if (typeof window !== "undefined") window.addEventListener("nado-lang", () => { try { renderSettingsApp(); } catch (e) {} });
