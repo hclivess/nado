@@ -10,7 +10,7 @@ delta of cumulative_fees between observed days, serialized as strings (raw units
 
 Run: python3 tests/test_daily_stats.py
 """
-import json, os, sys, time, traceback
+import json, os, sys, time, traceback, types
 
 import _harness
 _harness.isolate("nado_dstats_")
@@ -22,6 +22,9 @@ check = _report.run
 
 
 NOW = int(time.time())
+# The sampler reads this same clock: with its own, a run that crosses midnight UTC looks for "today" under yesterday's
+# date (CI went red at 00:00 on 2026-12-26).
+DS.time = types.SimpleNamespace(time=lambda: NOW, strftime=time.strftime, gmtime=time.gmtime)
 DAY = lambda off: time.strftime("%Y-%m-%d", time.gmtime(NOW - off * 86400))
 
 
