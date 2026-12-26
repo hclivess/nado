@@ -18,7 +18,10 @@ tax stake *as a class* and pay out by a metric that is Sybil-costly. The chain a
 mechanism — the presence dividend — so the honest answer to "tax the rich for the poor" is "turn that dial",
 not "add brackets".
 
-## 1. Where the emission goes today
+## 1. Where the emission went on 2026-08-25
+
+*This is the split the investigation measured. It led to the present one, live since betanet-5: a bonded block pays 50 %
+producer, 40 % dividend, 10 % treasury, so the dividend is 49 % of emission ([tokenomics.md](tokenomics.md)).*
 
 `BASE_SUBSIDY = 0.1 NADO/block` → ~1,440 NADO/day at 6 s blocks. Lanes: bonded 70 % of slots
 (`OPEN_BPS = 3000`, pinned ≤ 33 % because the bonded lane must hold the 2/3 finality quorum).
