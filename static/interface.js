@@ -4185,6 +4185,9 @@ const REG_PENDING_RE = /registration already pending/i;
 // INVARIANT: no path that submits a register shows it as a failure or reports it as one (sign-up report 2026-12-26: a second
 // Allow, two seconds after the first one's registration landed, read "The phone's link could not be used").
 const REG_LANDED_RE = /already recerted|one register per epoch|already registered/i;
+// the node's own words (ops/device_attest.android_app_device); tests/test_an_outdated_nado_app_is_told_to_update.mjs pins both sides
+const APP_OLD_RE = /NADO app is older than the chain/i;
+const APP_PROFILE_RE = /NADO app vouches from the phone's main profile/i;
 function pendingLandsBy() { return state.latest + POSW_TARGET_MARGIN; }
 // THE PHONE'S BIND: one register with the app's statement, signed by this wallet. It lands EXACTLY at the block the
 // statement names (a register's rule), so a link opened after that block can no longer land — the app makes a new one.
@@ -4208,7 +4211,16 @@ async function renewPhoneBind(ph) {
   }
   // the relay does not say which device's registration landed, so the card claims only what is certain: the account is in
   if (REG_LANDED_RE.test(m || "")) throw new Error(i18("renew.justLanded", "This account has just registered, so it is in. If the NADO app still asks, tap Allow there again in a few minutes."));
-  if (!(res.data && res.data.result)) { reportSignup("submit", m); log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
+  if (!(res.data && res.data.result)) {
+    reportSignup("submit", m);
+    log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m }));
+    // THE REFUSALS A NEW LINK CANNOT CURE (sign-up reports 2026-12-23/26: one phone, the same refusal on two days, each time
+    // told to "open Allow again"). INVARIANT: the card names what the owner has to change; "open Allow again" is only for a
+    // link that a new one replaces.
+    if (APP_OLD_RE.test(m || "")) throw Object.assign(new Error(i18("renew.appOld", "The network needs a newer NADO app. Update it, then open it and tap Allow again.")), { updateApp: true });
+    if (APP_PROFILE_RE.test(m || "")) throw new Error(i18("renew.mainProfile", "The NADO app vouches from the phone's main profile. Open it there (not in a work profile, a secure folder or a second space) and tap Allow again."));
+    return false;
+  }
   if (joins) state.regSubmitted = { targetBlock: ph.mb, txid: tx.txid };
   log("ok", joins
     ? i18("renew.phoneJoined", "Your identity joins with this phone's secure key at block {b}.", { b: ph.mb.toLocaleString() })
@@ -4226,11 +4238,11 @@ function renewOfferBusy(text) {
   b.disabled = true;
   b.innerHTML = '<span class="spin"></span>' + escapeHtml(i18("renew.allowing", "Allowing…"));
 }
-function renewOfferIdle(note) {
+function renewOfferIdle(note, updateApp) {
   show("renewOfferProgress", false);
   const b = $("btnRenewAllow");
   b.disabled = false;
-  b.textContent = note ? i18("renew.retry", "Try again") : i18("renew.allow", "Allow");
+  b.textContent = updateApp ? i18("renew.appUpdate", "Update the NADO app") : note ? i18("renew.retry", "Try again") : i18("renew.allow", "Allow");
   $("renewOfferNote").textContent = note || "";
   $("renewOfferNote").className = note ? "small value warn" : "small faint";
 }
@@ -4241,6 +4253,7 @@ function renewerChangeFeeCap() {
 }
 async function renewOfferAllow() {
   const o = state.renewOffer;
+  if (o && o.updateApp) { offerAppDownload("android", true); return; }   // this link stays refused; the updated app opens a new one
   if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o) || !renewOfferLive(o) || o.busy) return;
   o.busy = true;
   renewOfferBusy(i18("renew.stepPrep", "Preparing the key change…"));
@@ -4279,7 +4292,7 @@ async function renewOfferAllow() {
       return;
     }
     o.busy = false; renewOfferIdle(i18("renew.notLanded", "The network has not included it yet — it may still land. Check again in a minute, or try again."));
-  } catch (e) { o.busy = false; log("err", e.message); renewOfferIdle(e.message); }
+  } catch (e) { o.busy = false; log("err", e.message); o.updateApp = !!e.updateApp; renewOfferIdle(e.message, o.updateApp); }
 }
 function renewOfferClose() {
   state.renewOffer = null;
@@ -5270,9 +5283,10 @@ function startAppDownload(sys) {
 // ONE PRESS, ONE FILE (a tester, 2026-12-24: "every time users click Register/Renew they are always presented with the option
 // to download NADO Tray"): the file starts by itself on the FIRST press only. After that the card and the banner keep their
 // download links, and the owner decides. Returns whether a download started now.
+// `asked`: the press was on a button that says it downloads (an update), so the file starts every time.
 // INVARIANT: a press reaches the download through here, never startAppDownload() directly.
-function offerAppDownload(sys) {
-  if (appDownloaded()) return false;
+function offerAppDownload(sys, asked) {
+  if (!asked && appDownloaded()) return false;
   startAppDownload(sys);
   return true;
 }
