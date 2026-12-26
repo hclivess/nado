@@ -327,10 +327,10 @@ export const blocksToTime = (blocks, secs = 6) => {
   const m = Math.floor(t / 60), sec = t % 60;
   return m + ":" + String(sec).padStart(2, "0");
 };
-// fmtWhen(ts, day): the shared "when was this scored" stamp for a leaderboard entry. `ts` is chain-minted
-// UTC seconds (0 = the entry predates the timestamp field); `day` is the UTC day index (floor(unix/86400)).
+// fmtWhen(ts, day): the shared "when was this scored" stamp for a leaderboard entry. `ts` is in
+// chain-clock seconds (0 = the entry predates the timestamp field); `day` is that clock's day index (ts // 86400).
 // A real ts renders day + HH:MM UTC ("Jul 22 · 14:30"); with only a day we can show the date but not the
-// clock ("Jul 22"). Everything is UTC on purpose — the day anchor a claim binds is UTC, so the stamp must
+// clock ("Jul 22"). Formatted without a time zone on purpose — the day a claim binds is the chain clock's, so the stamp must
 // agree with the day it is filed under, not the viewer's local midnight.
 const _MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export function fmtWhen(ts, day) {

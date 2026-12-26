@@ -47,7 +47,7 @@ _2_32 = 1 << 32
 # entry fields 1010+, packed shots 1030.., day anchor 1050+.
 DCNT_SLOT, ECNT_SLOT = 1000, 1001
 E_DAY, E_ADDR, E_SCORE, E_N = 1010, 1011, 1012, 1013
-E_TS = 1014                               # UTC-seconds post-time (board shows day + time)
+E_TS = 1014                               # chain-clock seconds of the post (board shows day + time)
 ELIST, EW_BASE = 1020, 1030
 A_H, A_V, DLIST = 1050, 1051, 1052
 DAILY_WORDS = 6                                        # ceil(40 shots / 7 per word)

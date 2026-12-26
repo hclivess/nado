@@ -175,7 +175,7 @@ def return_bank():
 # PROVABLE DAILY BOARDS (static/provable.js model): the on-chain half of the free-practice leaderboard —
 # a `post(day, score, n, w0..w{W-1})` method that records a claim (the packed move list) which every
 # verifier replays through the game's real engine. The CONTRACT only gates the DAY against chain time
-# (±1 UTC day) and the bounds; VERIFICATION IS REPLAY-SIDE (browsers + the faucet distributor drop
+# (±1 chain-clock day) and the bounds; VERIFICATION IS REPLAY-SIDE (browsers + the faucet distributor drop
 # entries whose replay doesn't reproduce the score — the chess-model trust shape; the tx fee caps spam).
 # Parameterized by word count so any game gets a provable board from one audited source (scrapline
 # predates this generator and keeps its historical two-range word layout — do not migrate a LIVE
@@ -188,7 +188,7 @@ def daily_post(ecnt_slot, e_day, e_addr, e_score, e_n, elist, ew_base, words, ma
     bus (indices 3..words+2). Entry fields keyed by the append-log entry id; word k at ew_base+k
     (serve them client-side as a _view board: base=ew_base, cells=words, index=entries).
 
-    e_ts (optional): a slot that records the L1 block time (ctx time, UTC seconds) the claim was posted
+    e_ts (optional): a slot that records the L1 block time (ctx time, chain-clock seconds: protocol.chain_clock) the claim was posted
     at, so a board can show WHEN each score was set. Nothing on-chain depends on it — it is a display
     stamp only, minted by the chain (unforgeable) rather than trusted from the client. Older entries
     posted before a contract carried this field read back 0, which the client renders as day-only."""
@@ -209,7 +209,7 @@ def daily_post(ecnt_slot, e_day, e_addr, e_score, e_n, elist, ew_base, words, ma
     require r6              ; n <= {max_n}
     ctx r5 time
     movi r6 86400
-    divmodw r5 r6           ; r5 = today (UTC day index)
+    divmodw r5 r6           ; r5 = today (chain-clock day index)
     mov r6 r5
     movi r7 1
     add r6 r7
@@ -239,7 +239,7 @@ def daily_post(ecnt_slot, e_day, e_addr, e_score, e_n, elist, ew_base, words, ma
     if e_ts is not None:
         body += f"""    ctx r5 time
     slot r4 {e_ts} r3
-    sstore r4 r5           ; entry post-time (UTC seconds) — display stamp only
+    sstore r4 r5           ; entry post-time (chain-clock seconds) — display stamp only
 """
     for k in range(words):
         body += f"""    movi r5 {3 + k}
@@ -281,7 +281,7 @@ def daily_anchor(a_h, a_v, dcnt_slot, dlist, gap=2, repin_after=18000):
     return f"""
     ctx r5 time
     movi r6 86400
-    divmodw r5 r6           ; r5 = today (UTC day index)
+    divmodw r5 r6           ; r5 = today (chain-clock day index)
     mov r6 r5
     eq r6 r0
     require r6              ; day must be TODAY (an anchor pins at play time, never retroactively)

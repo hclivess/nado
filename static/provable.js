@@ -6,7 +6,7 @@
 //
 // Two attack classes this module closes ON TOP of plain replay-verification:
 //   PRE-GRIND  — a date-string seed ("daily-2026-07-16") is computable YESTERDAY, giving cheaters extra
-//                grinding time. Fix: the seed binds the FIRST FINALIZED L1 BLOCK of the UTC day (the
+//                grinding time. Fix: the seed binds the FIRST FINALIZED L1 BLOCK of the chain-clock day (the
 //                "day anchor") — unknowable before the day starts, immutable once finalized.
 //   COPY-THEFT — claims are public on-chain, so a shared seed lets anyone repost the day's best move
 //                list under their own address. Fix: the seed also binds the POSTER'S ADDRESS — every
@@ -184,7 +184,7 @@ export async function verifyEntries(entries, replay) {
 
 // ---- entry reader for the scrapline-style contract layout ----------------------------------------------
 // Reads today's claim entries out of a contract view: maps eday/eaddr/escore/en/ets + word maps (ea0..).
-// `ts` is the chain-minted UTC-seconds post-time (0 for entries posted before the contract carried it).
+// `ts` is the post-time in chain-clock seconds (0 for entries posted before the contract carried it).
 export function entriesFrom(sto, _m, day, wordMapNames) {
   const eday = _m(sto, "eday"), eaddr = _m(sto, "eaddr"), escore = _m(sto, "escore"), en = _m(sto, "en");
   const ets = _m(sto, "ets");

@@ -35,9 +35,12 @@ def ok(c, m):
     if c: passed += 1
     else: failed += 1; print("  FAIL:", m)
 
+# ONE CLOCK FOR EVERY CHAIN: the upgrade check compares two chains byte for byte, and a second that ticked over between
+# them stored two post times (failed once in a loaded run, 2026-12-26). INVARIANT: never read the clock per chain.
+NOW = int(time.time())
 def chain(code, abi):
     st = ExecState(os.path.join(tempfile.mkdtemp(), "s.json")); st.cursor = 100
-    st.block_ts = int(time.time())
+    st.block_ts = NOW
     for w in (A, C, R): st.bridge[w] = START
     st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "abi": abi, "nonce": "n"}, A, "d")
     return st, st.contract_id(A, code, "n")

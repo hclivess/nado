@@ -44,7 +44,7 @@ assert MOVE != _s.MOVE
 ECNT_SLOT = 4
 E_DAY, E_ADDR, E_SCORE, E_N, E_A = 50, 51, 52, 53, 54     # E_A..E_A+4 = packed words a0..a4
 E_A2 = 62                                                 # E_A2..E_A2+2 = packed words a5..a7
-E_TS = 65                                                 # UTC-seconds post-time (board shows day + time)
+E_TS = 65                                                 # chain-clock seconds of the post (board shows day + time)
 ELIST = 60
 MAX_ATT = 80                                              # 8 words x 10 five-bit attempts
 
@@ -67,7 +67,7 @@ POST = f"""
     require r6              ; n <= {MAX_ATT}
     ctx r5 time
     movi r6 86400
-    divmodw r5 r6           ; r5 = today (UTC day index)
+    divmodw r5 r6           ; r5 = today (chain-clock day index)
     mov r6 r5
     movi r7 1
     add r6 r7
@@ -95,7 +95,7 @@ POST = f"""
     sstore r4 r2
     ctx r5 time
     slot r4 {E_TS} r3
-    sstore r4 r5           ; entry post-time (UTC seconds) — display stamp only
+    sstore r4 r5           ; entry post-time (chain-clock seconds) — display stamp only
     movi r5 3
     arg r6 r5
     slot r4 {E_A} r3

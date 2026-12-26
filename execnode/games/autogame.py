@@ -250,7 +250,7 @@ RPS, RPF, RPL = 132, 133, 134  # the superseded stance / focus / heal threshold
 # economy is a planning problem with branching factor 8, not an RNG stream you can read off.
 DCNT_SLOT, ECNT_SLOT = 1, 2               # bare index-count slots (slot 0 is the run count)
 E_DAY, E_ADDR, E_SCORE, E_N = 200, 201, 202, 203
-E_TS = 204                                # UTC-seconds post-time, chain-minted (board shows day + time)
+E_TS = 204                                # chain-clock seconds of the post (board shows day + time)
 ELIST, EW_BASE = 210, 220                 # entry-id index; the packed claim lives at EW_BASE..+7
 A_H, A_V, DLIST = 240, 241, 242           # day anchor: pinned height / resolved hash / day index
 DAILY_ACT_BITS = 3                        # an action is 0..7, so 16 symbols fit one field word
