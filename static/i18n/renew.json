@@ -38,7 +38,8 @@
   "renew.renewedTitle": "Renewed ✓",
   "renew.renewedBody": "Your identity renews at block {b} and keeps collecting. Until your first dividend arrives, tap Allow in the NADO app when it asks — after that it renews by itself.",
   "renew.pairCode": "Pairing code {c} — allow only when the NADO app on your own phone or computer, in front of you, shows this same code. Anyone can send a link like this and show a matching code on their own screen; the check is your device, not the message.",
-  "renew.otherPending": "Another registration for this account is still on its way. Once it lands, tap Allow in the NADO app again."
+  "renew.otherPending": "Another registration for this account is still on its way. Once it lands, tap Allow in the NADO app again.",
+  "renew.justLanded": "This account has just registered, so it is in. If the NADO app still asks, tap Allow there again in a few minutes."
  },
  "cs": {
   "renew.title": "Nechat tento počítač obnovovat za vás?",
@@ -79,7 +80,8 @@
   "renew.renewedTitle": "Obnoveno ✓",
   "renew.renewedBody": "Vaše identita se obnoví v bloku {b} a dál sbírá. Než dorazí první dividenda, klepněte v aplikaci NADO na Povolit, když o to požádá — potom obnovuje sama.",
   "renew.pairCode": "Párovací kód {c} — povolte jen tehdy, když stejný kód ukazuje aplikace NADO na vašem vlastním telefonu nebo počítači, který máte před sebou. Takový odkaz může poslat kdokoli a ukázat shodný kód na své obrazovce; ověřuje to vaše zařízení, ne zpráva.",
-  "renew.otherPending": "Jiná registrace tohoto účtu je ještě na cestě. Až dorazí do bloku, klepněte v aplikaci NADO znovu na Povolit."
+  "renew.otherPending": "Jiná registrace tohoto účtu je ještě na cestě. Až dorazí do bloku, klepněte v aplikaci NADO znovu na Povolit.",
+  "renew.justLanded": "Tento účet se právě zaregistroval, takže je zapojený. Pokud se aplikace NADO ještě ptá, klepněte v ní za pár minut znovu na Povolit."
  },
  "es": {
   "renew.title": "¿Dejar que este equipo renueve por ti?",
@@ -120,7 +122,8 @@
   "renew.renewedTitle": "Renovado ✓",
   "renew.renewedBody": "Tu identidad se renueva en el bloque {b} y sigue recolectando. Hasta que llegue tu primer dividendo, toca Permitir en la app NADO cuando lo pida — después renueva por sí sola.",
   "renew.pairCode": "Código de emparejamiento {c}: permite solo cuando la app NADO de tu propio teléfono u ordenador, delante de ti, muestre este mismo código. Cualquiera puede enviar un enlace así y mostrar un código igual en su pantalla; la prueba es tu dispositivo, no el mensaje.",
-  "renew.otherPending": "Otro registro de esta cuenta aún está en camino. Cuando entre en un bloque, vuelve a tocar Permitir en la app NADO."
+  "renew.otherPending": "Otro registro de esta cuenta aún está en camino. Cuando entre en un bloque, vuelve a tocar Permitir en la app NADO.",
+  "renew.justLanded": "Esta cuenta acaba de registrarse, así que ya participa. Si la app NADO aún lo pide, vuelve a tocar Permitir allí en unos minutos."
  },
  "pt": {
   "renew.title": "Deixar este computador renovar por você?",
@@ -161,7 +164,8 @@
   "renew.renewedTitle": "Renovado ✓",
   "renew.renewedBody": "Sua identidade é renovada no bloco {b} e continua coletando. Até chegar seu primeiro dividendo, toque em Permitir no app NADO quando ele pedir — depois ele renova sozinho.",
   "renew.pairCode": "Código de emparelhamento {c} — permita só quando a app NADO do seu próprio telemóvel ou computador, à sua frente, mostrar este mesmo código. Qualquer pessoa pode enviar um link assim e mostrar um código igual no próprio ecrã; a prova é o seu dispositivo, não a mensagem.",
-  "renew.otherPending": "Outro registro desta conta ainda está a caminho. Quando entrar num bloco, toque em Permitir de novo na app NADO."
+  "renew.otherPending": "Outro registro desta conta ainda está a caminho. Quando entrar num bloco, toque em Permitir de novo na app NADO.",
+  "renew.justLanded": "Esta conta acabou de se registrar, então já participa. Se a app NADO ainda pedir, toque em Permitir de novo nela em alguns minutos."
  },
  "fr": {
   "renew.title": "Laisser cet ordinateur renouveler pour vous ?",
@@ -202,7 +206,8 @@
   "renew.renewedTitle": "Renouvelé ✓",
   "renew.renewedBody": "Votre identité se renouvelle au bloc {b} et continue de collecter. Jusqu'à votre premier dividende, touchez Autoriser dans l'app NADO quand elle le demande — ensuite elle renouvelle toute seule.",
   "renew.pairCode": "Code d’appairage {c} — autorisez seulement si l’app NADO de votre propre téléphone ou ordinateur, devant vous, affiche ce même code. N’importe qui peut envoyer un tel lien et afficher un code identique sur son écran ; la preuve, c’est votre appareil, pas le message.",
-  "renew.otherPending": "Une autre inscription de ce compte est encore en route. Dès qu'elle entre dans un bloc, touchez de nouveau Autoriser dans l'app NADO."
+  "renew.otherPending": "Une autre inscription de ce compte est encore en route. Dès qu'elle entre dans un bloc, touchez de nouveau Autoriser dans l'app NADO.",
+  "renew.justLanded": "Ce compte vient de s'inscrire : il participe déjà. Si l'app NADO le demande encore, touchez-y de nouveau Autoriser dans quelques minutes."
  },
  "de": {
   "renew.title": "Diesen Computer für dich verlängern lassen?",
@@ -243,7 +248,8 @@
   "renew.renewedTitle": "Verlängert ✓",
   "renew.renewedBody": "Ihre Identität verlängert sich bei Block {b} und sammelt weiter. Bis Ihre erste Dividende eintrifft, tippen Sie in der NADO-App auf Erlauben, wenn sie fragt — danach verlängert sie von selbst.",
   "renew.pairCode": "Kopplungscode {c} — nur erlauben, wenn die NADO-App auf Ihrem eigenen Telefon oder Computer vor Ihnen genau diesen Code zeigt. Jeder kann so einen Link schicken und auf dem eigenen Bildschirm einen passenden Code zeigen; der Beweis ist Ihr Gerät, nicht die Nachricht.",
-  "renew.otherPending": "Eine andere Registrierung für dieses Konto ist noch unterwegs. Sobald sie im Block ist, tippe in der NADO-App erneut auf Erlauben."
+  "renew.otherPending": "Eine andere Registrierung für dieses Konto ist noch unterwegs. Sobald sie im Block ist, tippe in der NADO-App erneut auf Erlauben.",
+  "renew.justLanded": "Dieses Konto hat sich gerade registriert und ist dabei. Falls die NADO-App noch fragt, tippe dort in ein paar Minuten erneut auf Erlauben."
  },
  "it": {
   "renew.title": "Lasciare che questo computer rinnovi per te?",
@@ -284,7 +290,8 @@
   "renew.renewedTitle": "Rinnovato ✓",
   "renew.renewedBody": "La tua identità si rinnova al blocco {b} e continua a raccogliere. Finché non arriva il tuo primo dividendo, tocca Consenti nell'app NADO quando lo chiede — poi rinnova da sola.",
   "renew.pairCode": "Codice di abbinamento {c} — consenti solo quando l’app NADO sul tuo telefono o computer, davanti a te, mostra questo stesso codice. Chiunque può inviare un link così e mostrare un codice uguale sul proprio schermo; la prova è il tuo dispositivo, non il messaggio.",
-  "renew.otherPending": "Un'altra registrazione di questo account è ancora in arrivo. Quando entra in un blocco, tocca di nuovo Consenti nell'app NADO."
+  "renew.otherPending": "Un'altra registrazione di questo account è ancora in arrivo. Quando entra in un blocco, tocca di nuovo Consenti nell'app NADO.",
+  "renew.justLanded": "Questo account si è appena registrato, quindi partecipa già. Se l'app NADO lo chiede ancora, tocca di nuovo Consenti lì tra qualche minuto."
  },
  "ru": {
   "renew.title": "Пусть этот компьютер продлевает за вас?",
@@ -325,7 +332,8 @@
   "renew.renewedTitle": "Продлено ✓",
   "renew.renewedBody": "Ваша личность продлевается в блоке {b} и продолжает сбор. Пока не придёт первый дивиденд, нажимайте «Разрешить» в приложении NADO, когда оно попросит, — дальше оно продлевает само.",
   "renew.pairCode": "Код сопряжения {c} — разрешайте, только если приложение NADO на вашем собственном телефоне или компьютере перед вами показывает тот же код. Такую ссылку может прислать кто угодно и показать совпадающий код на своём экране; проверка — ваше устройство, а не сообщение.",
-  "renew.otherPending": "Другая регистрация этого аккаунта ещё в пути. Когда она попадёт в блок, снова нажмите «Разрешить» в приложении NADO."
+  "renew.otherPending": "Другая регистрация этого аккаунта ещё в пути. Когда она попадёт в блок, снова нажмите «Разрешить» в приложении NADO.",
+  "renew.justLanded": "Этот аккаунт только что зарегистрировался и уже участвует. Если приложение NADO всё ещё спрашивает, снова нажмите в нём «Разрешить» через несколько минут."
  },
  "zh": {
   "renew.title": "让这台电脑替你续期？",
@@ -366,7 +374,8 @@
   "renew.renewedTitle": "已续期 ✓",
   "renew.renewedBody": "你的身份将在区块 {b} 续期并继续收集。在第一笔分红到账前，NADO 应用提示时请点按“允许”——之后它会自动续期。",
   "renew.pairCode": "配对码 {c} —— 只有当你面前、你自己的手机或电脑上的 NADO 应用显示同一个码时才允许。任何人都能发来这样的链接，并在自己的屏幕上显示相同的码；凭据是你的设备，而不是消息。",
-  "renew.otherPending": "此账户的另一个注册仍在途中。待其写入区块后，请在 NADO 应用中再次点按“允许”。"
+  "renew.otherPending": "此账户的另一个注册仍在途中。待其写入区块后，请在 NADO 应用中再次点按“允许”。",
+  "renew.justLanded": "此账户刚刚完成注册，已经加入。如果 NADO 应用仍在询问，请几分钟后在应用中再次点按“允许”。"
  },
  "ja": {
   "renew.title": "このコンピューターに更新を任せますか？",
@@ -407,7 +416,8 @@
   "renew.renewedTitle": "更新しました ✓",
   "renew.renewedBody": "あなたの ID はブロック {b} で更新され、収集を続けます。最初の配当が届くまでは、NADO アプリに求められたら「許可」をタップしてください — その後は自動で更新します。",
   "renew.pairCode": "ペアリングコード {c} — 目の前にある自分のスマートフォンかパソコンの NADO アプリに同じコードが表示されているときだけ許可してください。このようなリンクは誰でも送れ、自分の画面に同じコードを表示することもできます。確かめるのはメッセージではなく、あなたの端末です。",
-  "renew.otherPending": "このアカウントの別の登録がまだ送信中です。ブロックに入ったら、NADOアプリで「許可」をもう一度タップしてください。"
+  "renew.otherPending": "このアカウントの別の登録がまだ送信中です。ブロックに入ったら、NADOアプリで「許可」をもう一度タップしてください。",
+  "renew.justLanded": "このアカウントは登録されたばかりで、すでに参加しています。NADOアプリがまだ確認を求める場合は、数分後にアプリで「許可」をもう一度タップしてください。"
  },
  "ko": {
   "renew.title": "이 컴퓨터가 대신 갱신하게 할까요?",
@@ -448,7 +458,8 @@
   "renew.renewedTitle": "갱신됨 ✓",
   "renew.renewedBody": "신원은 블록 {b}에서 갱신되어 계속 수집합니다. 첫 배당이 도착할 때까지 NADO 앱이 요청하면 허용을 누르세요 — 그 후에는 스스로 갱신합니다.",
   "renew.pairCode": "페어링 코드 {c} — 눈앞에 있는 내 휴대폰이나 컴퓨터의 NADO 앱이 같은 코드를 보여줄 때만 허용하세요. 누구나 이런 링크를 보내고 자기 화면에 같은 코드를 띄울 수 있습니다. 확인 기준은 메시지가 아니라 내 기기입니다.",
-  "renew.otherPending": "이 계정의 다른 등록이 아직 진행 중입니다. 블록에 포함되면 NADO 앱에서 허용을 다시 누르세요."
+  "renew.otherPending": "이 계정의 다른 등록이 아직 진행 중입니다. 블록에 포함되면 NADO 앱에서 허용을 다시 누르세요.",
+  "renew.justLanded": "이 계정은 방금 등록되어 이미 참여 중입니다. NADO 앱이 계속 요청하면 몇 분 뒤 앱에서 허용을 다시 누르세요."
  },
  "ar": {
   "renew.title": "هل تدع هذا الحاسوب يجدد عنك؟",
@@ -489,7 +500,8 @@
   "renew.renewedTitle": "تم التجديد ✓",
   "renew.renewedBody": "تتجدد هويتك عند الكتلة {b} وتواصل الجمع. إلى أن تصل أول أرباحك، اضغط سماح في تطبيق NADO عندما يطلب ذلك — بعدها يجدّد من تلقاء نفسه.",
   "renew.pairCode": "رمز الاقتران {c} — اسمح فقط عندما يعرض تطبيق NADO على هاتفك أو حاسوبك أنت، الذي أمامك، هذا الرمز نفسه. يمكن لأي شخص إرسال رابط كهذا وعرض رمز مطابق على شاشته؛ الدليل هو جهازك، لا الرسالة.",
-  "renew.otherPending": "تسجيل آخر لهذا الحساب ما زال في طريقه. بعد إدراجه في كتلة، اضغط «السماح» مرة أخرى في تطبيق NADO."
+  "renew.otherPending": "تسجيل آخر لهذا الحساب ما زال في طريقه. بعد إدراجه في كتلة، اضغط «السماح» مرة أخرى في تطبيق NADO.",
+  "renew.justLanded": "سُجّل هذا الحساب للتو، فهو مشارك بالفعل. إذا ظل تطبيق NADO يطلب ذلك، فاضغط فيه «السماح» مرة أخرى بعد بضع دقائق."
  },
  "hi": {
   "renew.title": "क्या यह कंप्यूटर आपके लिए नवीनीकरण करे?",
@@ -530,7 +542,8 @@
   "renew.renewedTitle": "नवीनीकृत ✓",
   "renew.renewedBody": "आपकी पहचान ब्लॉक {b} पर नवीनीकृत होती है और संग्रह जारी रखती है। पहला लाभांश आने तक, NADO ऐप के पूछने पर अनुमति दें पर टैप करें — उसके बाद यह अपने आप नवीनीकरण करता है।",
   "renew.pairCode": "पेयरिंग कोड {c} — तभी अनुमति दें जब आपके सामने रखे आपके अपने फ़ोन या कंप्यूटर का NADO ऐप यही कोड दिखाए। कोई भी ऐसा लिंक भेज सकता है और अपनी स्क्रीन पर मिलता-जुलता कोड दिखा सकता है; पहचान आपका डिवाइस है, संदेश नहीं।",
-  "renew.otherPending": "इस खाते का एक और पंजीकरण अभी रास्ते में है। ब्लॉक में आने के बाद NADO ऐप में अनुमति दें पर फिर से टैप करें।"
+  "renew.otherPending": "इस खाते का एक और पंजीकरण अभी रास्ते में है। ब्लॉक में आने के बाद NADO ऐप में अनुमति दें पर फिर से टैप करें।",
+  "renew.justLanded": "यह खाता अभी पंजीकृत हुआ है, इसलिए यह शामिल है। अगर NADO ऐप अब भी पूछे, तो कुछ मिनट बाद उसमें अनुमति दें पर फिर से टैप करें।"
  },
  "tr": {
   "renew.title": "Bu bilgisayar senin yerine yenilesin mi?",
@@ -571,7 +584,8 @@
   "renew.renewedTitle": "Yenilendi ✓",
   "renew.renewedBody": "Kimliğiniz {b} numaralı blokta yenilenir ve toplamaya devam eder. İlk temettünüz gelene kadar NADO uygulaması istediğinde İzin ver'e dokunun — sonrasında kendiliğinden yeniler.",
   "renew.pairCode": "Eşleme kodu {c} — yalnızca önünüzdeki kendi telefonunuzda ya da bilgisayarınızdaki NADO uygulaması bu aynı kodu gösterdiğinde izin verin. Herkes böyle bir bağlantı gönderip kendi ekranında eşleşen bir kod gösterebilir; kanıt mesaj değil, cihazınızdır.",
-  "renew.otherPending": "Bu hesabın başka bir kaydı hâlâ yolda. Bir bloğa girdiğinde NADO uygulamasında İzin ver'e yeniden dokunun."
+  "renew.otherPending": "Bu hesabın başka bir kaydı hâlâ yolda. Bir bloğa girdiğinde NADO uygulamasında İzin ver'e yeniden dokunun.",
+  "renew.justLanded": "Bu hesap az önce kaydoldu, yani katıldı. NADO uygulaması hâlâ soruyorsa birkaç dakika sonra orada İzin ver'e yeniden dokunun."
  },
  "id": {
   "renew.title": "Biarkan komputer ini memperpanjang untukmu?",
@@ -612,7 +626,8 @@
   "renew.renewedTitle": "Diperbarui ✓",
   "renew.renewedBody": "Identitas Anda diperbarui di blok {b} dan terus mengumpulkan. Sampai dividen pertama Anda tiba, ketuk Izinkan di aplikasi NADO saat diminta — setelah itu ia memperbarui dengan sendirinya.",
   "renew.pairCode": "Kode pemasangan {c} — izinkan hanya jika aplikasi NADO di ponsel atau komputer Anda sendiri, yang ada di depan Anda, menampilkan kode yang sama. Siapa pun bisa mengirim tautan seperti ini dan menampilkan kode yang cocok di layarnya sendiri; buktinya perangkat Anda, bukan pesannya.",
-  "renew.otherPending": "Pendaftaran lain untuk akun ini masih dalam perjalanan. Setelah masuk ke blok, ketuk Izinkan lagi di aplikasi NADO."
+  "renew.otherPending": "Pendaftaran lain untuk akun ini masih dalam perjalanan. Setelah masuk ke blok, ketuk Izinkan lagi di aplikasi NADO.",
+  "renew.justLanded": "Akun ini baru saja terdaftar, jadi sudah ikut serta. Jika aplikasi NADO masih meminta, ketuk Izinkan lagi di sana dalam beberapa menit."
  },
  "vi": {
   "renew.title": "Để máy tính này gia hạn cho bạn?",
@@ -653,7 +668,8 @@
   "renew.renewedTitle": "Đã gia hạn ✓",
   "renew.renewedBody": "Danh tính của bạn gia hạn ở khối {b} và tiếp tục thu thập. Cho đến khi cổ tức đầu tiên đến, hãy chạm Cho phép trong ứng dụng NADO khi được hỏi — sau đó nó tự gia hạn.",
   "renew.pairCode": "Mã ghép nối {c} — chỉ cho phép khi ứng dụng NADO trên điện thoại hoặc máy tính của chính bạn, ngay trước mặt bạn, hiện đúng mã này. Ai cũng có thể gửi một liên kết như vậy và hiện mã trùng khớp trên màn hình của họ; bằng chứng là thiết bị của bạn, không phải tin nhắn.",
-  "renew.otherPending": "Một đăng ký khác của tài khoản này vẫn đang trên đường. Khi nó vào một khối, hãy nhấn Cho phép lần nữa trong ứng dụng NADO."
+  "renew.otherPending": "Một đăng ký khác của tài khoản này vẫn đang trên đường. Khi nó vào một khối, hãy nhấn Cho phép lần nữa trong ứng dụng NADO.",
+  "renew.justLanded": "Tài khoản này vừa đăng ký xong nên đã tham gia. Nếu ứng dụng NADO vẫn hỏi, hãy nhấn Cho phép lần nữa trong đó sau vài phút."
  },
  "pl": {
   "renew.title": "Pozwolić temu komputerowi odnawiać za ciebie?",
@@ -694,6 +710,7 @@
   "renew.renewedTitle": "Odnowiono ✓",
   "renew.renewedBody": "Twoja tożsamość odnawia się w bloku {b} i dalej zbiera. Do czasu pierwszej dywidendy stuknij Zezwól w aplikacji NADO, gdy poprosi — potem odnawia sama.",
   "renew.pairCode": "Kod parowania {c} — zezwól tylko wtedy, gdy aplikacja NADO na Twoim własnym telefonie lub komputerze, który masz przed sobą, pokazuje ten sam kod. Każdy może wysłać taki link i pokazać pasujący kod na swoim ekranie; dowodem jest Twoje urządzenie, nie wiadomość.",
-  "renew.otherPending": "Inna rejestracja tego konta jest jeszcze w drodze. Gdy trafi do bloku, naciśnij ponownie Zezwól w aplikacji NADO."
+  "renew.otherPending": "Inna rejestracja tego konta jest jeszcze w drodze. Gdy trafi do bloku, naciśnij ponownie Zezwól w aplikacji NADO.",
+  "renew.justLanded": "To konto właśnie się zarejestrowało, więc już bierze udział. Jeśli aplikacja NADO nadal pyta, za kilka minut naciśnij w niej ponownie Zezwól."
  }
 }

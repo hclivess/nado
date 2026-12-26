@@ -139,7 +139,7 @@ const env = {
 const W = new Function("env", "const {state, SIG_ML44, CHAIN_ID, location, history, log, i18, nowSeconds, randNonce, " +
   "registerData, finalizeTransaction, getLatestBlock, submitTransaction} = env;\n" + re +
   ["b64urlStd", "renewOfferTake", "buildRegisterTx", "renewPhoneBind"].map(grab).join("\n") +
-  "\nconst REG_PENDING_RE = /registration already pending/i;\nreturn { renewOfferTake, renewPhoneBind };")(env);
+  "\nconst REG_PENDING_RE = /registration already pending/i;\nconst REG_LANDED_RE = /already recerted/i;\nreturn { renewOfferTake, renewPhoneBind };")(env);
 W.renewOfferTake();
 const o = env.state.renewOffer || null;
 const bound = o && o.phone ? await W.renewPhoneBind(o.phone) : null;

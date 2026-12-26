@@ -36,7 +36,7 @@ function world(answer) {
     getLatestBlock: async () => ({ block_number: 740000 }), computeRegisterTx: async () => ({ txid: "t" }),
     submitTransaction: async () => ({ ok: true, status: 200, data: { result: false, message: answer } }),
     log: (k, m) => seen.logs.push(k + ": " + m), i18: (k, d, v) => d.replace("{m}", (v && v.m) || ""),
-    reportSignup: (s, m) => seen.reports.push(s + ": " + m), offerAppDownload: (s) => seen.app.push(s), POSW_TARGET_MARGIN: 90, REG_PENDING_RE: /registration already pending/i, pendingLandsBy: () => 740090,
+    reportSignup: (s, m) => seen.reports.push(s + ": " + m), offerAppDownload: (s) => seen.app.push(s), POSW_TARGET_MARGIN: 90, REG_PENDING_RE: /registration already pending/i, REG_LANDED_RE: /already recerted/i, pendingLandsBy: () => 740090,
     renderMineFix: () => {}, setRegBanner: () => {}, REASSURE: "", relayBase: () => "relay", isTransient: () => false, healSignatureRenewal: () => false, setDeviceStatus: () => {},
     readDeviceStatus: () => ({ ok: true, fmt: "android-key" }), acceptedRegisterTx: () => {},
   };

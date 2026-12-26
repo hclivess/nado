@@ -4172,6 +4172,10 @@ async function renewersSet(addKey, addPop, step) {
 // INVARIANT: "registration already pending" is waited for until pendingLandsBy() on every path that submits a register; it is
 // never a rejection, never a failure report, and never measured by the refused attempt's own target block.
 const REG_PENDING_RE = /registration already pending/i;
+// One register per account per epoch: this answer means one has LANDED in this epoch, so the account is in.
+// INVARIANT: no path that submits a register shows it as a failure or reports it as one (sign-up report 2026-12-26: a second
+// Allow, two seconds after the first one's registration landed, read "The phone's link could not be used").
+const REG_LANDED_RE = /already recerted|one register per epoch|already registered/i;
 function pendingLandsBy() { return state.latest + POSW_TARGET_MARGIN; }
 // THE PHONE'S BIND: one register with the app's statement, signed by this wallet. It lands EXACTLY at the block the
 // statement names (a register's rule), so a link opened after that block can no longer land — the app makes a new one.
@@ -4193,6 +4197,8 @@ async function renewPhoneBind(ph) {
     log("info", i18("log.regAlreadyPending", "A registration for this account is already on its way — collecting starts by itself when it lands."));
     return true;
   }
+  // the relay does not say which device's registration landed, so the card claims only what is certain: the account is in
+  if (REG_LANDED_RE.test(m || "")) throw new Error(i18("renew.justLanded", "This account has just registered, so it is in. If the NADO app still asks, tap Allow there again in a few minutes."));
   if (!(res.data && res.data.result)) { reportSignup("submit", m); log("err", i18("log.regRejected", "Register rejected by relay: {m}", { m })); return false; }
   if (joins) state.regSubmitted = { targetBlock: ph.mb, txid: tx.txid };
   log("ok", joins
@@ -5646,7 +5652,7 @@ async function submitRegisterTx(tx, targetBlock) {
     // recert ("sender already recerted this epoch") — which can only happen because the presence lease is
     // ALREADY active (e.g. the node auto-registered this address, or a prior start this epoch). Proceed to
     // mine instead of aborting; re-registering only renews the lease, which isn't needed again this epoch.
-    if (/already recerted|one register per epoch|already registered/i.test(m || "")) {
+    if (REG_LANDED_RE.test(m || "")) {
       log("ok", i18("log.alreadyRegistered", "Already registered this epoch — presence lease active, collecting."));
       return true;
     }

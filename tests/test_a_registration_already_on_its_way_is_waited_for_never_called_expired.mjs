@@ -14,11 +14,10 @@ const line = (head) => { const a = src.indexOf(head); if (a < 0) throw new Error
 let fails = 0;
 const check = (name, ok, detail) => { if (!ok) fails++; console.log((ok ? "PASS  " : "FAIL  ") + name + (ok ? "" : "  " + JSON.stringify(detail))); };
 
-async function allow({ fresh, answer }) {
-  const seen = { logs: [], reports: [] };
+async function allow({ fresh, answer, seen = { logs: [], reports: [] } }) {
   const state = { latest: 990, wallet: {}, renewOffer: { fresh }, regSubmitted: null };
   const run = new Function("state", "seen", "POSW_TARGET_MARGIN", "getLatestBlock", "nowSeconds", "buildRegisterTx", "submitTransaction", "reportSignup", "log", "i18",
-    line("const REG_PENDING_RE") + line("function pendingLandsBy(") + fn("async function renewPhoneBind(") + "return renewPhoneBind;")(
+    line("const REG_PENDING_RE") + line("const REG_LANDED_RE") + line("function pendingLandsBy(") + fn("async function renewPhoneBind(") + "return renewPhoneBind;")(
     state, seen, 90, async () => ({ block_number: 1000 }), () => 0, async () => ({ txid: "t1" }),
     async () => ({ data: answer ? { result: false, message: answer } : { result: true } }),
     (s, m) => seen.reports.push(s + ": " + m), (k, m) => seen.logs.push(k), (k, d) => d);
@@ -31,6 +30,12 @@ r = await allow({ fresh: false });
 check("an identity that moves to the app waits for nothing", r.ok && r.state.regSubmitted === null, r.state);
 r = await allow({ fresh: true, answer: PENDING });
 check("a second Allow is an answer, not an error", r.ok && !r.seen.logs.includes("err") && r.seen.reports.length === 0, r.seen);
+// sign-up report 2026-12-26: Allow tapped again two seconds after the registration landed
+for (const fresh of [true, false]) {
+  const seen = { logs: [], reports: [] };
+  const said = await allow({ fresh, seen, answer: "Could not merge remote transaction: sender already recerted this epoch (one register per epoch)" }).then(() => "", (e) => e.message);
+  check(`an Allow after the registration landed says the account is in (fresh=${fresh})`, /it is in/.test(said) && !seen.logs.includes("err") && seen.reports.length === 0, { said, seen });
+}
 check("... and waits as long as the waiting one may take", r.state.regSubmitted?.targetBlock === 1090, r.state);
 r = await allow({ fresh: true, answer: "register: this phone's bootloader is unlocked" });
 check("another refusal is still an error, reported", !r.ok && r.seen.logs.includes("err") && r.seen.reports.length === 1 && r.state.regSubmitted === null, r.seen);
