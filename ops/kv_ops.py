@@ -2809,19 +2809,23 @@ _TPM_ENROL_FIELDS = ("state", "ek", "ekpub", "name", "pub", "owner", "h", "chall
 # A v2 RECORD (protocol.py "TPM CHALLENGER POOL v2", ops/tpm_enrol.is_v2) APPENDS three fields: the pool it is drawn from
 # ("pool": sorted [address, weight] pairs), its k, and the misses it carried from the expired record it superseded
 # ("missed": sorted [expiry, address] pairs). APPENDED, so every record written before the gate keeps its 13-field
-# bytes — and the state root of every block before it — exactly. INVARIANT: a row is 13 fields (legacy) or 16 (v2),
-# chosen by whether the record carries "k"; never write a legacy record in the long form or a v2 record in the short.
+# bytes — and the state root of every block before it — exactly. INVARIANT: a row is 13 fields (legacy), 16 (v2)
+# or 17, chosen by whether the record carries "k" and "mfr"; never write a legacy record in the long form or a v2 record in the short.
 _TPM_ENROL_FIELDS_V2 = _TPM_ENROL_FIELDS + ("pool", "k", "missed")
+# From protocol.DEVICE_GROUP_CAP_HEIGHT a record also names the chip's manufacturer: 17 fields, appended by the same rule.
+_TPM_ENROL_FIELDS_V3 = _TPM_ENROL_FIELDS_V2 + ("mfr",)
+_TPM_ENROL_SHAPES = {len(f): f for f in (_TPM_ENROL_FIELDS, _TPM_ENROL_FIELDS_V2, _TPM_ENROL_FIELDS_V3)}
 
 
 def _tpm_enrol_row(rec: dict) -> list:
-    """The positional row for an enrolment record — the legacy 13 fields, or the v2 16 when it carries "k"."""
-    fields = _TPM_ENROL_FIELDS_V2 if "k" in rec else _TPM_ENROL_FIELDS
+    """The positional row for an enrolment record — the legacy 13 fields, the v2 16 when it carries "k",
+    17 when it also carries "mfr"."""
+    fields = _TPM_ENROL_FIELDS_V3 if "mfr" in rec else _TPM_ENROL_FIELDS_V2 if "k" in rec else _TPM_ENROL_FIELDS
     return [rec[k] for k in fields]
 
 
 def _tpm_enrol_from_row(row) -> dict:
-    fields = _TPM_ENROL_FIELDS_V2 if len(row) == len(_TPM_ENROL_FIELDS_V2) else _TPM_ENROL_FIELDS
+    fields = _TPM_ENROL_SHAPES.get(len(row), _TPM_ENROL_FIELDS)
     return {k: row[i] for i, k in enumerate(fields)}
 
 
@@ -2842,9 +2846,8 @@ def _is_enrol_record(rec) -> bool:
     Renaming the prefix would be the obvious fix and is the WRONG one: these rows are in the state root,
     so a node replaying the chain would write them under a different key than the nodes that applied
     those blocks live, and the two would disagree on the root. Telling them apart by SHAPE changes no
-    stored byte. A binding is 2 or 3 elements; an enrolment is exactly as many as _TPM_ENROL_FIELDS, or as
-    _TPM_ENROL_FIELDS_V2 for a v2 record (every record apply writes from gen 29's block 1)."""
-    return isinstance(rec, (list, tuple)) and len(rec) in (len(_TPM_ENROL_FIELDS), len(_TPM_ENROL_FIELDS_V2))
+    stored byte. A binding is 2 or 3 elements; an enrolment is exactly as many as one of _TPM_ENROL_SHAPES."""
+    return isinstance(rec, (list, tuple)) and len(rec) in _TPM_ENROL_SHAPES
 
 
 def tpm_enrol_get(enrol_id: str):

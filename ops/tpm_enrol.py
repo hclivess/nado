@@ -144,7 +144,7 @@ def pool_can_seat(weights: dict, k: int) -> bool:
 
 
 def new_record(ek_identity: str, ek_spki: bytes, aik_name_hex: str, aik_pub: bytes, owner: str,
-               height: int, challengers: list, pool=None, k=None, missed=None) -> dict:
+               height: int, challengers: list, pool=None, k=None, missed=None, mfr=None) -> dict:
     """The endorsement PUBLIC KEY is stored, not just its digest: every node has to re-derive the credential
     blob from the revealed (secret, seed) at step 4, and MakeCredential needs the key itself. Keeping it in
     the record also means the reveal check never re-parses a certificate — the kernel read it once, when the
@@ -153,7 +153,10 @@ def new_record(ek_identity: str, ek_spki: bytes, aik_name_hex: str, aik_pub: byt
     A v2 RECORD (protocol.py "TPM CHALLENGER POOL v2"; every record apply writes) also carries its frozen pool, its k
     and the misses it inherited (`pool` / `k` / `missed`, all given together). Without them the record is the legacy
     13-field one, byte for byte — INVARIANT: a legacy record never carries "k" (kv_ops packs it in the short form by
-    that test)."""
+    that test).
+
+    `mfr`: the chip's manufacturer as its vendor certificate names it, given from protocol.DEVICE_GROUP_CAP_HEIGHT and
+    absent (not empty) before it, so an earlier record keeps its bytes."""
     rec = {"state": STATE_OPEN, "ek": str(ek_identity), "ekpub": ek_spki.hex(),
            "name": str(aik_name_hex),
            "pub": aik_pub.hex(), "owner": str(owner), "h": int(height),
@@ -166,6 +169,8 @@ def new_record(ek_identity: str, ek_spki: bytes, aik_name_hex: str, aik_pub: byt
         rec["pool"] = [[str(a), int(w)] for a, w in sorted((str(a), int(w)) for a, w in (pool or []))]
         rec["k"] = int(k)
         rec["missed"] = [[int(e), str(a)] for e, a in sorted({(int(e), str(a)) for e, a in (missed or [])})]
+        if mfr is not None:
+            rec["mfr"] = str(mfr)
     return rec
 
 

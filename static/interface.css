@@ -493,6 +493,9 @@ details.disc.cb-m > summary { color: var(--txt); font-size: 14px; gap: 8px; }
 .mine-legend .sw.div { background: var(--accent); }
 .mine-chart { width: 100%; }
 .mine-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* A chart is drawn at fixed coordinates, left to right. An Arabic page hands its direction to the text inside, and then
+   "start" means the RIGHT end: every legend ran leftwards over its own ring (2026-12-26). */
+svg[id^="chart"], .mine-chart svg { direction: ltr; }
 .mine-chart .grid { stroke: var(--border); stroke-width: 1; }
 .mine-chart .axis { fill: var(--txt-faint); font-size: 11px; font-family: var(--sans); }
 .mine-chart .axis.today { fill: var(--accent); font-weight: 700; }

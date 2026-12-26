@@ -21,7 +21,7 @@ from hashing import blake2b_hash
 from protocol import DOMAIN_RANDAO_COMMIT, DOMAIN_RANDAO_BEACON
 from protocol import (B_MIN, EPOCH_LENGTH, FIDELITY_CAP, BOND_RAMP_EPOCHS,
                       K_OPEN, OPEN_BASE_FLOOR, OPEN_FID_BONUS, KIND_SHARE_NUM, KIND_SHARE_DEN, KIND_FULL_OTHERS,
-                      KIND_WEIGHT_SCALE, kind_cap_live)
+                      KIND_WEIGHT_SCALE, GROUP_SHARE_NUM, GROUP_SHARE_DEN, kind_cap_live)
 
 
 def epoch_of(block_number: int) -> int:
@@ -234,28 +234,82 @@ def kind_limit(weights: dict, kinds: dict):
     return (top, num, den) if num < den else None
 
 
-def share_limited(weights: dict, kinds: dict) -> dict:
-    """`weights` with no kind of device over its share (kind_limit). Unchanged when none is. When one is, every weight is
-    in units of 1 / KIND_WEIGHT_SCALE and the limited kind's are cut, at least 1 each: the rule refuses nobody.
+def group_limited(weights: dict, groups: dict):
+    """`weights` in units of 1 / KIND_WEIGHT_SCALE with no certificate group over a third of them, or None when none is.
+
+    protocol.py "NO CERTIFICATE GROUP TAKES MORE THAN A THIRD". An address without a group is one of its own and never
+    cut. At most two groups can hold over a third each. With R the weight outside the heaviest k groups, m = min(how many
+    identities that is, KIND_FULL_OTHERS) and F = KIND_FULL_OTHERS, the limit is
+        k = 1: R * (3F - 2m) / 2m       when the second group is within it, else
+        k = 2: R * (3F - m) / 2m        when the second group is over it, else
+        the second group's own weight   (the heaviest is never cut below a group that is not cut)
+    which at m = F is a third of what is then the whole. Integers only; equal groups get equal limits."""
+    held, count = {}, {}
+    for address, w in weights.items():
+        g = groups.get(address) or (address,)          # a tuple can never equal a group's name
+        if w > 0:
+            held[g] = held.get(g, 0) + w
+            count[g] = count.get(g, 0) + 1
+    named = sorted((g for g in held if isinstance(g, str)), key=lambda g: (-held[g], -count[g], g))
+    if not named or len(held) < 2:
+        return None                 # LIVENESS: one group alone has nobody to share with
+    total, n = sum(held.values()), sum(count.values())
+    full = GROUP_SHARE_DEN * KIND_FULL_OTHERS
+
+    def limit(k):
+        """The k-group limit as (num, den), or None when nobody is outside the k groups."""
+        m = min(n - sum(count[g] for g in named[:k]), KIND_FULL_OTHERS)
+        rest = total - sum(held[g] for g in named[:k])
+        return (rest * (full - (GROUP_SHARE_DEN - k * GROUP_SHARE_NUM) * m), 2 * m) if m else None
+
+    num, den = limit(1)
+    second = held[named[1]] if len(named) > 1 else 0
+    if second * den > num:
+        two = limit(2)
+        num, den = two if two and second * two[1] > two[0] else (second, 1)
+    over = {g for g in named[:2] if held[g] * den > num}
+    if not over:
+        return None
+    return {a: (max(1, w * KIND_WEIGHT_SCALE * num // (den * held[groups[a]])) if w > 0 and groups.get(a) in over
+                else w * KIND_WEIGHT_SCALE) for a, w in weights.items()}
+
+
+def share_limited(weights: dict, kinds: dict, groups: dict = None) -> dict:
+    """`weights` with no certificate group over its share (group_limited; `groups` = {address: group}, given only from
+    protocol.DEVICE_GROUP_CAP_HEIGHT) and then no kind of device over its share (kind_limit). Unchanged when none is. When
+    one is, every weight is in units of 1 / KIND_WEIGHT_SCALE and the limited ones are cut, at least 1 each: the rule
+    refuses nobody. The unit is applied ONCE, by whichever limit cuts first. The kind limit runs last on purpose: it
+    shrinks one kind, which can only lower its own groups' part, while the other kinds together stay within a third.
     INVARIANT: the open draw, the dividend's weights, the live /get_open_weights and mining_status all call THIS; a
     second reading of the rule anywhere would show a wallet a share the chain does not pay."""
+    cut = group_limited(weights, groups) if groups else None
+    unit = KIND_WEIGHT_SCALE if cut is None else 1
+    weights = weights if cut is None else cut
     limit = kind_limit(weights, kinds)
     if limit is None:
         return weights
     kind, num, den = limit
-    return {a: (max(1, w * KIND_WEIGHT_SCALE * num // den) if w > 0 and (kinds.get(a) or "other") == kind
-                else w * KIND_WEIGHT_SCALE) for a, w in weights.items()}
+    return {a: (max(1, w * unit * num // den) if w > 0 and (kinds.get(a) or "other") == kind
+                else w * unit) for a, w in weights.items()}
 
 
 def open_lane_weights(registry: dict, epoch: int, seasoned: bool = True) -> dict:
-    """{address: weight} of the open lane's draw at `epoch`: open_weight per identity, then the share limit per kind of
-    device from protocol.DEVICE_KIND_CAP_HEIGHT. `seasoned=False` is the liveness fallback that counts identities still
+    """{address: weight} of the open lane's draw at `epoch`: open_weight per identity, then the share limits per kind of
+    device and per certificate group (share_limited) from their gates. `seasoned=False` is the liveness fallback that counts identities still
     seasoning a phone key."""
     weights = {a: (open_weight(i, epoch) if seasoned else open_shares(i.get("fidelity"), epoch))
                for a, i in registry.items()}
     if not kind_cap_live(epoch):
         return weights
-    return share_limited(weights, {a: i.get("kind") for a, i in registry.items()})
+    return share_limited(weights, *registry_labels(registry))
+
+
+def registry_labels(registry: dict) -> tuple:
+    """({address: kind}, {address: certificate group}) of an open registry, for share_limited. INVARIANT: an entry
+    carries `group` only from protocol.DEVICE_GROUP_CAP_HEIGHT (account_ops.get_open_registry), so below it the second is
+    empty and only the kind limit applies."""
+    return ({a: i.get("kind") for a, i in registry.items()},
+            {a: i["group"] for a, i in registry.items() if i.get("group")})
 
 
 def _weighted_draw(registry: dict, weight_fn, beacon: str, slot: int):

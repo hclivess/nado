@@ -69,5 +69,10 @@ ok(/58 NADO over the range · 0\.0192 NADO a block/.test(subs.rewardSub.textCont
 const shown = Object.entries(en).filter(([k, v]) => /30 days|this month/.test(v) && js.includes(`"${k}"`)).map(([k]) => k);
 ok(!shown.length, `no caption the page uses says "30 days" or "this month" ${shown}`);
 
+// An Arabic page: charts keep their left-to-right coordinates (legends ran over the rings), and a legend's label is isolated.
+const css = readFileSync(join(root, "static", "interface.css"), "utf8");
+ok(/svg\[id\^="chart"\], \.mine-chart svg \{ direction: ltr; \}/.test(css), "charts are drawn left to right on a right-to-left page");
+ok(js.includes("`\\u2068${sl.label}\\u2069 — ${"), "a legend's label is isolated from its number");
+
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

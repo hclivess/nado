@@ -113,6 +113,9 @@ withdrawal + a nullifier so each accrual epoch is claimed once). So:
 of an epoch's weight once fifty identities of other kinds take part (a little more below that), so one bulk purchase cannot take the whole dividend. See
 [device attestation](device-attestation.md), "No kind of device takes more than two thirds".
 
+**Per certificate group** (`DEVICE_GROUP_CAP_HEIGHT`, epoch 14050, #270): the devices one maker's key vouches for hold about a
+third at most, under the same formula. See "No certificate group takes more than a third" there.
+
 ## 6. The one incentive to tune: the producer tip
 
 If `OPEN_TIP_BPS` is too low, an open producer has little reason to actually assemble and broadcast the block

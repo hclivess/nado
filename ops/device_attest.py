@@ -406,7 +406,8 @@ def android_key_origin(leaf: bytes) -> dict:
     # boot and app checks on the other (2026-12-18 audit). INVARIANT: refused from protocol.ANDROID_KEY_EXT_UNIQUE_HEIGHT
     # (transaction_ops._validate_register) — RFC 5280 already forbids a repeated extension.
     return {"packages": packages, "digests": digests, "locked": locked, "boot": boot,
-            "dup_ext": len(set(oids)) != len(oids), "rot_der": rot_der}
+            "dup_ext": len(set(oids)) != len(oids), "rot_der": rot_der,
+            "boot_key": ext[rot[0][1]:rot[0][2]]}
 
 
 def android_statement_origin(device: dict) -> dict:
@@ -485,6 +486,53 @@ def android_app_device(device: dict) -> str:
     if not (isinstance(dev, str) and len(dev) == 64 and all(ch in "0123456789abcdef" for ch in dev)) or "user" not in c:
         raise ValueError("this NADO app is older than the chain's phone rule — update it from get.nadochain.com")
     return dev
+
+
+_TCG_MANUFACTURER = bytes.fromhex("060567810502" "01")   # OID 2.23.133.2.1, tpmManufacturer, as DER
+
+
+def _aik_manufacturer(cert: bytes) -> str:
+    """The chip maker an attestation-key certificate names (2.23.133.2.1 = "id:XXXXXXXX", eight hex digits), read from
+    the part its issuer signed; "" when it names none in that form."""
+    body = cert_signed_part(cert)
+    at = body.find(_TCG_MANUFACTURER)
+    if at < 0:
+        return ""
+    at += len(_TCG_MANUFACTURER)
+    _tag, h, n = _der_tlv(body, at)
+    return tpm_manufacturer_id(body[at + h:at + h + n].decode("latin-1"))
+
+
+def tpm_manufacturer_id(text) -> str:
+    """"id:494E5443" or "494e5443" as "494E5443"; "" for anything that is not eight hex digits."""
+    t = str(text or "").strip().upper()
+    t = t[3:] if t.startswith("ID:") else t
+    return t if len(t) == 8 and all(c in "0123456789ABCDEF" for c in t) else ""
+
+
+def device_group(device: dict, enrolled_mfr=None):
+    """The certificate group a VERIFIED device statement proves (protocol.py "NO CERTIFICATE GROUP TAKES MORE THAN A
+    THIRD"), or None when it proves none:
+      android-key : "boot:" + sha256 of the verified boot key, the maker's software signing key
+      tpm         : "tpm:" + the manufacturer in the attestation-key certificate
+      ek          : "tpm:" + `enrolled_mfr`, the manufacturer its enrolment recorded; one namespace with `tpm`, since
+                    both routes prove the same chips
+    Never raises: a statement whose group cannot be read is still a valid one and simply has no group."""
+    try:
+        if "att" not in device:
+            mfr = tpm_manufacturer_id(enrolled_mfr)
+            return "tpm:" + mfr if mfr else None
+        att = cbor_decode(_b64d(str(device["att"])))
+        leaf = bytes(att["attStmt"]["x5c"][0])
+        if att.get("fmt") == "android-key":
+            key = android_key_origin(leaf)["boot_key"]
+            return "boot:" + hashlib.sha256(key).hexdigest() if key else None
+        if att.get("fmt") == "tpm":
+            mfr = _aik_manufacturer(leaf)
+            return "tpm:" + mfr if mfr else None
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError):
+        return None                                                    # an unreadable group is no group
+    return None
 
 
 def device_binding_key(device: dict, max_cert_secs: int, strict: bool = False, canonical: bool = False,

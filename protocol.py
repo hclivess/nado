@@ -1700,6 +1700,8 @@ def split_open_block_reward(reward: int):
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
 #                                    DEVICE_KIND_CAP_HEIGHT (838200, L1 height = epoch 13970; -> 1: no kind of device
 #                                      holds more than two thirds of the dividend or open-lane weight),
+#                                    DEVICE_GROUP_CAP_HEIGHT (843000, L1 height = epoch 14050; -> 1: no certificate group
+#                                      holds more than a third of either; a statement stamps `devgrp` on its account),
 #                                    CLOCK_SLEW_HEIGHT (880000, exec block; -> 1: contract TIME runs slower for
 #                                      CLOCK_SLEW_BLOCKS until it meets real time, then at the measured pace —
 #                                      "THE CHAIN CLOCK RETURNS TO REAL TIME"),
@@ -2608,8 +2610,8 @@ PHONE_KEY_RETURN_HEIGHT = 765600 if CHAIN_GENERATION == 29 else 1   # the start 
 # the weights of an epoch are cut so the heaviest KIND of device holds at most KIND_SHARE_NUM / KIND_SHARE_DEN of them
 # (mining_ops.share_limited).
 #   * THE RULE NAMES NO KIND, NO BRAND AND NO CERTIFICATE. It is one formula over whatever kinds are present; relabelling
-#     them changes nothing. A kind is what the thing IS (a phone, a computer, a hardware wallet), never whose certificate
-#     vouches for it: both TPM routes are one kind, both phone makers' certificates are one kind.
+#     them changes nothing. A kind is what the thing IS (a phone, a computer, a hardware wallet): both TPM routes are one
+#     kind, both phone makers' certificates are one kind. Whose certificate vouches is the group limit's question, below.
 #   * IT IS A MAXIMUM, NEVER A QUOTA, and it refuses nobody: a kind under the limit is paid exactly as before, and an
 #     identity of the limited kind still earns, its kind's part shared pro rata.
 #   * A THIRD IS NOT HANDED TO A HANDFUL. The part kept for the other kinds grows with how many identities they have:
@@ -2633,6 +2635,35 @@ def device_kind(device_key) -> str:
 def kind_cap_live(epoch: int) -> bool:
     """Is the share limit in force for `epoch`? Judged by epoch, as weights are."""
     return int(epoch) >= DEVICE_KIND_CAP_HEIGHT // EPOCH_LENGTH
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# NO CERTIFICATE GROUP TAKES MORE THAN A THIRD (2026-12-26, #270). The kind limit alone lets one maker's phones be the
+# whole phone share. A GROUP is the narrowest origin a device proves about itself: a phone's verified boot key (the key
+# its maker signs the software with), a computer chip's manufacturer as its certificate states it, a hardware wallet's
+# maker. From DEVICE_GROUP_CAP_HEIGHT
+#   * a register that carries a device statement stamps the account's group (`devgrp`, account_ops.apply_register), and
+#   * no group holds more than GROUP_SHARE_NUM / GROUP_SHARE_DEN of an epoch's weights (mining_ops.group_limited), cut
+#     BEFORE the kind limit, which still holds afterwards.
+#   * THE RULE NAMES NO GROUP. One formula over whatever groups are present; relabelling them changes nothing.
+#   * A MAXIMUM, NEVER A QUOTA, and it refuses nobody. An identity whose group is not known (its device last proved
+#     itself before the gate) is a group of its own: it is never cut here, and the kind limit still covers it.
+#   * It eases with fewer than KIND_FULL_OTHERS identities outside the group, as the kind limit does.
+# One height starts both: with nothing stamped yet no group exists, so nothing is cut until renewals fill them in.
+DEVICE_GROUP_CAP_HEIGHT = 843000 if CHAIN_GENERATION == 29 else 1   # the start of epoch 14050
+GROUP_SHARE_NUM, GROUP_SHARE_DEN = 1, 3
+HARDWARE_WALLET_CLASSES = frozenset(("ledger", "trezor"))   # one maker each, so the class IS the group
+
+
+def device_group_of(device_key, stamped):
+    """The certificate group of an account, from its `devkey` and its stamped `devgrp`; None when it is not known."""
+    cls = str(device_key or "").split(":", 1)[0]
+    return cls if cls in HARDWARE_WALLET_CLASSES else (stamped or None)
+
+
+def group_cap_live(epoch: int) -> bool:
+    """Is the certificate-group limit in force for `epoch`? Judged by epoch, as weights are."""
+    return int(epoch) >= DEVICE_GROUP_CAP_HEIGHT // EPOCH_LENGTH
 # ---------------------------------------------------------------------------------------------------------------
 # AN ATTESTATION KEY IS RSA-2048 OR LARGER (2026-12-18 re-audit, F9). validate_aik_pub_area checks the attestation
 # key's attributes (restricted, signing, fixed, TPM-originated) but not its size, and that key's certify signatures

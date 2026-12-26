@@ -1,6 +1,6 @@
 import asyncio
 # must match tools/alphanet6_carryforward.CARRY_FIELDS
-CARRY_FIELDS = ("public_key", "kem_pub", "registered", "fidelity", "devkey", "devcred", "auth")
+CARRY_FIELDS = ("public_key", "kem_pub", "registered", "fidelity", "devkey", "devcred", "devgrp", "auth")
 import json
 import os
 

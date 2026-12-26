@@ -2634,8 +2634,8 @@ async def device_stats(request):
         from ops.account_ops import get_open_registry
         from ops.mining_ops import epoch_of
         from ops.node_attest import device_histogram
-        from ops.dividend_ops import kind_shares
-        from protocol import DEVICE_KIND_CAP_HEIGHT
+        from ops.dividend_ops import group_shares, kind_shares
+        from protocol import DEVICE_GROUP_CAP_HEIGHT, DEVICE_KIND_CAP_HEIGHT
         h = int(memserver.latest_block["block_number"])
         if _device_stats_cache["height"] == h and _device_stats_cache["data"] is not None:
             return _device_stats_cache["data"]
@@ -2647,7 +2647,8 @@ async def device_stats(request):
             present = set(reg)
             data = device_histogram(kv_ops.devbind_rows(), epoch, present)
             data.update({"height": h, "epoch": epoch, "present_total": len(present),
-                         "kinds": kind_shares(reg, epoch), "kind_limit_height": DEVICE_KIND_CAP_HEIGHT})
+                         "kinds": kind_shares(reg, epoch), "kind_limit_height": DEVICE_KIND_CAP_HEIGHT,
+                         "groups": group_shares(reg, epoch), "group_limit_height": DEVICE_GROUP_CAP_HEIGHT})
             _device_stats_cache.update(height=h, data=data)
             return data
     return _resp(await asyncio.to_thread(_work))

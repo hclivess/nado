@@ -11965,7 +11965,8 @@ function pieChart(id, slices, opts) {
   slices.forEach((sl, i) => {
     const y = 20 + i * 19, pct = (Math.max(0, sl.value) / total) * 100;
     svg.appendChild(_mk("rect", { x: 134, y: y - 8, width: 10, height: 10, fill: sl.color, rx: 2 }));
-    svg.appendChild(_mk("text", { x: 150, y: y + 1, fill: "#cdd7e0", "font-size": 9 }, `${sl.label} — ${opts.fmt ? opts.fmt(sl.value) : pct.toFixed(1) + "%"}`));
+    // The label is isolated (FSI … PDI): an Arabic one otherwise pulls the number and its % sign into its own direction.
+    svg.appendChild(_mk("text", { x: 150, y: y + 1, fill: "#cdd7e0", "font-size": 9 }, `\u2068${sl.label}\u2069 — ${opts.fmt ? opts.fmt(sl.value) : pct.toFixed(1) + "%"}`));
   });
 }
 
@@ -12821,6 +12822,11 @@ async function renderStats() {
       line.hidden = !paid.length || !(dv.kind_limit_height > 0 && dv.height >= dv.kind_limit_height);
       line.textContent = i18("stats.kindShare", "Share of the dividend: {list}. No kind takes more than about two thirds.",
         { list: paid.map(([k, v]) => `${i18(KIND[k][0], KIND[k][1])} ${Math.round(v.share_bps / 100)}%`).join(" · ") });
+      // AND PER MAKER'S CERTIFICATE (DEVICE_GROUP_CAP_HEIGHT), by the same rule: only once live and a group is known
+      const top = Object.values(dv.groups || {})[0];
+      if (top && dv.height >= dv.group_limit_height)
+        line.textContent += " " + i18("stats.groupShare", "The largest group of devices vouched for by one maker gets {n}%. No such group takes more than about a third.",
+          { n: Math.round(top.share_bps / 100) });
     }
   } catch (e) { pieChart("chartDevices", []); }
 

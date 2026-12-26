@@ -776,6 +776,33 @@ The weights now depend on the device an identity held when the epoch closed, so 
 its boundary block committed (`epochw:`) and never rebuilt. `/device_stats` → `kinds` gives each kind's share as paid;
 `/daily_stats` keeps the live devices per kind for every day.
 
+## No certificate group takes more than a third (`DEVICE_GROUP_CAP_HEIGHT`, 2026-12-26, #270)
+
+The limit per kind still let ten thousand phones of one maker hold the phones' whole two thirds. From epoch 14050 the
+devices one maker's key vouches for hold about a third at most of the same two weights. `mining_ops.share_limited` applies
+it first, then the limit per kind.
+
+| device | its group |
+|---|---|
+| phone | the hash of its maker's boot key, out of the verified key certificate (`boot:…`) |
+| computer | the manufacturer its chip's certificate names (`tpm:494E5443` is Intel), the same for Windows Hello and the app |
+| Ledger, Trezor | the vendor |
+
+- **The issuer is no use as a group.** Every admitted phone's chain ends in the same Google authority, so grouping by issuer
+  would make one group of all Android phones. The boot key tells the makers apart.
+- **The group is stamped by the statement** (the account field `devgrp`, from the gate). A phone's fills in at its next renewal,
+  within about 36 hours. A chip enrolled before the gate keeps no record of its maker and has none until it is enrolled again.
+- **Unknown is a group of its own.** Such an identity is never cut by this rule and counts among the others.
+- **At most two groups can be over a third**, so at most two are cut. With fewer than fifty others the ceiling eases, as
+  for kinds, and one group alone is not cut.
+
+Measured on the registrations of 2026-12-26 it cuts nobody: the largest phone maker held 16 % of the dividend, Intel chips
+18 % and Infineon 11 % (24 % came from chips whose maker is not on record). Ten thousand phones of one maker added to them would hold 99 % without a rule, 67 %
+under the limit per kind, 33 % under this one.
+
+**What it does not do.** A farm that buys from three makers passes under it. One maker may use several boot keys, one per
+model line, and then counts as several groups. `/device_stats` → `groups` gives each known group's share as paid.
+
 ## Gates and the next reroll
 
 Every gate in this document was written `<live height> if CHAIN_GENERATION == 25 else <1|0>` (protocol.py, "GATE

@@ -59,6 +59,9 @@ phones' part, at most two thirds of the dividend and of the open lane, however m
 third once they hold fifty identities. The rule names no kind ([device attestation](device-attestation.md)). It is a
 bound on share, not a proof of independence: a farm that buys several kinds passes under it.
 
+**No certificate group takes more than a third** (`DEVICE_GROUP_CAP_HEIGHT`, #270). Ten thousand phones of one maker buy a
+third, not the phones' two thirds, so a farm has to buy from several makers. Same formula, same limits.
+
 ## 4. The rest costs farm-neutral capital
 
 The other ~70% of blocks run through the BONDED lane, won by **staked coins**. To take it over you must

@@ -2,7 +2,7 @@ import json
 import threading
 
 from ops import kv_ops
-from protocol import B_MIN, EPOCH_LENGTH, device_kind, fidelity_step, key_seasoning, kind_cap_live, lease_epochs_for, LEASE_EPOCHS_MAX, SLASH_BOND_PENALTY, BOND_UNLOCK_DELAY, BRIDGE_ESCROW, FAUCET_ESCROW, DIVIDEND_POOL, HTLC_ESCROW, SHIELD_ESCROW, HOLD_ESCROW
+from protocol import B_MIN, EPOCH_LENGTH, DEVICE_GROUP_CAP_HEIGHT, device_group_of, group_cap_live, device_kind, fidelity_step, key_seasoning, kind_cap_live, lease_epochs_for, LEASE_EPOCHS_MAX, SLASH_BOND_PENALTY, BOND_UNLOCK_DELAY, BRIDGE_ESCROW, FAUCET_ESCROW, DIVIDEND_POOL, HTLC_ESCROW, SHIELD_ESCROW, HOLD_ESCROW
 
 # Account state lives in the schemaless `accounts` sub-DB as a msgpack document keyed by address
 # (see ops/kv_ops.py). Missing fields default to 0 on read, so adding a field (as we did with
@@ -149,6 +149,14 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
         if device_key and not revert:
             from ops.device_attest import credential_public_key
             cred_pub = credential_public_key(transaction.get("device") or {})
+        # THE CERTIFICATE GROUP (protocol.DEVICE_GROUP_CAP_HEIGHT), from the same bytes; a chip's register names its
+        # enrolment, whose record holds the manufacturer validation read from the vendor's certificate.
+        group = None
+        if device_key and not revert and int(block_height) >= DEVICE_GROUP_CAP_HEIGHT:
+            from ops.device_attest import device_group
+            _dev = transaction.get("device") or {}
+            _enrolled = kv_ops.tpm_enrol_get(str(_dev["id"])) if "att" not in _dev and _dev.get("id") else None
+            group = device_group(_dev, (_enrolled or {}).get("mfr"))
         # REFERRAL LINK (protocol.py "REFERRALS"): judged BEFORE apply_register writes the recert and stamps the device,
         # because "first" is a statement about the state this tx found. Revert deletes the row only when it was written
         # by THIS block (the stored height names it), so a rollback is the exact inverse.
@@ -160,7 +168,7 @@ def reflect_transaction(transaction, logger, block_height=None, revert=False):
             _ref = referral_to_write(transaction, block_height, device_key, legacy_key)
         apply_register(address=sender, epoch=(block_height // EPOCH_LENGTH), logger=logger, revert=revert,
                        device_key=device_key, permanent=permanent, cred_pub=cred_pub, legacy_key=legacy_key,
-                       height=block_height, cert_key=cert_key)
+                       height=block_height, cert_key=cert_key, group=group)
         if not revert and _ref:
             kv_ops.referral_set(sender, _ref, int(block_height))
         return
@@ -917,6 +925,11 @@ def get_open_registry(current_epoch: int):
                 # force, so the entry shape before it is unchanged.
                 if kind_cap_live(current_epoch):
                     registry[address]["kind"] = device_kind(account.get("devkey"))
+                # and its certificate group (protocol.DEVICE_GROUP_CAP_HEIGHT), only when one is known, by the same rule
+                if group_cap_live(current_epoch):
+                    group = device_group_of(account.get("devkey"), account.get("devgrp"))
+                    if group:
+                        registry[address]["group"] = group
         return registry
     if kv_ops.in_write_txn():
         return _compute()
@@ -971,7 +984,7 @@ def _evict_voids(evicted: str, epoch: int, height) -> int:
 
 
 def apply_register(address: str, epoch: int, logger, revert=False, device_key=None, permanent=False, cred_pub=None,
-                   legacy_key=None, height=None, cert_key=None):
+                   legacy_key=None, height=None, cert_key=None, group=None):
     """Renewable presence LEASE + continuity FIDELITY. A valid register/recert (its attestation checked in tx
     validation) records a recert at `epoch`, marks the address registered, and updates fidelity: +GAIN if
     this recert is CONTINUOUS with the previous one (gap <= POSW_LEASE_EPOCHS), else it RESETS to GAIN (a
@@ -1017,6 +1030,15 @@ def apply_register(address: str, epoch: int, logger, revert=False, device_key=No
                     kv_ops.account_set_field(address, "devkey", prev_devkey)
             if evicted is not None:
                 kv_ops.devevict_set(evicted, prev_evict)      # the evicted identity's eviction list, exactly as before
+        # THE CERTIFICATE GROUP it overwrote (protocol.DEVICE_GROUP_CAP_HEIGHT) is the LAST element and says so itself:
+        # "g:" + the previous group, "g:" alone = the field did not exist. INVARIANT: take it off before reading the rest,
+        # where a third element's mere presence means a `keystarts` list (JSON or None, never "g:").
+        if fields and isinstance(fields[-1], str) and len(fields) > 2 and fields[-1].startswith("g:"):
+            prev_group = fields.pop()[2:]
+            if prev_group:
+                kv_ops.account_set_field(address, "devgrp", prev_group)
+            else:
+                kv_ops.account_del_field(address, "devgrp")
         if fields is not None:
             # The statement stamped `devkey` (every class) and `devcred`; put back exactly what it overwrote.
             # The permanent-binding journal above restored `devkey` to the same value — the two records were cut from the
@@ -1119,6 +1141,14 @@ def apply_register(address: str, epoch: int, logger, revert=False, device_key=No
                 kv_ops.account_set_field(address, "devcred", str(cred_pub))
             else:
                 kv_ops.account_del_field(address, "devcred")    # a hardware wallet / chip statement has no WebAuthn credential
+            if height is not None and int(height) >= DEVICE_GROUP_CAP_HEIGHT:
+                # the group is this DEVICE's: a statement that proves none clears the one a previous device left.
+                # INVARIANT: journaled last, tagged "g:" (see the revert branch).
+                fields.append("g:" + str(acc_before.get("devgrp") or ""))
+                if group:
+                    kv_ops.account_set_field(address, "devgrp", str(group))
+                else:
+                    kv_ops.account_del_field(address, "devgrp")
         prev = kv_ops.recert_latest(address)                    # previous recert epoch (before this one)
         acc = kv_ops.get_account(address)
         cur_fid = int(acc.get("fidelity", 0)) if acc else 0
@@ -1263,7 +1293,9 @@ def apply_tpm_enrol_tx(transaction, block_height, revert=False):
         rec = _te.new_record(str(ek["identity"]), attest_native.ek_public_der(chain[0]),
                              _te.aik_name_hex(pub), pub, sender, h, [],
                              pool=sorted(tpm_pool_v2(h).items()), k=DEVICE_ATTEST_EK_CHALLENGERS_V2,
-                             missed=tpm_carry_misses(prev, h))
+                             missed=tpm_carry_misses(prev, h),
+                             # the certificate group of every register this enrolment proves (kv_ops row of 17 fields)
+                             mfr=str(ek.get("manufacturer") or "") if h >= DEVICE_GROUP_CAP_HEIGHT else None)
     elif recipient == "tpm_challenge":
         # The journal above holds `prev` as it was — for a delayed record, with its set still empty — so a rollback
         # of the materialising challenge restores the undrawn record exactly (Rollback must be the exact inverse).

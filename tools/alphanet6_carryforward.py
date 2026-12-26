@@ -497,7 +497,7 @@ def build():
 
 
 # The account fields that carry across a reroll besides balance/bonded (genesis.CARRY_FIELDS must match).
-CARRY_FIELDS = ("public_key", "kem_pub", "registered", "fidelity", "devkey", "devcred", "auth")
+CARRY_FIELDS = ("public_key", "kem_pub", "registered", "fidelity", "devkey", "devcred", "devgrp", "auth")
 
 
 def build_extra():
