@@ -139,7 +139,7 @@ OFFER = "\n".join(
     # COLLATERAL MUST EXCEED PRINCIPAL. This is the whole incentive: repaying must be cheaper than walking
     # away, or the "loan" is just a sale and the lender is guaranteed to be the one holding the loss.
     + ["movi r1 3", "arg r2 r1", "mov r5 r3", "lt r5 r2", "require r5"]
-    # duration (arg 4) > 0, and < 2^32 blocks: an unbounded duration made repay/default/claim RANGE-revert
+    # duration (arg 4) > 0, and < 2^32 seconds of TIME: an unbounded duration made repay/default/claim RANGE-revert
     # forever (review 2026-09-23, medium) — the loan could be taken but never closed.
     + ["movi r1 4", "arg r2 r1", "movi r5 0", "lt r5 r2", "require r5"]
     + ["movi r1 4", "arg r2 r1", f"movi r5 {1 << 32}", "lt r2 r5", "require r2"]

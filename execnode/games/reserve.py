@@ -28,11 +28,10 @@ from execnode.games import _lib
 
 OWN, AST, RES, OUT, NTC, PND, RDY, LIST = 1, 2, 3, 4, 5, 6, 7, 9
 
-# Reserve is held in UNITs, not raw. DIVMODW needs divisor < 2^31 and quotient < 2^32, and the pro-rata
-# payout divides BY `out` and yields a value bounded by `res` — so both have to stay under 2^31 or the
-# trace is unprovable. Scaling the reserve keeps a realistic balance inside that window: at RAW = 10^10,
-# UNIT = 10^8 is 0.01 native of granularity and caps a vault at ~21.4M native. `bet.py` scales the same way
-# and for the same reason.
+# Reserve is held in UNITs, not raw, and both `res` and `out` stay under 2^31. The bound dates from the 64-bit VM,
+# whose wide divide took a divisor < 2^31 and a quotient < 2^32. Today's divide covers the whole 256-bit word and
+# refuses only a zero divisor, so the bound is a rule of this contract, not a limit of the VM: at RAW = 10^10,
+# UNIT = 10^8 is 0.01 native of granularity and caps a vault at ~21.4M native. `bet.py` scales the same way.
 UNIT = 10 ** 8
 BOUND = 1 << 31                  # the hard ceiling on BOTH res(UNITs) and out — required, not advisory
 
@@ -94,13 +93,9 @@ def build():
         m.require(m.arg(3) + 1 > MIN_NOTICE)           # notice >= MIN_NOTICE, without a `ge`
         m.require(m.arg(3) < (1 << 32))                # ...and bounded: an unbounded notice made release RANGE-revert forever
 
-        # The caller STATES the reserve in UNITs and the contract checks it by MULTIPLYING. Deriving it
-        # instead — `value // UNIT` — was wrong twice over: `//` is DIVMOD, whose divisor must be < 2^15
-        # while UNIT is 10^8, and reaching for DIVMODW instead would put an unbounded `value` over a
-        # quotient budget the contract cannot check until after the divide. An oversized quotient does not
-        # revert; it emits a trace no prover can close, which is a denial of service dressed as arithmetic.
-        # Multiplying is total: `units` is bounded FIRST, and units·UNIT < 2^31·2^27 stays well inside the
-        # field. Equality also rejects dust, so a stray remainder can never be silently swallowed.
+        # The caller STATES the reserve in UNITs and the contract checks it by MULTIPLYING, never deriving it as
+        # `value // UNIT`: equality rejects dust, so a stray remainder can never be silently swallowed. `units` is
+        # bounded FIRST, and units·UNIT < 2^31·2^27 stays far inside the 256-bit word, so the product cannot wrap.
         m.require(m.arg(4) > 0)                        # reserve, in UNITs
         m.require(m.arg(4) < BOUND)
         m.require(m.value() == m.arg(4) * UNIT)
@@ -141,9 +136,8 @@ def build():
         out = m.set(_c(m, OUT, vid).get(), "out")
         m.require(m.value() < out + 1)                 # amt <= out
         res = m.set(_c(m, RES, vid).get(), "res")
-        # DIVMODW budget, ENFORCED not assumed: the divisor `out` lands in [1, 2^31) because out >= amt > 0
-        # and every writer bounds it, and the quotient is <= res < 2^31 < 2^32. Out of range would not
-        # revert — it would emit a trace no prover can close.
+        # The divisor `out` is never zero: out >= amt > 0. Both bounds are checked again here, not assumed (see BOUND);
+        # they keep amt·res far inside the 256-bit word, where a product wraps instead of reverting.
         m.require(out < BOUND)
         m.require(res < BOUND)
         pay = m.set(m.muldiv(m.value(), res, out), "pay")

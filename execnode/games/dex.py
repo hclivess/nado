@@ -17,17 +17,18 @@ costs several registers per access, and a named temp is pinned for the whole met
 exhaust the ~7-register file. A position id (the seat pattern the pool table uses) keys with plain
 slot(field, id) arithmetic instead, and binds an owner, which is also what makes `exit` authenticated.
 
-ARITHMETIC — the part that decides whether the trace is provable at all. Reserves are held in UNITs:
-DIVMODW needs a divisor in [1, 2^31) and a quotient < 2^32, and every AMM formula divides by a
-reserve-sized number. UNIT = 10^8 gives 0.01 NADO granularity and caps a side at ~21.4M NADO — the same
-scaling, for the same reason, as reserve.py and bet.py. Everything that can GROW is bounded < 2^31:
+ARITHMETIC. Reserves are held in UNITs and everything that can GROW is bounded < 2^31. The bound dates from the
+64-bit VM, whose wide divide took a divisor < 2^31 and a quotient < 2^32; today's divide covers the whole 256-bit
+word and refuses only a zero divisor, so these are rules of this contract, not limits of the VM, and every product
+stays far below the word, where it would wrap. UNIT = 10^8 gives 0.01 NADO granularity and caps a side at ~21.4M
+NADO, the same scaling as reserve.py and bet.py:
     swap: see SWAPS below — every division's divisor < 2^31 and quotient < 2^32 by construction or by a require
     join: sh  = pn·SUP // RN           divisor RN < 2^31,     quotient <= SUP < 2^31             ✓
     exit: amt = sh·R   // SUP          divisor SUP < 2^31,    quotient <= R < 2^31               ✓
-`x·y` is never formed — k is implicit in those divisions, so nothing approaches the field size.
+`x·y` is never formed — k is implicit in those divisions, so nothing approaches the word size.
 
 AMOUNTS ARE STATED, THEN VERIFIED BY MULTIPLICATION (`value == units·UNIT`), never derived with `//`:
-`//` is DIVMOD (divisor < 2^15, but UNIT is 10^8) and DIVMODW on an unbounded `value` leaves its budget.
+a stated amount rejects dust instead of swallowing the remainder.
 
 Slot model: slot(field, id) = field·2^32 + id, so EVERY id is required < 2^32 — an id at or above that
 aliases onto another field's slots (the cross-entity storage-aliasing lock class).
@@ -146,15 +147,15 @@ def build():
         """The clearing of AMM batch bx() at its pool's reserves, WITHOUT changing them: fees off both totals (BBF,
         BSF), buys and sells netted at the pool's spot, the remainder through the curve, into BTOUT (coins to the
         buyers) and BNOUT (NADO to the sellers). Every intermediate is parked in the batch's slots (the REGISTER
-        BUDGET note at _clear); `bx` re-reads the batch id at each use, so nothing is pinned. DIVMODW's budget holds
-        by construction: see the SWAPS arithmetic in the header."""
+        BUDGET note at _clear); `bx` re-reads the batch id at each use, so nothing is pinned. Every divisor is above zero
+        and every bound holds by construction: see the SWAPS arithmetic in the header."""
         def P(f):
             return m.slot(f, m.slot(BPOOL, bx()).get())
         def Bt(f):
             return m.slot(f, bx())
         Bt(BBF).set(m.muldiv(Bt(BNIN).get(), FEE_NUM, FEE_DEN))
         Bt(BSF).set(m.muldiv(Bt(BTIN).get(), FEE_NUM, FEE_DEN))
-        # sv = the sellers' coins at spot, S'·x//y. With y < x the quotient could leave DIVMODW's budget: then the
+        # sv = the sellers' coins at spot, S'·x//y. With y < x the quotient could pass 2^31 (BOUND): then the
         # sell side must stay under y·2^31//x (< 2^31 because y < x), which keeps it under 2^31.
         m.jnz(P(RT).get() < P(RN).get(), f"{tag}_big")
         m.jmp(f"{tag}_sv")
