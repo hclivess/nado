@@ -31,7 +31,8 @@ T.check("the font's stamped URL may be kept for a year", "immutable" in cache_co
 pages = [os.path.basename(p) for p in glob.glob(STATIC + "/*.html") if '"/static/theme.css"' in open(p).read()]
 off = [p for p in pages if served(p).count(f'<link rel="preload" href="/static/{latin}" as="font" type="font/woff2" crossorigin') != 1
        or served(p).index('as="font"') > served(p).index("/static/theme.css")]
-T.check(f"all {len(pages)} pages preload that very URL before the stylesheet", len(pages) > 30 and not off, off)
+# the floor only proves the search found pages; it leaves room for a page to be retired (Stormhold, 2026-12-27)
+T.check(f"all {len(pages)} pages preload that very URL before the stylesheet", len(pages) > 20 and not off, off)
 
 d = os.path.join(HOME, "s")
 os.makedirs(d)

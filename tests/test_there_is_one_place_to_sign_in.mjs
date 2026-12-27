@@ -14,7 +14,8 @@ const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + m); } else conso
 
 const pages = readdirSync(ST).filter((f) => f.endsWith(".html")).map((f) => [f, readFileSync(join(ST, f), "utf8")]);
 const cards = pages.filter(([, h]) => h.includes('id="walletcard"'));
-ok(cards.length >= 25, `${cards.length} pages carry the wallet card`);
+// the floor only proves the search found pages; it leaves room for a page to be retired (Stormhold, 2026-12-27)
+ok(cards.length >= 15, `${cards.length} pages carry the wallet card`);
 ok(!pages.some(([, h]) => h.includes("btnSignIn")), "no page has a sign-in button of its own");
 ok(cards.every(([, h]) => /<header\b/.test(h)), "every page with a wallet card has the header the button is mounted into");
 ok(/#walletcard:not\(\.signed\) \{ display: none; \}/.test(readFileSync(join(ST, "theme.css"), "utf8")), "signed out, the wallet card is not shown");

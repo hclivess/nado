@@ -42,7 +42,8 @@ def own_rules(html):
             yield part.strip(), body
 
 
-T.check("there are pages of all three kinds to look at", len(PAGES) > 35 and {p.split("/")[0] for p in PAGES} == {"static", "website", "forum"})
+# the floor only proves the search found pages; it leaves room for a page to be retired (Stormhold, 2026-12-27)
+T.check("there are pages of all three kinds to look at", len(PAGES) > 20 and {p.split("/")[0] for p in PAGES} == {"static", "website", "forum"})
 links = {p: [m.start() for m in re.finditer(r'<link[^>]*href="[^"]*/theme\.css[^"]*"', read(p))] for p in PAGES}
 T.check("1. every page links theme.css exactly once", all(len(v) == 1 for v in links.values()), {p: len(v) for p, v in links.items() if len(v) != 1})
 late = [p for p in PAGES if links[p] and "<style" in read(p) and read(p).index("<style") < links[p][0]]

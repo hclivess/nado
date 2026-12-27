@@ -84,7 +84,11 @@ def main():
         # AN APP THAT LIVES IN THE WALLET (invite & earn): its vhost serves only an API and sends `/` to the wallet's
         # card — it has no page of its own to ship, and asking for static/posts.html failed CI for a file that should not exist
         wallet_app = os.path.exists(conf) and re.search(r"location / \{ return 30[12] https://get\.nadochain\.com/", open(conf).read())
-        if not wallet_app:
+        # A GAME WITH ITS OWN SITE (AutoCiv, Math Sword): its vhost serves another server or folder and never the node, so
+        # its page lives in the game's own repository. A vhost that serves nothing at all is not one of these.
+        text = open(conf).read() if os.path.exists(conf) else ""
+        own_site = "127.0.0.1:9173" not in text and re.search(r"^\s*(root /var/www/%s|proxy_pass http://127\.0\.0\.1:\d+)\b" % re.escape(host), text, re.M)
+        if not wallet_app and not own_site:
             ck(os.path.exists(os.path.join(STATIC, f"{host}.html")), f"static/{host}.html exists")
         ck(os.path.exists(conf), f"website/nginx-{host}.nadochain.com.conf is CHECKED IN "
                                  f"(a vhost that only exists on the server is lost on any rebuild)")
