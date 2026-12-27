@@ -336,6 +336,8 @@ APPS = [
     ("Land", "https://land.nadochain.com", "land", "a shared planet: own plots, gather, craft, build"),
     ("AutoCiv", "https://autociv.nadochain.com", "",
      "a free 3D real-time strategy game, solo or up to 8 online; no wallet, no stake"),
+    ("Math Sword", "https://mathsword.nadochain.com", "",
+     "a free single-player game of counting: how many enemies can you just survive; no wallet, no stake"),
     ("Pets", "https://pets.nadochain.com", "pets", "on-chain pets: hatch, feed, train, battle"),
     ("Trailpaws", "https://trailpaws.nadochain.com", "trailpaws", "a relay-planning duel: train six hamsters, pick who runs each leg"),
     ("Flipside", "https://flipside.nadochain.com", "flipside", "a disc-turning duel: eight turns on one open board, the bigger gold groups win"),
