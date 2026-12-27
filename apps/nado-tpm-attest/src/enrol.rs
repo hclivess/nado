@@ -1623,10 +1623,29 @@ fn write_private(path: &std::path::Path, contents: &str) -> Result<(), String> {
     // Windows inherits the parent directory's ACL; a per-user folder is already owner-only.
     let done = o.open(&tmp)
         .and_then(|mut f| { f.write_all(contents.as_bytes())?; f.sync_all() })
-        .and_then(|_| std::fs::hard_link(&tmp, path))
+        .and_then(|_| put_in_place(&tmp, path, |a, b| std::fs::hard_link(a, b)))
         .map_err(|e| format!("cannot create {}: {e}", path.display()));
     let _ = std::fs::remove_file(&tmp);
     done
+}
+
+/// Move a finished file to its name, never over an existing one. A hard link refuses an existing target by itself, but not
+/// every drive has hard links: exFAT, some network and redirected AppData folders answer "Incorrect function" (os error 1),
+/// and the enrolment stopped there for good (sign-up reports, 2026-12-27). There the file is renamed instead, after
+/// looking that the name is free. INVARIANT: "no hard links here" is never the end of an enrolment, and neither way
+/// replaces an identity that exists or leaves a half-written one.
+fn put_in_place(tmp: &std::path::Path, path: &std::path::Path,
+                link: impl Fn(&std::path::Path, &std::path::Path) -> std::io::Result<()>) -> std::io::Result<()> {
+    match link(tmp, path) {
+        Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => {
+            // symlink_metadata, not exists(): a name that cannot be read is taken, not free
+            match std::fs::symlink_metadata(path) {
+                Err(gone) if gone.kind() == std::io::ErrorKind::NotFound => std::fs::rename(tmp, path),
+                _ => Err(std::io::ErrorKind::AlreadyExists.into()),
+            }
+        }
+        done => done,
+    }
 }
 
 /// What happens when someone double-clicks the exe: everything, with no questions.
@@ -1652,6 +1671,24 @@ pub fn run_interactive() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_drive_without_hard_links_still_keeps_the_identity_and_never_overwrites_one() {
+        let d = std::env::temp_dir().join(format!("nado-link-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let (tmp, path) = (d.join("id.new"), d.join("id.json"));
+        let unsupported = |_: &std::path::Path, _: &std::path::Path| Err(std::io::Error::from_raw_os_error(1));
+        std::fs::write(&tmp, "first").unwrap();
+        super::put_in_place(&tmp, &path, unsupported).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "first");
+        std::fs::write(&tmp, "second").unwrap();
+        for links in [false, true] {
+            let r = super::put_in_place(&tmp, &path, |a, b| if links { std::fs::hard_link(a, b) } else { unsupported(a, b) });
+            assert_eq!(r.unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "first");
+        }
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     #[test]
     fn the_relays_chain_is_used_only_when_it_leads_with_the_chips_own_certificate() {
         let (rom, leaf, inter, other) = (vec![1u8], vec![2u8], vec![3u8], vec![4u8]);

@@ -53,9 +53,12 @@ cargo = shutil.which("cargo") or next((c for c in ("/root/.cargo/bin/cargo",) if
 if cargo:
     env = dict(os.environ, CARGO_HOME=os.environ.get("CARGO_HOME", "/root/.cargo"), RUSTUP_HOME=os.environ.get("RUSTUP_HOME", "/root/.rustup"),
                CARGO_TARGET_DIR=os.path.join(os.environ["HOME"], "target"))
-    r = subprocess.run([cargo, "test", "--release", "--quiet", "--lib", "only_the_apps_own_identity_file"],
-                       cwd=os.path.join(ROOT, "apps", "nado-tpm-attest"), capture_output=True, text=True, env=env)
-    ok(r.returncode == 0 and "1 passed" in r.stdout, "the crate's identity test passes" + ("" if r.returncode == 0 else ": " + (r.stdout + r.stderr)[-600:]))
+    # the second: a drive without hard links (exFAT, redirected AppData) ended every enrolment until 2026-12-27
+    for name, says in (("only_the_apps_own_identity_file", "the crate's identity test passes"),
+                       ("a_drive_without_hard_links_still_keeps_the_identity", "a drive without hard links keeps the identity too")):
+        r = subprocess.run([cargo, "test", "--release", "--quiet", "--lib", name],
+                           cwd=os.path.join(ROOT, "apps", "nado-tpm-attest"), capture_output=True, text=True, env=env)
+        ok(r.returncode == 0 and "1 passed" in r.stdout, says + ("" if r.returncode == 0 else ": " + (r.stdout + r.stderr)[-600:]))
 else:
     print("  skip the crate's tests: no cargo here")
 print(f"{passed} passed, {failed} failed")
