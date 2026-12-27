@@ -28,7 +28,7 @@ BUDGET = 1_000_000_000                          # 0.1 NADO per game per day (tun
 GAMES = [
     (0, "28da34f204923d91f6486edfa4504427", "duel"),      # eightbox (dice until 2026-12-22, same contract id)
     (1, "d624fe09b631773a607ddfaecb9e5191", "duel"),      # scrapline
-    (2, "9fcfa11f570cb3b2d720e3db71c602d8", "duel"),      # stormhold
+    # idx 2 was stormhold; the game left the lobby on 2026-12-27 (#274). The number stays unused: the others keep theirs
     (3, "92d2e33c094528aa4cf13fd531e1bba8", "duel"),      # sixfold (farkle until 2026-12-22, same contract id)
     (4, "7d3d1f539b9dc228c359a52efc460c49", "duel"),      # twentyfold (blackjack until 2026-12-22, same contract id)
     (5, "1751614b80de7257db8821c611fc5d40", "battleship-daily"),  # battleship Daily Salvo (free hunt-&-sink, replay-verified)

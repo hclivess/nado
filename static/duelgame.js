@@ -201,7 +201,7 @@ export class DuelGame {
     dapp.clearInvite();
     const G = this.lsLoad(); G[g] = { role: "p2", stake: stake.toString(), ts: Date.now() }; this.lsSave(G);
     this.active = g; this.resetLocal(); this.render();
-    // joinExtra(gm, id): extra join() args (e.g. stormhold's hidden-hands commit)
+    // joinExtra(gm, id): extra join() args
     const jextra = this.cfg.joinExtra ? this.cfg.joinExtra(gm, g) : [];
     dapp.call("join", [g].concat(jextra), stake, "join " + dapp.app.toLowerCase() + " game #" + g + " · " + this.amt(stake), { game: g, phase: "join" });
   }

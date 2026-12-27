@@ -89,7 +89,7 @@ function frame(Eng, g, openId, q, seed, cap) {
 // ---- 5: "1 NADO NADO" (duelgame.js passes amt(), which already carries the unit)
 {
   const bad = [];
-  for (const [f, p, keys] of [["pool", "pool", ["joinStake", "signJoinStake", "notJoined", "openSeat"]], ["stormhold", "storm", ["joinStake", "signJoinStake", "notJoined", "openSeat"]],
+  for (const [f, p, keys] of [["pool", "pool", ["joinStake", "signJoinStake", "notJoined", "openSeat"]],
     ["scrapline", "scrap", ["joinStake", "signJoinStake", "notJoined", "openSeat"]], ["hexholm", "hex", ["notJoined"]]]) {
     const j = JSON.parse(fs.readFileSync(path.join(root, "static/i18n_games", f + ".json"), "utf8"));
     for (const l of Object.keys(j)) for (const k of keys) { const t = j[l][p + "." + k]; if (!t || !t.includes("{amt}") || t.includes("NADO")) bad.push([l, p + "." + k, t]); }

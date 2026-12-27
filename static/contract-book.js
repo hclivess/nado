@@ -24,7 +24,6 @@ export const APP_CONTRACTS = {
   "7c0d31b953c7b5fa4bb83c0efa795c67": "wheelwright",
   "7d3d1f539b9dc228c359a52efc460c49": "twentyfold",
   "92d2e33c094528aa4cf13fd531e1bba8": "sixfold",
-  "9fcfa11f570cb3b2d720e3db71c602d8": "stormhold",
   "b0162edacd9f4c6c6a27391c692d90c5": "nft",
   "bd455ca1756f1fdfb37675b3abb0e6c5": "connect4",
   "c3e4ec9b40aa6784fcfeac6aa26eb75f": "reversi",

@@ -355,7 +355,6 @@ APPS = [
     ("Autogame", "https://autogame.nadochain.com", "autogame", "a warrior's march, one step per block"),
     ("Scrapline", "https://scrapline.nadochain.com", "scrapline", "an auto-battler of scrap machines"),
     ("Hexholm", "https://hexholm.nadochain.com", "hexholm", "the island-settlement strategy game"),
-    ("Stormhold", "https://stormhold.nadochain.com", "stormhold", "a deck-building duel"),
     ("Sovereign", "https://sovereign.nadochain.com", "sovereign", "build a nation, raid rivals"),
     ("Invite & earn", "https://posts.nadochain.com", "", "share your link; you and each newcomer get NADO"),
     ("Forum", "https://forum.nadochain.com", "", "discussion, proposals, help"),

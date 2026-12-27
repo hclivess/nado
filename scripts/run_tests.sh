@@ -83,7 +83,6 @@ test_hexholm_engine_conserves_resources 137
 test_msg_ratchet 122
 test_fork_resolution_pruned 105
 test_hexholm_contract_lifecycle 75
-test_stormhold_engine_referee 73
 test_zkvm_runtime 65
 "
 # LIVE tests talk to the node this checkout runs (tests/test_tests_are_isolated.py keeps this list and the tree in

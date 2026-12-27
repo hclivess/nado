@@ -2,7 +2,7 @@
 Stormhold — zkVM port (doc/exec-instructions.md). A 2-player staked DECK-BUILDER in the classic
 Dominion-style genre (mechanics only — every name, card title and rules text is original; game mechanics
 are not copyrightable, names/text/art are, so none were copied). The FULL rules engine (26 kingdom cards +
-base cards, pending-decision stack, attacks/reactions) lives in the browser (static/stormhold-engine.js); the CONTRACT is an escrow + ordered move recorder + a
+base cards, pending-decision stack, attacks/reactions) lived in the browser (static/stormhold-engine.js, removed with the page on 2026-12-27, #274: nobody had played it); this CONTRACT stays because pool.py and scrapline.py are built from it. It is an escrow + ordered move recorder + a
 mutual-agreement settle — the chess model.
 
 No chance decides a game: the kingdom and every shuffle follow from the table id, the same for both players and

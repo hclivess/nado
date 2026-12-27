@@ -55,12 +55,10 @@ DECLARED = {
     "pets_js_crosscheck_gen.py": ("library", "vector generator for test_game_clients_compute_what_the_contracts_pay"),
     "pets_ref.py": ("library", "the pets reference model pets_js_crosscheck_gen.py builds vectors from"),
     "scrapline_sim_lab.mjs": ("library", "the combat sim test_scrapline_engine_referee imports"),
-    "stormhold_bot.mjs": ("library", "the move generator the stormhold engine tests play with"),
     # ---- suite: run by scripts/run_tests.sh by name
     "i18n_coverage.mjs": ("suite", "every wallet key in all 17 languages; CLAUDE.md, the pre-push hook, CI and the wallet skill call it by name"),
     "selftest_vectors_crosscheck.mjs": ("suite", "Python <-> JS parity over the wallet's self-test vectors; CI calls it by name"),
     # ---- tools: by hand, by a script, or against something live
-    "stormhold_ui_e2e.mjs": ("tool", "drives the live Stormhold page over CDP: needs chromium and the live site"),
     "autogame_ui_test.py": ("tool", "real clicks in a headless browser against a running page (default: the public site)"),
     "msg_ratchet_e2e.mjs": ("tool", "LIVE: posts real envelopes through the running node's message pool with dedicated test accounts"),
     "autogame_art_render.mjs": ("tool", "renders the art module to PNG contact sheets for a human to look at"),
@@ -76,7 +74,6 @@ DECLARED = {
     "hexholm_next_move.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
     "pool_next_move.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
     "scrapline_next_move.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
-    "stormhold_next_move.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
     # ---- data
     "ci_exclude.txt": ("data", "the tests CI's per-push job moves to the native job, each with its reason"),
     "fixtures": ("data", "attestation and certificate fixtures"),
