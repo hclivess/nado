@@ -2628,7 +2628,7 @@ async function refreshDividend() {
   state._divAccruedNow = accrued.toString();
   const pending = (d && d.pending) || [];
   show("divWrap", mining || accrued > 0n || pending.length > 0);
-  if ($("divAccrued")) $("divAccrued").textContent = reachable ? (rawToNado(accrued) + " NADO") : i18("div.unavail", "exec node unreachable");
+  if ($("divAccrued")) $("divAccrued").textContent = reachable ? (_mineAmt(accrued) + " NADO") : i18("div.unavail", "exec node unreachable");
   const inflight = state._divInFlight && state._divInFlight.accrued === accrued.toString() && (Date.now() - state._divInFlight.ts) < 600000;
   if (state._divInFlight && !inflight) state._divInFlight = null;   // settled (amount changed) or timed out
   if ($("btnCollectDiv")) {
@@ -2882,7 +2882,7 @@ async function refreshCashOuts() {
   panel.classList.toggle("hidden", !pending.length);
   if (!pending.length) return;
   let total = 0n; for (const p of pending) total += BigInt(p.amount || 0);
-  $("cashOutAmt").textContent = rawToNado(total) + " NADO";
+  $("cashOutAmt").textContent = nadoShort(total) + " NADO"; $("cashOutAmt").title = rawToNado(total) + " NADO";
   if (pending.some((p) => p.proof)) await claimCashOuts(d).catch(() => {});
   const tip = Number(state.latest) || 0;
   const inflight = pending.filter((p) => { const g = (state._cashGate || {})[p.nonce]; return g && tip < g.until; });
@@ -6758,7 +6758,7 @@ async function refreshPending(addr) {
   const anyFree = chip($("walBalancePend"), freeIn, freeOut);
   chip($("sendPend"), freeIn, freeOut);
   const anyExec = chip($("walExecPend"), execIn, execOut);
-  if (exec != null) $("walExec").textContent = rawToNado(exec) + " NADO";
+  if (exec != null) { $("walExec").textContent = nadoShort(exec) + " NADO"; $("walExec").title = rawToNado(exec) + " NADO"; }
   // the Playable row only appears once there's something to say (a balance or an in-flight buy-in) —
   // a wallet that never touched the games doesn't grow an extra 0-row.
   if ((exec != null && exec > 0n) || anyExec) show("walExecStat", true);
@@ -9200,7 +9200,7 @@ async function doBond(kind) {
 
 // Read-only summaries: two decimals, not the ten of the raw unit (a line read "room 99046.1618097931 NADO" on
 // 2026-09-08). Inputs the user edits keep rawToNado's exact value.
-function nadoShort(raw) { const t = rawToNado(BigInt(raw || 0)); const i = t.indexOf("."); return i < 0 ? t : t.slice(0, i + 3).replace(/\.?0+$/, ""); }
+function nadoShort(raw) { const t = rawToNado(BigInt(raw || 0)); const i = t.indexOf("."); if (i < 0) return t; const cut = t.slice(0, i + 3).replace(/\.?0+$/, ""); return Number(cut) ? cut : t; }   // under a cent of a coin: the exact figure, never "0"
 /* AUTO-BOND: compound a configured % of newly-mined spendable earnings straight into bonded stake.
  * Mirrors the node's validator_duties.maybe_auto_bond EXACTLY: throttled to one bond per epoch, accrues
  * below the AUTO_BOND_MIN_RAW dust floor instead of emitting fee-dominated dust txs. No upper stop:
@@ -11286,7 +11286,7 @@ function earnRender() {
   $("earnClicksAll").textContent = st.clicks != null ? i18("earn.overall", "{n} overall", { n: Number(st.clicks) }) : "";
   $("earnJoinedAll").textContent = st.clicks != null ? i18("earn.overall", "{n} overall", { n: all }) : "";
   const earned = document.createElement("small"); earned.textContent = " NADO";
-  $("earnEarned").replaceChildren(document.createTextNode(rawToNado(bnum(st.earned_raw || 0))), earned);
+  $("earnEarned").replaceChildren(document.createTextNode(nadoShort(bnum(st.earned_raw || 0))), earned);
   // the week's progress toward the cap, and when it starts over
   $("earnWeekLine").textContent = i18("earn.weekLine", "{n} / {k} paid this week", { n: Math.min(wk, cap), k: cap });
   $("earnFill").style.width = Math.min(100, Math.round(100 * wk / cap)) + "%";
@@ -11362,7 +11362,7 @@ function earnRender() {
   // SOCIAL PROOF: people are doing this
   const tot = info.totals || {};
   $("earnProof").textContent = Number(tot.newcomers) ? i18("earn.proof", "{n} {n|one:person has|other:people have} joined through a link · {p} NADO paid out",
-    { n: Number(tot.newcomers), p: rawToNado(bnum(tot.paid_raw || 0)) }) : "";
+    { n: Number(tot.newcomers), p: nadoShort(bnum(tot.paid_raw || 0)) }) : "";
 }
 /* APP ADS (static/app-ads.js) — operator 2026-12-10: "make graphical ads for individual apps and advertise them in the
  * Wallet with an off switch in settings". ON BY DEFAULT (CLAUDE.md §9), off in Settings → Appearance or by "Hide ads".
@@ -11943,7 +11943,7 @@ function exSuggest() {
       const d = await r.json();
       if (seq !== _exSuggestSeq) return;                // a later keystroke already asked: drop this stale answer
       exSuggestFill([...(d.aliases || []).map((a) => [a.name, "→ " + exShort(a.address, 10)]),
-                     ...(d.addresses || []).map((a) => [a.address, rawToNado(BigInt(a.total || 0)) + " NADO"])]);
+                     ...(d.addresses || []).map((a) => [a.address, nadoShort(a.total) + " NADO"])]);
     } catch (e) { /* the search box works without suggestions */ }
   }, 150);
 }
@@ -11963,7 +11963,7 @@ function exSuggestInput(e) {
 /* Rich list (leaderboard): the top wallets by total holdings, from /get_rich_list. Each row links into
  * the Explore tab; the caller's own wallet is highlighted if it's on the list. */
 function richRow(e, rank, isMine) {
-  const total = rawToNado(BigInt(e.total || 0));
+  const total = nadoShort(e.total);
   const medal = medalIcon(rank);
   const you = isMine ? ` <span class="pill">${i18("rich.you", "you")}</span>` : "";
   return `<div class="ex-row${isMine ? " mine" : ""}">
@@ -12912,7 +12912,7 @@ async function renderStats() {
   const addStat = (label, val, tipText) => { if (!head) return; const d = document.createElement("div"); d.className = "stat"; d.innerHTML = `<div class="label"></div><div class="value sm"></div>`; d.children[0].textContent = label; d.children[1].textContent = val; if (tipText) d.title = tipText; headFrag.appendChild(d); };
   addStat(i18("stats.tip", "Height"), tip != null ? tip : "—");
   if (ms) { addStat(i18("stats.present", "Present collectors"), ms.open_registry_size ?? "—"); addStat(i18("stats.bondedMiners", "Savings collectors"), ms.bonded_registry_size ?? "—"); }
-  try { const pool = await (await fetch(relayBase() + "/get_account?address=dividend", { cache: "no-store" })).json(); addStat(i18("stats.pool", "Dividend pool"), rawToNado(BigInt(pool.balance || 0)) + " NADO"); } catch {}
+  try { const pool = await (await fetch(relayBase() + "/get_account?address=dividend", { cache: "no-store" })).json(); addStat(i18("stats.pool", "Dividend pool"), nadoShort(pool.balance) + " NADO", rawToNado(BigInt(pool.balance || 0)) + " NADO"); } catch {}
   // LIVE consensus gauges (/daily_stats .now — relay-local): null until the quorum forms
   try {
     const now = (await (await fetch(relayBase() + "/daily_stats?days=1", { cache: "no-store" })).json()).now || {};

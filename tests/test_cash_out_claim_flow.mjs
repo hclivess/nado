@@ -79,7 +79,7 @@ function wallet(opts) {
     submitResilient: async (build) => { const tx = await build(); ev.submits.push(tx); return { res: { data: relay.submit(tx) }, tx }; },
     log: (kind, msg) => ev.logs.push([kind, msg]),
     i18: (k, fb, vars) => fill(fb, vars),
-    rawToNado: (r) => String(r), blocksToEta: (b) => b + " blocks",
+    rawToNado: (r) => String(r), nadoShort: (r) => String(r), blocksToEta: (b) => b + " blocks",
   };
   const api = new Function("env", `with (env) { ${block}\n return { refreshCashOuts, claimCashOuts, fetchCashOuts, buildBridgeClaimTx, cashOutWaitBlocks }; }`)(env);
   return { env, ev, els, relay, exec, ...api, el: env.$ };
