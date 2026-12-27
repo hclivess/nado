@@ -47,6 +47,10 @@ ok(["RES", "TRADES", "GEAR_KIND"].every((n) => (tbl(n).match(/ic: "\w+"/g) || []
 ok(/const petMini = \(p, s = 18\) =>[\s\S]{0,120}<svg class="petmini"[^`]*\$\{drawOf\(p\.animal\)/.test(js) && (js.match(/petMini\(p, 18\)/g) || []).length >= 2, "a pet's name in a line wears a small copy of its own drawing");
 ok(!/>👻</.test(js) && /class="ghostup"><path /.test(js), "the grave's ghost is drawn");
 
+// a pet's drawing size reached the coin and the bolt on its card, and the price and the power were pushed out of sight (2026-12-27)
+const petsPage = rd("static/pets.html");
+ok(["stage", "pcard", "arena"].every((b) => petsPage.includes(`.${b} svg:not(.ic){width:`) && !petsPage.includes(`.${b} svg{width:`)) && /<svg class="ic"/.test(icon("coin", 12)), "a box that sizes the pet's drawing leaves the marks beside it at their own size");
+
 // alertBar: the plain path stays textContent; a mark is split out as a node, the text around it stays text
 ok(/el\.textContent = t\.icon \+ msg \+ " ";\n  if \(\/<i data-ic="\[a-zA-Z\]\+"><\\\/i>\/\.test\(msg\)\)/.test(dapp) && /document\.createTextNode\(part\)/.test(dapp), "alertBar draws a mark and keeps the rest as text");
 const made = [];

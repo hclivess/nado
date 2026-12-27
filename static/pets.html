@@ -75,7 +75,7 @@ table.score tr.me td{background:rgba(var(--accent-rgb),.08)}
 @keyframes omegapulse{0%,100%{filter:drop-shadow(0 0 10px rgba(0,229,192,.85)) drop-shadow(0 0 20px rgba(255,110,199,.45)) saturate(1.2)}50%{filter:drop-shadow(0 0 18px rgba(0,229,192,1)) drop-shadow(0 0 34px rgba(255,110,199,.7)) saturate(1.5)}}
 /* ---- the stage ---- */
 .stage{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 10px;min-height:190px;justify-content:center}
-.stage svg{width:170px;height:170px;overflow:visible}
+.stage svg:not(.ic){width:170px;height:170px;overflow:visible}
 #petName{font-size:18px;font-weight:800}
 #petSpecies{font-size:13px;color:var(--dim)}
 /* ---- pet animations: every part group gets transform-box:fill-box so origins are geometry-proof,
@@ -188,7 +188,8 @@ svg [class]{transform-box:fill-box}
 .pgrid .dim{grid-column:1/-1}
 .pcard{background:var(--elev2);border:1px solid var(--border);border-radius:var(--radius);padding:8px;text-align:center;cursor:pointer;transition:border-color .15s}
 .pcard:hover{border-color:var(--accent2)}
-.pcard svg{width:64px;height:64px}
+/* :not(.ic): the size is the pet's, never the small marks' in the same box: at 64 px the coin pushed the price out of the card */
+.pcard svg:not(.ic){width:64px;height:64px}
 .pcard .pn{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pcard .po{font-size:10.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pcard.dead{opacity:.55}
@@ -197,7 +198,7 @@ svg [class]{transform-box:fill-box}
 /* ---- battle arena ---- */
 .arena{display:flex;align-items:flex-end;justify-content:space-around;min-height:150px;position:relative;margin:8px 0}
 .arena .fighter{text-align:center;width:42%}
-.arena svg{width:110px;height:110px;overflow:visible}
+.arena svg:not(.ic){width:110px;height:110px;overflow:visible}
 .arena .fr svg{transform:scaleX(-1)}
 .arena .fname{font-size:12.5px;font-weight:700;margin-top:2px}
 .arena .fpow{font-size:11px;color:var(--dim)}
