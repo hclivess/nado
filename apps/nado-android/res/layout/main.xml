@@ -37,7 +37,7 @@
   <LinearLayout android:id="@+id/bgBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="22dp"
       android:padding="18dp" android:background="@drawable/panel" android:visibility="gone">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:fontFamily="@font/commissioner_bold" android:textColor="@color/txt" android:text="@string/bgT"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="14sp" android:lineSpacingMultiplier="1.1"
+    <TextView android:id="@+id/bgB" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="14sp" android:lineSpacingMultiplier="1.1"
         android:textColor="@color/dim" android:text="@string/bgB"/>
     <Button style="@style/Nado.Button.Quiet" android:id="@+id/bgBattery" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
         android:layout_marginTop="14dp" android:text="@string/bgBattery" android:visibility="gone"/>

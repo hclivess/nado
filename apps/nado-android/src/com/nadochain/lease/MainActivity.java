@@ -46,10 +46,15 @@ public class MainActivity extends Activity {
         LeaseJob.schedule(this);
         findViewById(R.id.open).setOnClickListener(v -> view(Chain.WALLET));
         findViewById(R.id.history).setOnClickListener(v -> history());
-        findViewById(R.id.bgBattery).setOnClickListener(v -> settings(
-                new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())),
-                new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+        findViewById(R.id.bgBattery).setOnClickListener(v -> {
+            Wake.seen(this);
+            // already exempt and paused all the same: the switch left is on Android's own page for this app
+            settings(free() ? new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))
+                            : new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())),
+                     new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        });
         findViewById(R.id.bgMi).setOnClickListener(v -> {
+            Wake.seen(this);
             Chain.prefs(this).edit().putBoolean("miOpened", true).apply();
             settings(new Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
                      new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
@@ -145,14 +150,21 @@ public class MainActivity extends Activity {
     // lease lapsed a day later — a renewer the phone pauses renews nothing. While Android still battery-optimises the app
     // the screen offers its exemption; on a Xiaomi/Redmi/POCO (whose Autostart switch no app can read) it offers that
     // page until the owner has opened it once. Shown only once there is an address to renew.
-    void keepAlive() {
+    // A PAUSE BRINGS IT BACK (2026-12-27, Wake): the page opened once is no proof the switch is on, so after a pause of 6 h
+    // the card returns and says how long the phone paused the app, until the owner opens a switch.
+    boolean free() {
         android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
-        boolean free = pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+        return pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+    }
+    void keepAlive() {
+        boolean free = free();
+        long slept = Wake.slept(this);
         String m = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(java.util.Locale.ROOT);
         boolean mi = (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) && !Chain.prefs(this).getBoolean("miOpened", false);
-        findViewById(R.id.bgBattery).setVisibility(free ? View.GONE : View.VISIBLE);
+        findViewById(R.id.bgBattery).setVisibility(free && (slept == 0 || mi) ? View.GONE : View.VISIBLE);
         findViewById(R.id.bgMi).setVisibility(mi ? View.VISIBLE : View.GONE);
-        findViewById(R.id.bgBox).setVisibility(Chain.address(this) != null && (!free || mi) ? View.VISIBLE : View.GONE);
+        findViewById(R.id.bgBox).setVisibility(Chain.address(this) != null && (!free || mi || slept > 0) ? View.VISIBLE : View.GONE);
+        ((TextView) findViewById(R.id.bgB)).setText(slept > 0 ? getString(R.string.sleptB, Chain.human(this, slept)) : getString(R.string.bgB));
     }
 
     String clip() {
@@ -167,6 +179,7 @@ public class MainActivity extends Activity {
         ad.setVisibility(a == null ? View.GONE : View.VISIBLE);
         st.setText(R.string.loading);
         findViewById(R.id.sub).setVisibility(View.GONE);
+        Wake.mark(this, "screen");
         keepAlive();
         new Thread(() -> {
             Auto.View v = LeaseJob.check(this);

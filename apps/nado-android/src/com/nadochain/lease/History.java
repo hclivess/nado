@@ -14,7 +14,7 @@ import org.json.JSONObject;
 public final class History {
     static final int KEEP = 50;
     static final String KEY = "history";
-    public static final String SENT = "sent", LANDED = "landed", MISSED = "missed", REFUSED = "refused";
+    public static final String SENT = "sent", LANDED = "landed", MISSED = "missed", REFUSED = "refused", SLEPT = "slept";
 
     /** A new entry put first; the list held to KEEP. Pure, so the JVM test drives it. */
     public static JSONArray push(JSONArray old, JSONObject e) {
@@ -41,6 +41,7 @@ public final class History {
         Chain.prefs(c).edit().putString(KEY, h.toString()).apply();
         // INVARIANT: every outcome reaches Report from here, beside the owner's own record of it (#256)
         if (REFUSED.equals(what)) Report.add(c, "renew", reason, "renew");
+        else if (SLEPT.equals(what)) Report.add(c, "renew", reason, "paused");      // the phone paused the app (Wake)
         else if (MISSED.equals(what)) Report.add(c, "expired", "", "renew");
         else if (LANDED.equals(what)) Report.add(c, "accepted", "", "renew");
         android.util.Log.i("nado", "renewal " + what + (tries > 0 ? " try " + tries : "") + (reason != null ? ": " + Auto.reason(reason) : ""));
@@ -59,6 +60,7 @@ public final class History {
             case LANDED: what = e.optLong("left") > 0 ? c.getString(R.string.histLanded, Chain.human(c, e.optLong("left")))
                                                         : c.getString(R.string.renewedT); break;
             case MISSED: what = c.getString(R.string.histMissed, n); break;
+            case SLEPT: what = c.getString(R.string.histSlept, Chain.human(c, e.optLong("left"))); break;   // its reason is for the report
             default: what = e.optInt("n") > 0 ? c.getString(R.string.histFailed, n, r) : c.getString(R.string.histRefused, r);
         }
         if (e.optBoolean("m")) what = c.getString(R.string.renewNow) + " · " + what;

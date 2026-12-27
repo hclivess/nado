@@ -30,6 +30,7 @@ public class LeaseJob extends JobService {
     // MainActivity.onCreate, so the app closed on start): a refused job loses only the background work, and the
     // screen still reads the lease every time it opens.
     static void schedule(Context c) {
+        Wake.arm(c);            // the hourly alarm beside it (Wake): a phone that holds jobs back still gives alarms a turn
         try {
             JobScheduler js = c.getSystemService(JobScheduler.class);
             if (js.getPendingJob(ID) != null) return;
@@ -54,7 +55,7 @@ public class LeaseJob extends JobService {
     static final long LANDING_MS = 4 * 60 * 1000L;     // Renew.MARGIN blocks at ~7 s, and a little over
 
     @Override public boolean onStartJob(JobParameters p) {
-        new Thread(() -> { check(this); Report.flush(this); jobFinished(p, false); }).start();
+        new Thread(() -> { Wake.mark(this, "job"); check(this); Report.flush(this); jobFinished(p, false); }).start();
         return true;
     }
     @Override public boolean onStopJob(JobParameters p) { return true; }
@@ -66,6 +67,7 @@ public class LeaseJob extends JobService {
         if (v.inFlight) retryIn(c, LANDING_MS);        // read the landing back without waiting for the hourly job
         long s = v.secs;
         if (s == Lease.UNKNOWN || s == Lease.NO_ADDRESS) return v;          // nothing known: change no alert
+        Wake.looked(c);
         SharedPreferences pr = Chain.prefs(c);
         if (v.kind == Auto.AUTO) pr.edit().putBoolean("was_auto", true).apply();
         if (v.renewed) notify(c, N_DONE, CH_DONE, c.getString(R.string.renewedT),
@@ -78,7 +80,10 @@ public class LeaseJob extends JobService {
     public static List<String> conditions(Auto.View v, boolean wasAuto) {
         List<String> l = new java.util.ArrayList<>();
         long s = v.secs;
-        if (s == Lease.PAUSED || s == 0) l.add("paused");
+        // A RENEWAL ON ITS WAY IS NOT "TIME TO RENEW" (2026-12-27: the alert said so while the screen behind it said the
+        // renewal had been sent). If it misses its block the next look finds it no longer in flight, and speaks then
+        if (v.inFlight) { /* neither line */ }
+        else if (s == Lease.PAUSED || s == 0) l.add("paused");
         // renewing by itself, it renews long before this line — so it speaks only when renewals are not landing
         else if (s > 0 && s <= (v.kind == Auto.AUTO ? Lease.WARN_SECS / 6 : Lease.WARN_SECS)) l.add("soon");
         // was renewing by itself and no longer may: the attestation certificate rotated (about every two weeks)
@@ -109,7 +114,7 @@ public class LeaseJob extends JobService {
                                          b = c.getString(v.fresh ? R.string.joinLine : refused ? R.string.noAttest : R.string.pausedAllowB); }
                             else { t = c.getString(R.string.pausedT); b = c.getString(auto ? R.string.pausedAutoB : R.string.pausedB); } break;
             case "soon":    t = c.getString(toApp ? R.string.allowT : R.string.soonT);
-                            b = toApp ? c.getString(refused ? R.string.noAttest : R.string.allowB) : c.getString(R.string.soonB, Chain.human(c, v.secs)); break;
+                            b = toApp ? c.getString(refused ? R.string.noAttest : R.string.allowB) : c.getString(auto ? R.string.soonAutoB : R.string.soonB, Chain.human(c, v.secs)); break;
             case "reallow": t = c.getString(R.string.reallowT); b = c.getString(R.string.reallowB); toApp = true; break;
             default:        t = c.getString(R.string.failT);
                             b = c.getString(R.string.failB, clock(c, v.retryAt), v.err == null ? "?" : Auto.say(c, v.err)); toApp = true;

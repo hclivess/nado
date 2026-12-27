@@ -210,6 +210,13 @@ The operator asked for manual renewal, a chosen frequency, retries, heads-up not
   than raised. `tests/test_the_android_app_plans_its_renewals.py` runs `test/LeaseTest.java` against the node's
   constants.
 
+**When the phone pauses the app (1.3.19, 2026-12-27).** A Xiaomi on Android 16 gave the app a turn every hour for five
+hours and then none for 21 h 40 min, until the owner opened it; nothing said so. The app now sets an hourly alarm beside
+its job (`Wake.java`), times the gap between its turns, and after 6 h without one keeps it in the history, reports it
+(`renew`, "paused", with Android's standby bucket and last exit reason) and brings the background-activity card back; after
+12 h it also notifies. What the app cannot do is run while the phone withholds every turn (Autostart off, force stop):
+the switches in that card are the owner's.
+
 ## Changing any of this
 
 - A new class: add its row above, its `Kind` in `apps/nado-renew`, and its branch in `renew_scope`.

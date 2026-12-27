@@ -101,6 +101,20 @@ public class LeaseTest {
         ok(LeaseJob.conditions(view(20 * 3600, Auto.AUTO, 2), true).isEmpty() && LeaseJob.conditions(view(3000, Auto.AUTO, 3), true).equals(java.util.Arrays.asList("soon", "failing")),
            "failing renewals alert from the third in a row, beside an ending lease: badge 2");
 
+        // 2026-12-27: the alert said "time to renew" while the screen behind it said the renewal was on its way
+        com.nadochain.lease.Auto.View fly = view(360, Auto.AUTO, 0), off = view(com.nadochain.lease.Lease.PAUSED, Auto.AUTO, 0);
+        fly.inFlight = off.inFlight = true;
+        ok(LeaseJob.conditions(fly, true).isEmpty() && LeaseJob.conditions(off, true).isEmpty(), "a renewal on its way raises no alert to renew");
+        fly.inFlight = false;
+        ok(LeaseJob.conditions(fly, true).equals(java.util.Arrays.asList("soon")), "...and one that missed its block does");
+
+        // A PAUSE IS NOTICED (Wake): the phone that gave the app no turn for 21 h 40 min, and one that was only switched off
+        long hr = 3600_000L;
+        ok(com.nadochain.lease.Wake.gap(5 * hr, 5 * hr + 1300 * 60_000L) >= com.nadochain.lease.Wake.TELL, "21 h 40 min with no turn is told");
+        ok(com.nadochain.lease.Wake.gap(5 * hr, 9 * hr) < com.nadochain.lease.Wake.PAUSE, "a night's 4 h batch is not");
+        ok(com.nadochain.lease.Wake.gap(90 * hr, hr) == hr, "a phone switched off for days is not blamed: only the time since it started counts");
+        ok(com.nadochain.lease.Wake.gap(-1, 90 * hr) == -1, "the first turn after an install or update has no gap before it");
+
         // MORE THAN ONE DOOR (Relays.java): the phone reaches the chain with get.nadochain.com out of reach
         { java.net.ServerSocket z = new java.net.ServerSocket(0); String shut = "http://127.0.0.1:" + z.getLocalPort(); z.close();
           java.util.List<String> ah = new java.util.concurrent.CopyOnWriteArrayList<>(), bh = new java.util.concurrent.CopyOnWriteArrayList<>(),

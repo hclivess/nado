@@ -55,7 +55,8 @@ check("if (got) { trayAgain(box); return; }" in fn and "if (box) trayAgain(box);
 # ACCESS_NETWORK_STATE, and the throw came from onCreate): the permission is declared and scheduling can never crash it
 am = read("apps", "nado-android", "AndroidManifest.xml"); lj = read("apps", "nado-android", "src", "com", "nadochain", "lease", "LeaseJob.java")
 check(("setRequiredNetworkType" not in lj or 'android.permission.ACCESS_NETWORK_STATE"' in am)
-      and re.search(r"static void schedule\(Context c\) \{\s*try \{", lj) is not None,
+      and re.search(r"static void schedule\(Context c\) \{\s*(?:Wake\.arm\(c\);[^\n]*\s*)?try \{", lj) is not None
+      and re.search(r"static void arm\(Context c\) \{\s*try \{", read("apps", "nado-android", "src", "com", "nadochain", "lease", "Wake.java")) is not None,
       "the Android app declares the network permission its job needs, and a refused job never closes the app")
 # a new build is a new URL (2026-12-14: 1.0.1 was live but the phone reinstalled its cached 1.0.0 — the files are served
 # max-age=14400): every app link carries ?build=<the build's sha256 prefix> read from the no-cache checksum file

@@ -116,7 +116,10 @@
   "chipBondT": "Open your chip's proof now",
   "chipBondB": "Another enrolment of this chip is already open. Confirm the prepared {n} NADO bond in your wallet and yours opens beside it; the chain returns it in about 30 minutes.",
   "errOld": "The network needs a newer NADO app",
-  "updateApp": "Update the NADO app"
+  "updateApp": "Update the NADO app",
+  "sleptB": "Your phone paused NADO for {t}. Switch on background activity below, and your renewals arrive on time by themselves.",
+  "histSlept": "The phone paused this app for {t}. The app is awake again.",
+  "soonAutoB": "Your lease has {t} left. NADO is on it and tries again by itself; tap Renew now to do it this minute."
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -235,7 +238,10 @@
   "chipBondT": "Otevřete důkaz svého čipu hned",
   "chipBondB": "Pro tento čip už běží jiný zápis. Potvrďte v peněžence připravenou zálohu {n} NADO a váš se otevře vedle něj; řetězec ji vrátí asi za 30 minut.",
   "errOld": "Síť potřebuje novější aplikaci NADO",
-  "updateApp": "Aktualizovat aplikaci NADO"
+  "updateApp": "Aktualizovat aplikaci NADO",
+  "sleptB": "Telefon uspal NADO na {t}. Zapněte níže činnost na pozadí a obnovení budou přicházet včas sama.",
+  "histSlept": "Telefon tuto aplikaci uspal na {t}. Aplikace je opět vzhůru.",
+  "soonAutoB": "Váš pronájem má ještě {t}. NADO na tom pracuje a zkusí to samo znovu; klepnutím na Obnovit teď to uděláte hned."
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -354,7 +360,10 @@
   "chipBondT": "Abre ya la prueba de tu chip",
   "chipBondB": "Ya hay otra inscripción abierta para este chip. Confirma en tu monedero la fianza preparada de {n} NADO y la tuya se abre a su lado; la cadena la devuelve en unos 30 minutos.",
   "errOld": "La red necesita una app NADO más reciente",
-  "updateApp": "Actualizar la app NADO"
+  "updateApp": "Actualizar la app NADO",
+  "sleptB": "Tu teléfono pausó NADO durante {t}. Activa abajo la actividad en segundo plano y tus renovaciones llegarán a tiempo por sí solas.",
+  "histSlept": "El teléfono pausó esta app durante {t}. La app vuelve a estar activa.",
+  "soonAutoB": "A tu permiso le quedan {t}. NADO se ocupa y lo intenta de nuevo por sí solo; toca Renovar ahora para hacerlo ya."
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -473,7 +482,10 @@
   "chipBondT": "Abra já a prova do seu chip",
   "chipBondB": "Já existe outra inscrição aberta para este chip. Confirme na sua carteira a caução preparada de {n} NADO e a sua abre ao lado; a cadeia devolve-a em cerca de 30 minutos.",
   "errOld": "A rede precisa de um app NADO mais recente",
-  "updateApp": "Atualizar o app NADO"
+  "updateApp": "Atualizar o app NADO",
+  "sleptB": "Seu telefone pausou o NADO por {t}. Ative abaixo a atividade em segundo plano e as renovações chegarão a tempo sozinhas.",
+  "histSlept": "O telefone pausou este app por {t}. O app está ativo de novo.",
+  "soonAutoB": "Sua permissão tem {t} restantes. O NADO está cuidando disso e tenta de novo sozinho; toque em Renovar agora para fazer já."
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -592,7 +604,10 @@
   "chipBondT": "Ouvrez dès maintenant la preuve de votre puce",
   "chipBondB": "Une autre inscription de cette puce est déjà ouverte. Confirmez dans votre portefeuille la caution préparée de {n} NADO et la vôtre s'ouvre à côté ; la chaîne la rend dans environ 30 minutes.",
   "errOld": "Le réseau demande une application NADO plus récente",
-  "updateApp": "Mettre à jour l'application NADO"
+  "updateApp": "Mettre à jour l'application NADO",
+  "sleptB": "Votre téléphone a mis NADO en pause pendant {t}. Activez ci-dessous l’activité en arrière-plan et vos renouvellements arriveront à temps tout seuls.",
+  "histSlept": "Le téléphone a mis cette appli en pause pendant {t}. L’appli est de nouveau active.",
+  "soonAutoB": "Il reste {t} à votre bail. NADO s’en occupe et réessaie tout seul ; touchez Renouveler maintenant pour le faire tout de suite."
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -711,7 +726,10 @@
   "chipBondT": "Öffnen Sie den Nachweis Ihres Chips jetzt",
   "chipBondB": "Für diesen Chip ist bereits eine andere Anmeldung offen. Bestätigen Sie die vorbereitete Kaution von {n} NADO in Ihrer Wallet, und Ihre öffnet sich daneben; die Chain gibt sie in etwa 30 Minuten zurück.",
   "errOld": "Das Netzwerk braucht eine neuere NADO-App",
-  "updateApp": "NADO-App aktualisieren"
+  "updateApp": "NADO-App aktualisieren",
+  "sleptB": "Dein Telefon hat NADO für {t} pausiert. Schalte unten die Hintergrundaktivität ein, dann kommen deine Verlängerungen von selbst rechtzeitig an.",
+  "histSlept": "Das Telefon hat diese App für {t} pausiert. Die App ist wieder wach.",
+  "soonAutoB": "Deine Lease läuft noch {t}. NADO kümmert sich darum und versucht es von selbst erneut; tippe auf Jetzt erneuern, um es sofort zu tun."
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -830,7 +848,10 @@
   "chipBondT": "Apri subito la prova del tuo chip",
   "chipBondB": "Per questo chip è già aperta un'altra iscrizione. Conferma nel portafoglio la cauzione preparata di {n} NADO e la tua si apre accanto; la catena la restituisce in circa 30 minuti.",
   "errOld": "La rete richiede un'app NADO più recente",
-  "updateApp": "Aggiorna l'app NADO"
+  "updateApp": "Aggiorna l'app NADO",
+  "sleptB": "Il telefono ha messo in pausa NADO per {t}. Attiva qui sotto l’attività in background e i rinnovi arriveranno in tempo da soli.",
+  "histSlept": "Il telefono ha messo in pausa questa app per {t}. L’app è di nuovo attiva.",
+  "soonAutoB": "Alla tua concessione restano {t}. NADO se ne occupa e riprova da solo; tocca Rinnova ora per farlo subito."
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -949,7 +970,10 @@
   "chipBondT": "Откройте доказательство чипа сейчас",
   "chipBondB": "Для этого чипа уже открыта другая регистрация. Подтвердите в кошельке подготовленный залог {n} NADO, и ваша откроется рядом; сеть вернёт его примерно через 30 минут.",
   "errOld": "Сети нужна более новая версия приложения NADO",
-  "updateApp": "Обновить приложение NADO"
+  "updateApp": "Обновить приложение NADO",
+  "sleptB": "Телефон приостановил NADO на {t}. Включите ниже работу в фоне, и продления будут приходить вовремя сами.",
+  "histSlept": "Телефон приостановил приложение на {t}. Приложение снова работает.",
+  "soonAutoB": "До конца аренды {t}. NADO занимается этим и повторит попытку само; нажмите «Продлить сейчас», чтобы сделать это сразу."
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -1068,7 +1092,10 @@
   "chipBondT": "立即开启您芯片的证明",
   "chipBondB": "此芯片已有另一个登记正在进行。在钱包中确认已准备好的 {n} NADO 押金，您的登记即可在其旁开启；链将在约 30 分钟后退还押金。",
   "errOld": "网络需要更新版本的 NADO 应用",
-  "updateApp": "更新 NADO 应用"
+  "updateApp": "更新 NADO 应用",
+  "sleptB": "手机让 NADO 暂停了 {t}。请在下方开启后台活动，续期就会自动按时完成。",
+  "histSlept": "手机让此应用暂停了 {t}。应用已恢复运行。",
+  "soonAutoB": "你的租约还剩 {t}。NADO 正在处理，并会自动重试；点“立即续期”可马上完成。"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -1187,7 +1214,10 @@
   "chipBondT": "チップの証明を今すぐ開始",
   "chipBondB": "このチップには別の登録がすでに開いています。ウォレットで用意された {n} NADO の保証金を確認すると、あなたの登録がその横で開始されます。保証金は約 30 分後にチェーンから返金されます。",
   "errOld": "ネットワークにはより新しい NADO アプリが必要です",
-  "updateApp": "NADO アプリを更新"
+  "updateApp": "NADO アプリを更新",
+  "sleptB": "スマートフォンが NADO を {t} 停止していました。下でバックグラウンド動作をオンにすると、更新は自動で時間どおりに届きます。",
+  "histSlept": "スマートフォンがこのアプリを {t} 停止していました。アプリは再び動いています。",
+  "soonAutoB": "リースは残り {t} です。NADO が対応中で、自動で再試行します。「今すぐ更新」をタップするとすぐに行えます。"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -1306,7 +1336,10 @@
   "chipBondT": "지금 칩 증명을 여세요",
   "chipBondB": "이 칩에는 이미 다른 등록이 열려 있습니다. 지갑에서 준비된 {n} NADO 보증금을 확인하면 내 등록이 그 옆에서 열립니다. 체인이 약 30분 후 보증금을 돌려줍니다.",
   "errOld": "네트워크에 더 최신 버전의 NADO 앱이 필요합니다",
-  "updateApp": "NADO 앱 업데이트"
+  "updateApp": "NADO 앱 업데이트",
+  "sleptB": "휴대폰이 NADO를 {t} 동안 멈춰 두었어요. 아래에서 백그라운드 활동을 켜면 갱신이 제때 저절로 도착해요.",
+  "histSlept": "휴대폰이 이 앱을 {t} 동안 멈춰 두었어요. 앱이 다시 작동해요.",
+  "soonAutoB": "임대가 {t} 남았어요. NADO가 처리 중이며 저절로 다시 시도해요. 바로 하려면 ‘지금 갱신’을 누르세요."
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -1425,7 +1458,10 @@
   "chipBondT": "افتح إثبات شريحتك الآن",
   "chipBondB": "يوجد تسجيل آخر مفتوح لهذه الشريحة. أكِّد في محفظتك التأمين المُعَدّ بقيمة {n} NADO فيُفتح تسجيلك بجانبه؛ وتعيده السلسلة بعد نحو 30 دقيقة.",
   "errOld": "تحتاج الشبكة إلى إصدار أحدث من تطبيق NADO",
-  "updateApp": "تحديث تطبيق NADO"
+  "updateApp": "تحديث تطبيق NADO",
+  "sleptB": "أوقف هاتفك NADO مؤقتًا لمدة {t}. فعّل النشاط في الخلفية أدناه لتصل تجديداتك في موعدها تلقائيًا.",
+  "histSlept": "أوقف الهاتف هذا التطبيق مؤقتًا لمدة {t}. التطبيق يعمل من جديد.",
+  "soonAutoB": "تبقى {t} على تصريحك. يتولى NADO الأمر ويعيد المحاولة تلقائيًا؛ اضغط «جدّد الآن» لإتمامه فورًا."
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -1544,7 +1580,10 @@
   "chipBondT": "अपनी चिप का प्रमाण अभी खोलें",
   "chipBondB": "इस चिप का एक और नामांकन पहले से खुला है। अपने वॉलेट में तैयार {n} NADO की ज़मानत की पुष्टि करें और आपका नामांकन उसके साथ खुल जाएगा; चेन इसे लगभग 30 मिनट में लौटा देती है।",
   "errOld": "नेटवर्क को नया NADO ऐप चाहिए",
-  "updateApp": "NADO ऐप अपडेट करें"
+  "updateApp": "NADO ऐप अपडेट करें",
+  "sleptB": "आपके फ़ोन ने NADO को {t} के लिए रोक दिया था। नीचे बैकग्राउंड गतिविधि चालू करें, और आपके नवीनीकरण समय पर अपने आप पहुँचेंगे।",
+  "histSlept": "फ़ोन ने इस ऐप को {t} के लिए रोक दिया था। ऐप फिर से चालू है।",
+  "soonAutoB": "आपकी लीज़ के {t} बाकी हैं। NADO इस पर काम कर रहा है और अपने आप फिर कोशिश करेगा; तुरंत करने के लिए अभी नवीनीकरण करें पर टैप करें।"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -1663,7 +1702,10 @@
   "chipBondT": "Çipinizin kanıtını şimdi açın",
   "chipBondB": "Bu çip için zaten başka bir kayıt açık. Cüzdanınızda hazırlanan {n} NADO teminatı onaylayın, sizinki yanında açılsın; zincir teminatı yaklaşık 30 dakika sonra iade eder.",
   "errOld": "Ağ daha yeni bir NADO uygulaması istiyor",
-  "updateApp": "NADO uygulamasını güncelle"
+  "updateApp": "NADO uygulamasını güncelle",
+  "sleptB": "Telefonun NADO'yu {t} boyunca duraklattı. Aşağıdan arka plan etkinliğini aç, yenilemelerin kendiliğinden zamanında ulaşsın.",
+  "histSlept": "Telefon bu uygulamayı {t} boyunca duraklattı. Uygulama yeniden çalışıyor.",
+  "soonAutoB": "Kiranın bitmesine {t} var. NADO bununla ilgileniyor ve kendiliğinden yeniden deniyor; hemen yapmak için Şimdi yenile'ye dokun."
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1782,7 +1824,10 @@
   "chipBondT": "Buka bukti chip Anda sekarang",
   "chipBondB": "Pendaftaran lain untuk chip ini sudah terbuka. Konfirmasikan jaminan {n} NADO yang sudah disiapkan di dompet Anda, dan pendaftaran Anda terbuka di sampingnya; rantai mengembalikannya dalam sekitar 30 menit.",
   "errOld": "Jaringan membutuhkan aplikasi NADO yang lebih baru",
-  "updateApp": "Perbarui aplikasi NADO"
+  "updateApp": "Perbarui aplikasi NADO",
+  "sleptB": "Ponselmu menjeda NADO selama {t}. Nyalakan aktivitas latar belakang di bawah, dan perpanjanganmu tiba tepat waktu dengan sendirinya.",
+  "histSlept": "Ponsel menjeda aplikasi ini selama {t}. Aplikasi sudah aktif kembali.",
+  "soonAutoB": "Sewamu tinggal {t}. NADO sedang mengurusnya dan mencoba lagi sendiri; ketuk Perpanjang sekarang untuk melakukannya saat ini juga."
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1901,7 +1946,10 @@
   "chipBondT": "Mở bằng chứng chip của bạn ngay",
   "chipBondB": "Chip này đã có một lượt đăng ký khác đang mở. Xác nhận khoản đặt cọc {n} NADO đã chuẩn bị trong ví và lượt của bạn sẽ mở bên cạnh; chuỗi hoàn lại sau khoảng 30 phút.",
   "errOld": "Mạng cần phiên bản ứng dụng NADO mới hơn",
-  "updateApp": "Cập nhật ứng dụng NADO"
+  "updateApp": "Cập nhật ứng dụng NADO",
+  "sleptB": "Điện thoại đã tạm dừng NADO trong {t}. Bật hoạt động nền bên dưới để việc gia hạn tự đến đúng giờ.",
+  "histSlept": "Điện thoại đã tạm dừng ứng dụng này trong {t}. Ứng dụng đã hoạt động lại.",
+  "soonAutoB": "Thời hạn còn {t}. NADO đang xử lý và sẽ tự thử lại; chạm Gia hạn ngay để làm ngay lúc này."
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -2020,6 +2068,9 @@
   "chipBondT": "Otwórz dowód swojego chipu już teraz",
   "chipBondB": "Dla tego chipu jest już otwarta inna rejestracja. Potwierdź w portfelu przygotowaną kaucję {n} NADO, a Twoja otworzy się obok; łańcuch zwróci ją po około 30 minutach.",
   "errOld": "Sieć wymaga nowszej aplikacji NADO",
-  "updateApp": "Zaktualizuj aplikację NADO"
+  "updateApp": "Zaktualizuj aplikację NADO",
+  "sleptB": "Telefon wstrzymał NADO na {t}. Włącz poniżej działanie w tle, a odnowienia będą przychodzić na czas same.",
+  "histSlept": "Telefon wstrzymał tę aplikację na {t}. Aplikacja znów działa.",
+  "soonAutoB": "Do końca dzierżawy zostało {t}. NADO się tym zajmuje i samo spróbuje ponownie; dotknij Odnów teraz, aby zrobić to od razu."
  }
 }

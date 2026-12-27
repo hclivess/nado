@@ -17,7 +17,8 @@ public final class Auto {
         public long secs = Lease.UNKNOWN, eff, next = -1, earnsIn = 0, gapSecs = 0, retryAt = 0, full = 0;   // full: a whole lease in seconds (Gauge)
         long[] every = {-1, -1, -1};                       // seconds between renewals under each rhythm (Plan)
         public int kind, fails, manual;
-        boolean renewed, inFlight;
+        boolean renewed;
+        public boolean inFlight;
         /** never registered and bound to no device: this phone's Allow is the identity's JOIN (A PHONE SIGNS UP WITH THE
          *  NADO APP, protocol.py ANDROID_APP_SIGNUP_HEIGHT — from it the passkey service makes no identity) */
         public boolean fresh;
