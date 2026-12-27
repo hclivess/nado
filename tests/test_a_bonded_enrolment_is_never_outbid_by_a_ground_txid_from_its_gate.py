@@ -76,8 +76,14 @@ def enrol_tx(kd, mb, pub, nonce, amount=0):
     return t
 
 
+def owners_tx(kd, mb, pub, nonce, amount=0):
+    """The owner's enrolment with a txid that leaves room below it: a random one is within 1/400 of zero once in 400
+    runs, and then no copier's grind ends (CI, 2026-12-27)."""
+    return next(t for t in (enrol_tx(kd, mb, pub, f"{nonce}.{i}", amount) for i in range(400)) if t["txid"][0] >= "4")
+
+
 def ground_below(kd, mb, pub, amount, target):
-    """The copier's grind: nonces until its txid sorts below `target` (one in two tries on average)."""
+    """The copier's grind: nonces until its txid sorts below `target` (at least one try in four, see owners_tx)."""
     for i in range(400):
         t = enrol_tx(kd, mb, pub, f"g{i}", amount)
         if t["txid"] < target:
@@ -101,7 +107,7 @@ PUB_O, PUB_C = aik_area(b"the-owners-key"), aik_area(b"the-copiers-key")
 # --- below the gate: the hole ----------------------------------------------------------------------------------------
 if G > 1:
     lo = G - 1
-    own = enrol_tx(owner, lo, PUB_O, "o1", BOND)
+    own = owners_tx(owner, lo, PUB_O, "o1", BOND)
     cop = ground_below(copier, lo, PUB_C, BOND, own["txid"])
     kept = T.dedupe_reserved([own, cop])
     check("below the gate a copier's ground txid takes the chip's slot and drops the owner's bonded enrolment",
@@ -113,7 +119,7 @@ if G > 1:
 
 # --- from the gate: the bond survives every ordering -----------------------------------------------------------------
 H = G + 5
-own = enrol_tx(owner, H, PUB_O, "o2", BOND)
+own = owners_tx(owner, H, PUB_O, "o2", BOND)
 for amount, what in ((BOND, "bonded"), (0, "free")):
     cop = ground_below(copier, H, PUB_C, amount, own["txid"])
     kept = {t["txid"] for t in T.dedupe_reserved([own, cop])}
