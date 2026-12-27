@@ -34,7 +34,7 @@ Pet fields (key = pid < 2^32): 1(slot: global burn tally) · 2 ow 3 bh 4 gn 5 gl
   15 th 16 ti 17 tr 18 mp 19 wins 20 loss. Trained bonus per stat: field 30+i (i 0..9) keyed pid.
 Offers (key = offerId): 40 ob 41 op 42 ov 43 os. Battles (key = bid): 50 wa 51 wb 52 ws 53 wp 54 wh
   55 wn 56 ww 57 wd 44 wx1 45 wx2 46 wr1 47 wr2 48 wm 49 wrd 58 wc1 59 wc2 (commit-reveal)
-  65 wo (the challenger's account). Indexes: pets (cnt slot 0, list field 60) · offers (cnt slot 2, list field 61) ·
+  65 wo (the challenger's account) 66 wk (the building a pet works at). Indexes: pets (cnt slot 0, list field 60) · offers (cnt slot 2, list field 61) ·
   battles (cnt slot 3, list field 62). Battle scratch: 950+i keyed bid (scrubbed on success; a failed
   call reverts to a no-op).
 Methods: mint(pid)[EGG_PRICE[tier]] · hatch(pid) · rebirth(pid)[0.1 NADO] · feed(pid)[meal] · transfer(pid,to) ·
@@ -84,6 +84,8 @@ WA, WB, WS, WP, WH, WN, WW, WD = 50, 51, 52, 53, 54, 55, 56, 57
 WX1, WX2, WR1, WR2, WM, WRD = 44, 45, 46, 47, 48, 49
 WC1, WC2 = 58, 59
 WO = 65                        # the account that issued the challenge and paid its stake (0 = issued before 2026-12-25)
+WK = 66                       # the building a pet works at (2026-12-27; 0 = staffed before that, see _one_job; IDLE = none)
+IDLE = 1 << 32                # no building can have this id (ids are < 2^32)
 REVEAL_WINDOW = 1200          # blocks after acceptance in which BOTH sides reveal (~2 h at 6 s); a side that
                               # misses it forfeits, and when neither reveals the battle is void (stakes back)
 REBIRTH_FEE = 10**9           # 0.1 NADO per rebirth, burned into the slot-1 tally like every other pets fee
@@ -991,14 +993,41 @@ def _res_take(kind, amt_reg):
 # _accrue banks everything a building earned since it was last touched, and is shared by collect(), staff()
 # and upgrade() — every path that changes what a building produces must first pay out what it already
 # produced at the OLD terms, or the change would silently rewrite history.
-def _accrue():
+def _one_job(tag):
+    """INVARIANT: ONE PET, ONE WORKPLACE. A building names its worker (BP) and a pet names its building (WK); the pet
+    works only where both agree. Until 2026-12-27 only BP existed, so one pet could be staffed in every building of its
+    trade and each paid in full (live: one pet earned at two farms). Runs at the head of _accrue, so every payout and
+    every _worker_tier after it reads a BP that is already true.
+      WK[pet] == 0 (staffed before the rule) - the first building of the pet's own owner to be touched keeps it;
+      WK[pet] names another building        - this building has no worker: BP is cleared.
+    Clobbers r3..r6. `tag` keeps labels unique when a method accrues twice."""
+    return (_sl(BP) + ["sload r3 r4", "mov r5 r3", "nez r5", "notb r5", f"jnz r5 @{tag}_ok",
+                       f"slot r4 {WK} r3", "sload r5 r4", "mov r6 r5", "nez r6", f"jnz r6 @{tag}_named",
+                       f"slot r4 {OW} r3", "sload r5 r4"] + _sl(BO) + ["sload r6 r4", "eq r5 r6", "notb r5",
+                       f"jnz r5 @{tag}_ok", f"slot r4 {WK} r3", "sstore r4 r0", "movi r5 1", f"jnz r5 @{tag}_ok",
+                       f"{tag}_named:", "eq r5 r0", f"jnz r5 @{tag}_ok"]
+            + _sl(BP) + ["movi r5 0", "sstore r4 r5", f"{tag}_ok:"])
+
+
+def _leave(tag):
+    """Building r0's worker walks away: BP = 0, and a find still being worked on is dropped back to "not started" (the
+    public counter does not move, so the same find waits for the next worker). A find already due stays: the work was
+    done. INVARIANT: without this a rare pet walked from base to base pins its rarity at each and finds everywhere at
+    once. Clobbers r4..r6."""
+    return (_sl(BP) + ["movi r5 0", "sstore r4 r5"]
+            + _sl(BDP) + ["sload r5 r4", f"movi r6 {_lib.EPOCH_LENGTH}", "mul r5 r6", "ctx r6 cursor", "lt r6 r5",
+                          "notb r6", f"jnz r6 @{tag}_due", "movi r5 0", "sstore r4 r5"]
+            + _sl(BDR) + ["sstore r4 r5", f"{tag}_due:"])
+
+
+def _accrue(tag="ac"):
     """Pay out building r0's production and reset its clock. Produces nothing (and still resets the clock)
     when the building is unstaffed. Emits NO ret — the caller continues. Clobbers r1..r7.
     INVARIANT: only a LIVING pet of the building's OWNER works. The clock stops at the block its belly ran out (fu; a
     pet killed in battle has fu = 1), and a pet sold, given away or released earns nothing for its old owner. Staffing
     is checked when the pet is assigned, but the pet can die or change hands later, so it is judged again here.
     pets.js basesFrom mirrors this."""
-    L = _sl(BSI) + ["sload r1 r4"]                                          # r1 = since
+    L = _one_job(tag) + _sl(BSI) + ["sload r1 r4"]                          # r1 = since
     L += _sl(BP) + ["sload r3 r4", f"slot r4 {FU} r3", "sload r5 r4",       # r5 = the worker's last living block
                     "ctx r2 cursor", "mov r6 r5", "lt r6 r2",
                     "mul r5 r6", "notb r6", "mul r2 r6", "add r2 r5"]       # r2 = min(cursor, fu)
@@ -1155,18 +1184,31 @@ def _upgrade_b():
 UPGRADE_B = _upgrade_b()
 
 # staff(bid, pid): put a pet to work (pid 0 clocks the current one off). Banks first, for the same reason.
+# INVARIANT: one pet, one workplace (_one_job). A pet that already works elsewhere MOVES: the building it leaves is paid
+# up to this block and stands empty from here on.
 def _staff():
     return "\n".join(
     _sl(BO) + ["sload r5 r4", "ctx r6 caller", "eq r5 r6", "require r5"]
-    # _accrue needs r1 for its own bookkeeping, so the incoming pet is parked in scratch across the payout
-    # and read back. (Without this, staff() re-assigned whatever the PREVIOUS operator was.)
-    + [f"movi r4 {_sc(1)}", "sstore r4 r1"]
-    + _accrue()
-    + [f"movi r4 {_sc(1)}", "sload r1 r4"]
-    + ["mov r5 r1", "nez r5", "notb r5", "jnz r5 @clear"]                       # pid 0 -> just clear it
+    + ["mov r5 r1", "nez r5", "notb r5", "jnz r5 @st_checked"]                  # pid 0 -> nothing to check
     + _owned_alive("r1")
     + _trade("r1", "r5") + _sl(BT) + ["sload r6 r4", "eq r5 r6", "require r5"]  # trade must match
-    + ["clear:"] + _sl(BP) + ["sstore r4 r1", "ret r1"])
+    # _accrue needs r1 for its own bookkeeping and works on r0, so both ids are parked in scratch across the payouts
+    + ["st_checked:", f"movi r4 {_sc(1)}", "sstore r4 r1", f"movi r4 {_sc(2)}", "sstore r4 r0"]
+    + _accrue("st_new")
+    + [f"movi r4 {_sc(1)}", "sload r1 r4"]
+    + _sl(BP) + ["sload r3 r4", "mov r5 r3", "eq r5 r1", "jnz r5 @st_done"]     # already the worker: only banked
+    # the building's present worker goes home
+    + ["mov r5 r3", "nez r5", "notb r5", "jnz r5 @st_empty",
+       f"slot r4 {WK} r3", "sload r5 r4", "eq r5 r0", "notb r5", "jnz r5 @st_gone",
+       f"movi r5 {IDLE}", "sstore r4 r5", "st_gone:"]
+    + _leave("st_l1")
+    + ["st_empty:", "mov r5 r1", "nez r5", "notb r5", "jnz r5 @st_done"]        # clocked off: nobody comes in
+    # the pet's old building, when it really is that building's worker, is paid up and left empty
+    + [f"slot r4 {WK} r1", "sload r0 r4"] + _sl(BP) + ["sload r5 r4", "eq r5 r1", "notb r5", "jnz r5 @st_free"]
+    + _accrue("st_old") + _leave("st_l2")
+    + ["st_free:", f"movi r4 {_sc(1)}", "sload r1 r4", f"movi r4 {_sc(2)}", "sload r0 r4"]
+    + _sl(BP) + ["sstore r4 r1", f"slot r4 {WK} r1", "sstore r4 r0"]
+    + ["st_done:", "ret r1"])
 
 
 STAFF = _staff()
@@ -1396,6 +1438,7 @@ ABI = {
                  "ov": {"field": OV, "index": "offers"}, "os": {"field": OS, "index": "offers"},
                  "bo": {"field": BO, "index": "bases"}, "bt": {"field": BT, "index": "bases"},
                  "bl": {"field": BL, "index": "bases"}, "bp": {"field": BP, "index": "bases"},
+                 "wk": {"field": WK, "index": "pets"},   # the building the pet works at (see _one_job)
                  "bsi": {"field": BSI, "index": "bases"},
                  "bdp": {"field": BDP, "index": "bases"}, "bdr": {"field": BDR, "index": "bases"},
                  # #249: the public counters the next find / reroll roll from, so the page previews both before a call

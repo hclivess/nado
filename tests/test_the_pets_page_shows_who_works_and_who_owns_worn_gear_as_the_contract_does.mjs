@@ -30,6 +30,18 @@ check("a farm whose worker died is not shown as full", !b.capped, JSON.stringify
 b = base(pet({ fu: 9e9 }), 4000 + CAP);
 check("a farm that worked to the cap is shown as full", b.capped, JSON.stringify(b));
 
+b = load(pet({}), { ...farm, wk: { 7: "1" } }).base;
+check("a pet recorded at this building works here", b.works && b.pending === 120, JSON.stringify(b));
+b = load(pet({}), { ...farm, wk: { 7: "2" } }).base;
+check("a pet recorded at another building does not work here (one pet, one workplace)", !b.works && !b.staffed && b.pending === 0, JSON.stringify(b));
+{
+  const pick = cut("      const movesFrom = ", "      const staffOpts = ");
+  const says = (id) => new Function("mine", "b", "window", "TRADES", pick + "return movesFrom({ id: " + id + " });")(
+    [{ id: "1", op: "7", trade: 0, level: 3 }, { id: "2", op: "8", trade: 0, level: 1 }], { id: "2" },
+    { t: (k, en, v) => en.replace(/\{(\w+)\}/g, (_, n) => v[n]) }, [{ build: () => "Farm" }]);
+  check("the list says a pet working elsewhere will move, before it is picked", says(7) === " · moves here from Farm lv3" && says(8) === "" && says(9) === "", says(7));
+}
+
 const gear = { io: { 3: "A" }, ie: { 3: "7" }, it: { 3: 1 }, ir: { 3: 2 } };
 const item = (pets, me, ie = gear.ie) => load(pets, { ...gear, ie }, me).items[3];
 check("gear on my pet is mine", item(pet({}), "A").mine);

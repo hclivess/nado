@@ -295,6 +295,10 @@ function basesFrom(sto) {
       // #249: the next find follows the PUBLIC counter bdn at the rarity recorded at pin time (bdr) — findOf shows it
       n: Number(_m(sto, "bdn")[bid] || 0), rar: Number(_m(sto, "bdr")[bid] || 0) };
     b.mine = dapp.me && b.owner === dapp.me;
+    // INVARIANT (pets.py _one_job): one pet, one workplace. A building whose worker is recorded at another building has
+    // nobody working in it, whatever bp still says.
+    const at = String(_m(sto, "wk")[b.op] || "0");
+    if (at !== "0" && at !== bid) b.op = "0";
     b.staffed = b.op !== "0" && b.op !== "";
     const pet = b.staffed ? PETS[b.op] : null;
     // the contract's own rate: level x (10 + the operator's trade stat) x rarity, over RATE_DIV
@@ -1298,10 +1302,13 @@ function renderHomestead() {
       // player CHOSE while that staff call is on its way, not the chain's old answer, which every refresh
       // used to re-select — so the choice jumped back to "— nobody —" until a block carried it.
       const pendS = dapp.pending("staff", "bid", b.id), shownOp = pendS && pendS.pid != null ? String(pendS.pid) : b.op;
+      // a pet works in one place: picking one that works elsewhere MOVES it, and the list says so before the pick
+      const movesFrom = (p) => { const o = mine.find((x) => x.id !== b.id && x.op === String(p.id));
+        return o ? " · " + window.t("pets.movesFrom", "moves here from {bld} lv{n}", { bld: TRADES[o.trade].build(), n: o.level }) : ""; };
       const staffOpts = ['<option value="0">' + esc(window.t("pets.nobody", "— nobody —")) + "</option>"]
         .concat(workers.filter((p) => tradeOf(p) === b.trade)
           .map((p) => '<option value="' + p.id + '"' + (shownOp === String(p.id) ? " selected" : "") + ">"
-            + esc(p.label) + " · " + esc(p.tier ? p.tier.rarity : "") + "</option>")).join("");
+            + esc(p.label) + " · " + esc(p.tier ? p.tier.rarity : "") + esc(movesFrom(p)) + "</option>")).join("");
       const bldOpts = workers.filter((p) => tradeOf(p) === b.trade)
         .map((p) => '<option value="' + p.id + '">' + esc(p.label) + "</option>").join("");
       const busyC = dapp.busy("collect", "bid", b.id), busyS = dapp.busy("staff", "bid", b.id),
