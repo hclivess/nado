@@ -16,8 +16,8 @@ keeps running everything else. The only thing a verify raises is native_guard.Na
 its sources, or of another ABI; or NativeStatementRefused, the library refusing this node's own statement): a fact about
 this machine, never a verdict on a proof. There is no Python fallback.
 
-The crate is OPTIONAL (ops/self_update._OPTIONAL_CRATES) until the settlement gate needs it: every node builds it on
-update, nothing requires it yet.
+The crate is REQUIRED (ops/self_update._CRATES): blocks carry settlement proofs, so a node without this library stops at
+the next one. The node rebuilds it by itself when it is missing or stale (loops/message_loop).
 """
 import ctypes
 import os

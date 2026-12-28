@@ -54,7 +54,7 @@ _SERVICES = ("nado", "nado-exec", "forum")   # every service that runs repo code
 # (doc/stwo-migration.md 9.6): fleet nodes keep the git-ignored target/ of a deleted crate, and everything that judges
 # libraries (native_report, _missing/_stale_required_libs, _rebuild_native_if_changed) iterates THIS tuple, never
 # native/*, so a leftover is invisible rather than reported "missing"/"stale" or rebuilt.
-_CRATES = ("native/mldsa44", "native/attest", "native/stwo_js", "native/pqsig")
+_CRATES = ("native/mldsa44", "native/attest", "native/stwo_js", "native/pqsig", "native/stwo_settle")
 # OPTIONAL CRATES: built on update like the required ones (when their sources change, or their library was never built),
 # reported in /status native, but NEVER required — no refusal to start, no purge on a failed build, not part of
 # native.ok. The class exists for a crate that must reach the fleet BEFORE its gate is set (native/stwo_js was one until
@@ -62,11 +62,13 @@ _CRATES = ("native/mldsa44", "native/attest", "native/stwo_js", "native/pqsig")
 # native/pqsig (the user-selectable signature schemes, doc/signature-schemes.md) is OPTIONAL while SIG_SCHEMES_HEIGHT is
 # dormant (2^62 on gen 28): every node builds it on this update, nothing needs it yet. The reroll that sets the gate to 1
 # moves it to _CRATES in the same commit — from then on a node without it would refuse a valid tagged transaction.
-# native/pqsig became required with the gen-29 reroll (SIG_SCHEMES_HEIGHT = 1). native/stwo_settle (2026-10-27): the
-# gen-29 settlement VM verifier (execnode/stwo_settle_native.py), stable Rust, default features (its prover is behind
-# a nightly-only feature no node enables). Optional until the settlement gate needs it: every node builds it now so the
-# gate can be set at a height the fleet already verifies at; nothing requires it before then.
-_OPTIONAL_CRATES = ("native/stwo_settle",)
+# native/pqsig became required with the gen-29 reroll (SIG_SCHEMES_HEIGHT = 1).
+# INVARIANT: THE COMMIT THAT MAKES THE CHAIN NEED A CRATE MOVES IT TO _CRATES. native/stwo_settle (the settlement
+# verifier, execnode/stwo_settle_native.py) was left optional when proof-carrying settles went live, and blocks have
+# carried them since 809400. On 2026-12-28 a fleet node lost its built libraries: the node rebuilt every REQUIRED one by
+# itself (loops/message_loop), never this one, called itself healthy (native.ok), and stopped at the next settle
+# (882706), refusing the block the whole fleet held. tests/test_every_library_a_block_needs_is_rebuilt_when_it_is_missing.py.
+_OPTIONAL_CRATES = ()
 
 # Service-account installs (install.sh --user) run the node unprivileged, so it cannot call
 # `systemctl restart` itself. The installer writes a root-owned path unit (nado-restart.path) that
