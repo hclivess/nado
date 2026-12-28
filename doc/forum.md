@@ -93,6 +93,22 @@ Content is **Markdown, rendered server- or client-side with strict escaping** (r
 `escapeHtml` discipline; the CSP already blocks inline script). No HTML passthrough, no image hotlinking
 beyond `data:`/same-origin (keeps the H-5-style XSS surface closed).
 
+### Reading (as built, 2026-12-28)
+
+The front page is the conversations, with the boards beside them (a sideways strip on a phone).
+
+| call | answers |
+|---|---|
+| `GET /api/latest` | up to 30 topics of every board, newest activity first |
+| `GET /api/latest?q=<words>` | those whose title or any standing post holds the words (`%` and `_` as typed) |
+| `GET /api/latest?author=<address>` | those one person opened (their profile) |
+| `GET /api/threads?board=<slug>` | one board, pinned topics first |
+
+All four are one query, `_topics` in `forum/server.py`: `replies` never counts the opening post, `last_author` and
+`excerpt` come from posts that still stand. Page addresses: `#/`, `#/s/<words>`, `#/new`, `#/b/<slug>[/new]`,
+`#/t/<id>[/<post>]`, `#/u/<address>`. The page policy forbids inline styles, so everything `app.js` draws is styled in
+`forum/static/style.css`. A post may use `**bold**`, `` `code` ``, code blocks, `> ` quotes and `- ` lists.
+
 ## 6. Anti-spam / Sybil (the wallet-identity payoff)
 
 - **Posting gates per board** (`post_min_role` / on-chain check): e.g. an "Announcements" board is

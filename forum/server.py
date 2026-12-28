@@ -485,14 +485,59 @@ async def api_proposal_rules(request):
     with their minimum length, and an empty skeleton the page starts the form from (forum/proposal_rules.py)."""
     return web.json_response({"ok": True, **proposal_rules.rules()})
 
+def _topics(con, where, args, limit, mod=False, pinned_first=False):
+    """The one topic list every page shows (a board, the front page, a search, a profile): the threads matching `where`,
+    newest activity first, each with its board, its replies, who wrote last and the opening words of its first post.
+    The opening post is NOT a reply: until 2026-12-28 the count included it, so an unanswered topic said "1 replies"."""
+    # `where` is one of this file's own constants, never a visitor's text; every value is a bound parameter
+    rows = con.execute(
+        "SELECT t.*, b.slug AS board, b.title AS board_title, "  # nosec B608
+        "MAX(0, (SELECT COUNT(*) FROM posts p WHERE p.thread_id=t.id AND p.deleted=0) - 1) AS replies, "
+        "(SELECT p.author FROM posts p WHERE p.thread_id=t.id AND p.deleted=0 ORDER BY p.id DESC LIMIT 1) AS last_author, "
+        "(SELECT substr(p.body_md, 1, 240) FROM posts p WHERE p.thread_id=t.id AND p.deleted=0 ORDER BY p.id LIMIT 1) AS excerpt "
+        "FROM threads t JOIN boards b ON b.id=t.board_id WHERE " + where + ("" if mod else " AND t.deleted=0") +
+        " ORDER BY " + ("t.pinned DESC, " if pinned_first else "") + "t.bumped_at DESC LIMIT ?", (*args, limit)).fetchall()
+    out = [dict(r) for r in rows]
+    for t in out:
+        if t["board"] == proposal_rules.BOARD:   # each proposal's asked reward, read from its opening post (one definition)
+            t["reward"] = _reward_of(con, t["id"])
+    return out
+
+async def _topic_authors(con, topics):
+    """authors_meta for everyone a topic list names: who opened each topic and who wrote last."""
+    return await authors_meta(con, [a for t in topics for a in (t["author"], t["last_author"])])
+
 async def api_boards(request):
     """GET /api/boards — all boards ordered by position, each with its non-deleted thread count.
     Public, no auth."""
     con = db()
     rows = con.execute("SELECT b.*, (SELECT COUNT(*) FROM threads t WHERE t.board_id=b.id AND t.deleted=0) AS threads "
-                       "FROM boards b ORDER BY position").fetchall()
+                       "FROM boards b ORDER BY position, id").fetchall()
     con.close()
     return web.json_response({"ok": True, "boards": [dict(r) for r in rows]})
+
+LATEST_MAX, QUERY_MAX = 30, 80
+
+async def api_latest(request):
+    """GET /api/latest[?q=<words>|?author=<address>] — up to 30 topics across every board, newest activity first: all of
+    them, those whose title or any post holds the words, or those one author opened. Public; 60/min per IP."""
+    if not rate_ok("latest:" + client_ip(request), 60, 60):
+        return jerr("rate limited — try again shortly", 429)
+    q = (request.query.get("q") or "").strip()[:QUERY_MAX]
+    author = (request.query.get("author") or "").strip()[:80]
+    where, args = "1=1", ()
+    if author:
+        where, args = "t.author=?", (author,)
+    elif q:                                      # % and _ are what the person typed, not wildcards
+        like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        where = ("(t.title LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM posts p WHERE p.thread_id=t.id AND p.deleted=0 "
+                 "AND p.body_md LIKE ? ESCAPE '\\'))")
+        args = (like, like)
+    con = db()
+    topics = _topics(con, where, args, LATEST_MAX)
+    authors = await _topic_authors(con, topics)
+    con.close()
+    return web.json_response({"ok": True, "threads": topics, "authors": authors})
 
 async def api_threads(request):
     """GET /api/threads?board=<slug> — the board plus its newest 100 threads (pinned first, then by
@@ -503,18 +548,10 @@ async def api_threads(request):
     b = con.execute("SELECT * FROM boards WHERE slug=?", (slug,)).fetchone()
     if not b:
         con.close(); return jerr("no such board", 404)
-    mod = _is_mod(request, con)
-    rows = con.execute(
-        "SELECT t.*, (SELECT COUNT(*) FROM posts p WHERE p.thread_id=t.id AND p.deleted=0) AS replies "  # nosec B608 # the concatenated fragment is a constant; every value is a bound parameter
-        "FROM threads t WHERE t.board_id=?" + ("" if mod else " AND t.deleted=0") +
-        " ORDER BY t.pinned DESC, t.bumped_at DESC LIMIT 100", (b["id"],)).fetchall()
-    authors = await authors_meta(con, (r["author"] for r in rows))
-    threads = [dict(r) for r in rows]
-    if b["slug"] == proposal_rules.BOARD:      # each proposal's asked reward, read from its opening post (one definition)
-        for t in threads:
-            t["reward"] = _reward_of(con, t["id"])
+    topics = _topics(con, "t.board_id=?", (b["id"],), 100, mod=_is_mod(request, con), pinned_first=True)
+    authors = await _topic_authors(con, topics)
     con.close()
-    return web.json_response({"ok": True, "board": dict(b), "threads": threads, "authors": authors})
+    return web.json_response({"ok": True, "board": dict(b), "threads": topics, "authors": authors})
 
 def _reward_of(con, tid):
     """The reward (raw NADO units, as a string: JSON numbers lose precision past 2**53) that a Proposals thread's
@@ -923,6 +960,7 @@ def build_app():
         web.post("/api/logout", api_logout),
         web.get("/api/boards", api_boards),
         web.get("/api/proposal_rules", api_proposal_rules),
+        web.get("/api/latest", api_latest),
         web.get("/api/threads", api_threads),
         web.get("/api/thread", api_thread),
         web.post("/api/thread", api_new_thread),

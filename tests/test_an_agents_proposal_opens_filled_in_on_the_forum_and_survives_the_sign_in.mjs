@@ -48,7 +48,7 @@ function load(hash, me) {
     location: loc, URLSearchParams, Date, JSON, String, Math, Promise, setTimeout, console,
     history: { replaceState: (_s, _t, url) => { loc.hash = url.slice(url.indexOf("#")) || ""; } },
     localStorage: { getItem: (k) => (k in disk ? disk[k] : null), setItem: (k, v) => { disk[k] = String(v); }, removeItem: (k) => { delete disk[k]; } },
-    window: { addEventListener: () => {} },
+    window: { addEventListener: () => {}, scrollTo: () => {} },
     fetch: async (url, o) => ({ json: async () => {
       if (url === "/api/me") return { user: me };
       if (url.startsWith("/api/threads")) return { ok: true, board: { slug: "proposals", title: "Improvement proposals", post_min_role: "user" }, threads: LIST, authors: {} };
