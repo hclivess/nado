@@ -32,6 +32,7 @@ import { APP_CONTRACTS, SERVICE_CONTRACTS, FIELD_KEYS, isAddressField, methodsOf
 // THE WALLET IMPORTS NO RETIRED-POOL CODE (G6, doc/stwo-migration.md §9.5): alghash, alghash2, stark/joinsplit2|3,
 // stark/stark|field|hashing|tree and the Goldilocks WASM served only the legacy, field and wide pools, all closed and
 // empty. The Stwo prover (stark/stwo_js.js) is imported on demand. tests/test_the_wallet_builds_only_stwo_notes.mjs.
+import { makeFace } from "./guide-face.js";   // the helper's moods and gestures
 import { seedToMnemonic, mnemonicToSeed, looksLikeMnemonic } from "./bip39.js";
 import { makeCredential as tpmMakeCredential, credentialBlob as tpmCredentialBlob, hexToBytes as tpmHex, bytesToHex as tpmToHex } from "./tpmcred.js";   // TPM challenger duty (maybeTpmChallenge); the server versions it by content (ops/static_versions.py)
 /* The chain this wallet signs for. ADOPTED DYNAMICALLY from the relay's /status at boot (initNetTag) so the
@@ -7943,6 +7944,7 @@ function setMsg(id, text, cls) {
   if (!el) return;
   el.textContent = text || "";
   el.className = "small mt " + (cls ? "msg-" + cls : "faint");
+  guideHeard(cls, text);
 }
 
 async function nextTargetBlock() {
@@ -8579,6 +8581,32 @@ const GUIDE_APPS = [
   ["link", "gd.aApi", "For developers and AI agents", "gd.aApiD", "one API and MCP for the whole network", "https://get.nadochain.com/static/api.html"],
 ];
 let _gdStep = -1;
+/* HE RESPONDS: what happens in the wallet shows on his face. One place turns an event into a mood, so the rest of the
+ * guide only names the event. INVARIANT: decoration only. With no face (hidden, or the drawing failed) every call is a
+ * no-op, and nothing the wallet does ever waits for it. */
+function guideFeel(what, arg) {
+  const f = guideInit._face; if (!f) return;
+  if (what !== "point") f.look(what === "type" || what === "listen" ? $("guideQ") : null);
+  if (what === "hello") { f.mood("calm"); f.mood("hello", 2600); f.gesture("wave"); f.say(arg); }
+  else if (what === "open") { f.mood("calm"); f.mood("point", 1600); f.gesture("poke"); f.gesture("notice"); f.say(arg); }
+  else if (what === "point") { f.look(arg.el); f.mood("point"); f.gesture("nod"); f.say(arg.text); }
+  else if (what === "listen") f.mood("listen");
+  else if (what === "type") { f.mood("listen"); f.gesture("notice"); }
+  else if (what === "think") f.mood("think");
+  else if (what === "answer") { f.mood("calm"); f.mood("happy", 5200); f.gesture("nod"); f.say(arg); }
+  else if (what === "sorry") { f.mood("calm"); f.mood("sorry", 4200); f.gesture("shake"); }
+  else if (what === "glad") { f.mood("happy", 2600); f.gesture("hop"); }
+  else if (what === "done") { f.mood("calm"); f.mood("happy", 1800); f.gesture("wink"); }
+  else if (what === "bye") { f.mood("bye"); f.gesture("wave"); }
+  else f.mood("calm");
+}
+/* A result line or a toast he reacts to: only a NEW one, and only shortly after the person did something. Status lines are
+ * rewritten on every refresh, and a helper who winces every few seconds at an old line is worse than a still one. */
+function guideHeard(cls, text) {
+  const f = guideInit._face, t = Date.now(); if (!f || (cls !== "ok" && cls !== "err") || !text || _gdChat.busy) return;
+  if (t - (guideInit._did || 0) > 90000 || text === guideHeard._t) return;
+  guideHeard._t = text; guideFeel(cls === "ok" ? "glad" : "sorry");
+}
 function _gdSpot(sel) {
   document.querySelectorAll(".guide-spot").forEach((e) => e.classList.remove("guide-spot"));
   // SHOWN = HAS A BOX, not offsetParent: a position:fixed element has no offsetParent, so on a phone (the tab bar is fixed
@@ -8595,9 +8623,9 @@ function _gdSay(title, bodyHtml, acts) {
     if (fn === null) { const s = document.createElement("span"); s.className = "guide-step"; s.textContent = label; box.append(s); continue; }
     const b = document.createElement("button"); b.type = "button"; b.className = cls || "ghost"; b.textContent = label; b.onclick = fn; box.append(b);
   }
-  $("guideBubble").classList.remove("hidden");
+  $("guideBubble").classList.remove("hidden"); $("guide").classList.add("talking");
 }
-function guideClose() { $("guideBubble").classList.add("hidden"); _gdSpot(null); _gdStep = -1; }
+function guideClose() { $("guideBubble").classList.add("hidden"); $("guide").classList.remove("talking"); guideFeel("calm"); _gdSpot(null); _gdStep = -1; }
 function guideMenu(greet) {
   _gdSpot(null); _gdStep = -1;
   _gdSay(greet ? i18("gd.hi", "Hi! I'm Nado.") : i18("gd.hey", "How can I help?"),
@@ -8606,9 +8634,10 @@ function guideMenu(greet) {
     [...(_gdChat.ok ? [[i18("gd.ask", "Ask me anything"), () => guideChat(), "accent grow"]] : []),
      [i18("gd.tour", "Show me around"), () => guideTour(0), _gdChat.ok ? "ghost grow" : "accent grow"], [i18("gd.what", "What can I do with NADO?"), guideApps, "ghost grow"],
      [i18("gd.hide", "Hide me"), guideHide, "ghost"]]);
+  guideFeel(greet ? "hello" : "open", $("guideBody").textContent);
 }
 function guideTour(i) {
-  if (i >= GUIDE_TOUR.length) { guideClose(); return; }
+  if (i >= GUIDE_TOUR.length) { guideClose(); guideFeel("done"); return; }
   if (typeof showTab === "function" && state.activeTab !== "wallet") showTab("wallet");
   _gdStep = i;
   const st = GUIDE_TOUR[i];
@@ -8617,7 +8646,8 @@ function guideTour(i) {
     _gdSay(i18(st.t[0], st.t[1]), escapeHtml(i18(st.b[0], st.b[1])),
       [[i18("gd.step", "{i} of {n}", { i: i + 1, n: GUIDE_TOUR.length }), null],
        ...(i ? [[i18("gd.back", "Back"), () => guideTour(i - 1), "ghost"]] : []),
-       i + 1 < GUIDE_TOUR.length ? [i18("gd.next", "Next"), () => guideTour(i + 1), "accent"] : [i18("gd.done", "Done"), () => { guideClose(); }, "accent"]]);
+       i + 1 < GUIDE_TOUR.length ? [i18("gd.next", "Next"), () => guideTour(i + 1), "accent"] : [i18("gd.done", "Done"), () => guideTour(i + 1), "accent"]]);
+    guideFeel("point", { el: document.querySelector(".guide-spot"), text: $("guideBody").textContent });
   }, 60);
 }
 function guideApps() {
@@ -8625,6 +8655,7 @@ function guideApps() {
   const rows = GUIDE_APPS.map(([ic, tk, t, dk, d, href]) => `<a href="${escapeHtml(href)}" data-gd="${escapeHtml(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>`
     + `<span class="gi">${icon(ic, 16)}</span><span><b>${escapeHtml(i18(tk, t))}</b><small>${escapeHtml(i18(dk, d))}</small></span></a>`).join("");
   _gdSay(i18("gd.what", "What can I do with NADO?"), `<div class="guide-apps">${rows}</div>`, [[i18("gd.tour", "Show me around"), () => guideTour(0), "ghost grow"]]);
+  guideFeel("open", $("guideTitle").textContent);
   $("guideBody").querySelectorAll("a[data-gd^='#']").forEach((a) => a.onclick = (e) => {
     e.preventDefault(); const h = a.dataset.gd;
     if (h === "#tour") return guideTour(1);
@@ -8689,6 +8720,8 @@ function guideChat() {
   const lg = $("guideLog"); lg.scrollTop = lg.scrollHeight;
   lg.querySelectorAll("button[data-go]").forEach((b) => b.onclick = () => gdGo(b.dataset.go));
   $("guideForm").onsubmit = (e) => { e.preventDefault(); guideAsk($("guideQ").value); };
+  $("guideQ").oninput = () => guideFeel("type");
+  guideFeel(_gdChat.busy ? "think" : "listen");
   if (!_gdChat.busy) setTimeout(() => { try { $("guideQ").focus(); } catch (e) {} }, 30);
 }
 async function guideAsk(q) {
@@ -8704,27 +8737,36 @@ async function guideAsk(q) {
       body: JSON.stringify({ question: q, lang, address: (state.wallet && state.wallet.address) || "", history }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.answer) turn = { role: "guide", text: d.answer, go: (d.go || []).filter((p) => GD_GO[p]) };
-    else { const k = GD_REFUSED[d.error]; turn = { role: "guide", text: k ? i18(k[0], k[1]) : i18("gd.failed", "I could not answer that just now — please try again, or ask on the {forum}.", { forum: "[forum](https://forum.nadochain.com)" }), go: k ? ["tour", "apps"] : [] }; }
+    else { const k = GD_REFUSED[d.error]; turn = { role: "guide", text: k ? i18(k[0], k[1]) : i18("gd.failed", "I could not answer that just now — please try again, or ask on the {forum}.", { forum: "[forum](https://forum.nadochain.com)" }), go: k ? ["tour", "apps"] : [], sorry: true }; }
   } catch (e) {
-    turn = { role: "guide", text: i18("gd.failed", "I could not answer that just now — please try again, or ask on the {forum}.", { forum: "[forum](https://forum.nadochain.com)" }), go: [] };
+    turn = { role: "guide", text: i18("gd.failed", "I could not answer that just now — please try again, or ask on the {forum}.", { forum: "[forum](https://forum.nadochain.com)" }), go: [], sorry: true };
   }
   _gdChat.busy = false;
   _gdChat.hist.push(turn);
   if (!$("guideBubble").classList.contains("hidden")) guideChat();
+  guideFeel(turn.sorry ? "sorry" : "answer", turn.text);   // after guideChat, which puts him back to listening
 }
-function guideHide() { _gdSave({ hidden: true }); guideClose(); $("guide").classList.add("hidden"); }
+/* He waves goodbye before he goes. "Hide me" is saved first, and the end looks at what is saved: brought back meanwhile, he stays. */
+function guideHide() {
+  _gdSave({ hidden: true }); guideClose(); guideFeel("bye");
+  setTimeout(() => { if (!_gd().hidden) return; $("guide").classList.add("hidden"); if (guideInit._face) { guideInit._face.stop(); guideInit._face = null; } }, guideInit._face ? 1100 : 0);
+}
+function _gdFace() { if (!guideInit._face) try { guideInit._face = makeFace($("guideBtn").querySelector("svg")); } catch (e) { log("info", "helper drawing: " + e); } }
 function guideInit() {
   const g = $("guide"); if (!g || !state.wallet) return;
   if (!guideInit._w) {
     guideInit._w = true;
     $("guideBtn").onclick = () => ($("guideBubble").classList.contains("hidden") ? guideMenu(false) : guideClose());
     $("guideClose").onclick = guideClose;
-    const again = $("guideAgain"); if (again) again.onclick = () => { _gdSave({ hidden: false }); g.classList.remove("hidden"); guideMenu(false); };
+    const again = $("guideAgain"); if (again) again.onclick = () => { _gdSave({ hidden: false }); g.classList.remove("hidden"); _gdFace(); guideMenu(false); };
+    for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, () => { guideInit._did = Date.now(); }, { passive: true, capture: true });
+    $("guideBtn").addEventListener("pointerenter", () => { if (guideInit._face) guideInit._face.gesture("notice"); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("guideBubble").classList.contains("hidden")) guideClose(); });
   }
   if (_gdChat.ok === null) guideProbe().catch(() => {});
   const st = _gd();
   g.classList.toggle("hidden", !!st.hidden);
+  if (!st.hidden) _gdFace();
   if (!st.hidden && !st.greeted) setTimeout(guideGreet, 1200);
 }
 /* Once per device. INVARIANT: never over an open dialog. Somebody sent here by an app to sign in had the greeting on top
@@ -9785,6 +9827,7 @@ function toast(msg, kind = "info", ms = 5000) {
   if (!el) return;
   el.textContent = msg;
   el.className = "toast " + kind;
+  guideHeard(kind, msg);
   if (_toastTimer) clearTimeout(_toastTimer);
   _toastTimer = setTimeout(() => el.classList.add("hidden"), ms);
 }

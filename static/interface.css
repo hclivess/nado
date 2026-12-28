@@ -796,6 +796,10 @@ header.app .site-link:hover { text-decoration:underline; }
 .guide > * { pointer-events: auto; }
 .guide-btn { width: 56px; height: 56px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--bg-elev); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,.35); animation: guide-bob 3.2s ease-in-out infinite; }
 .guide-btn:hover { border-color: var(--accent); }
+.guide-btn svg { width: 80%; height: 80%; overflow: visible; }   /* visible: the waving hand reaches past the drawing */
+.guide-btn { transition: width .25s, height .25s; }
+.guide.talking .guide-btn { width: 84px; height: 84px; animation: none; }   /* big enough to read his face while he speaks */
+.guide.talking .guide-bubble::after { inset-inline-end: 35px; }
 @keyframes guide-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .guide-btn { animation: none; } }
 .guide-bubble { position: relative; width: min(340px, calc(100vw - 32px)); background: var(--bg-elev); border: 1px solid var(--accent); border-radius: var(--radius); padding: 14px 16px; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
