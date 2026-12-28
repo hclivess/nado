@@ -1,0 +1,121 @@
+{
+ "en": {
+  "applogin.badOrigin": "Ignored a sign-in request for an unrecognised site.",
+  "applogin.title": "Sign in to {f}",
+  "applogin.body": "Prove you own this wallet to use {f} as {a}. This cannot move funds.",
+  "applogin.signin": "Sign in",
+  "applogin.failed": "Sign-in failed:"
+ },
+ "cs": {
+  "applogin.badOrigin": "Žádost o přihlášení z neznámého webu byla ignorována.",
+  "applogin.title": "Přihlásit se na {f}",
+  "applogin.body": "Prokažte, že vlastníte tuto peněženku, a používejte {f} jako {a}. Tímto nelze přesunout prostředky.",
+  "applogin.signin": "Přihlásit se",
+  "applogin.failed": "Přihlášení se nezdařilo:"
+ },
+ "es": {
+  "applogin.badOrigin": "Se ignoró una solicitud de inicio de sesión de un sitio no reconocido.",
+  "applogin.title": "Iniciar sesión en {f}",
+  "applogin.body": "Demuestra que esta cartera es tuya para usar {f} como {a}. Esto no puede mover fondos.",
+  "applogin.signin": "Iniciar sesión",
+  "applogin.failed": "No se pudo iniciar sesión:"
+ },
+ "pt": {
+  "applogin.badOrigin": "Pedido de início de sessão de um site não reconhecido ignorado.",
+  "applogin.title": "Entrar em {f}",
+  "applogin.body": "Prove que esta carteira é sua para usar {f} como {a}. Isto não pode movimentar fundos.",
+  "applogin.signin": "Entrar",
+  "applogin.failed": "Falha ao entrar:"
+ },
+ "fr": {
+  "applogin.badOrigin": "Demande de connexion ignorée : site non reconnu.",
+  "applogin.title": "Se connecter à {f}",
+  "applogin.body": "Prouvez que ce portefeuille est à vous pour utiliser {f} en tant que {a}. Cela ne peut pas déplacer de fonds.",
+  "applogin.signin": "Se connecter",
+  "applogin.failed": "Échec de la connexion :"
+ },
+ "de": {
+  "applogin.badOrigin": "Anmeldeanfrage einer unbekannten Website ignoriert.",
+  "applogin.title": "Bei {f} anmelden",
+  "applogin.body": "Weise nach, dass dir diese Wallet gehört, um {f} als {a} zu nutzen. Damit kann kein Guthaben bewegt werden.",
+  "applogin.signin": "Anmelden",
+  "applogin.failed": "Anmeldung fehlgeschlagen:"
+ },
+ "it": {
+  "applogin.badOrigin": "Ignorata una richiesta di accesso da un sito non riconosciuto.",
+  "applogin.title": "Accedi a {f}",
+  "applogin.body": "Dimostra che questo portafoglio è tuo per usare {f} come {a}. Questo non può spostare fondi.",
+  "applogin.signin": "Accedi",
+  "applogin.failed": "Accesso non riuscito:"
+ },
+ "ru": {
+  "applogin.badOrigin": "Запрос на вход с неизвестного сайта проигнорирован.",
+  "applogin.title": "Войти на {f}",
+  "applogin.body": "Подтвердите, что этот кошелёк ваш, чтобы пользоваться {f} как {a}. Это не может переместить средства.",
+  "applogin.signin": "Войти",
+  "applogin.failed": "Не удалось войти:"
+ },
+ "zh": {
+  "applogin.badOrigin": "已忽略来自未知网站的登录请求。",
+  "applogin.title": "登录 {f}",
+  "applogin.body": "证明您拥有此钱包，以 {a} 的身份使用 {f}。此操作无法转移资金。",
+  "applogin.signin": "登录",
+  "applogin.failed": "登录失败："
+ },
+ "ja": {
+  "applogin.badOrigin": "不明なサイトからのサインイン要求を無視しました。",
+  "applogin.title": "{f} にサインイン",
+  "applogin.body": "このウォレットの所有者であることを証明し、{a} として {f} を利用します。資金が動くことはありません。",
+  "applogin.signin": "サインイン",
+  "applogin.failed": "サインインできませんでした："
+ },
+ "ko": {
+  "applogin.badOrigin": "알 수 없는 사이트의 로그인 요청을 무시했습니다.",
+  "applogin.title": "{f}에 로그인",
+  "applogin.body": "이 지갑의 소유자임을 증명하고 {a}(으)로 {f}을(를) 이용하세요. 이 작업으로 자금이 이동하지 않습니다.",
+  "applogin.signin": "로그인",
+  "applogin.failed": "로그인하지 못했습니다:"
+ },
+ "ar": {
+  "applogin.badOrigin": "تم تجاهل طلب تسجيل دخول من موقع غير معروف.",
+  "applogin.title": "تسجيل الدخول إلى {f}",
+  "applogin.body": "أثبت أنك تملك هذه المحفظة لاستخدام {f} باسم {a}. لا يمكن لهذا نقل الأموال.",
+  "applogin.signin": "تسجيل الدخول",
+  "applogin.failed": "فشل تسجيل الدخول:"
+ },
+ "hi": {
+  "applogin.badOrigin": "किसी अज्ञात साइट के साइन-इन अनुरोध को अनदेखा किया गया।",
+  "applogin.title": "{f} में साइन इन करें",
+  "applogin.body": "{a} के रूप में {f} का उपयोग करने के लिए साबित करें कि यह वॉलेट आपका है। इससे धनराशि नहीं भेजी जा सकती।",
+  "applogin.signin": "साइन इन करें",
+  "applogin.failed": "साइन इन नहीं हो सका:"
+ },
+ "tr": {
+  "applogin.badOrigin": "Tanınmayan bir siteden gelen oturum açma isteği yok sayıldı.",
+  "applogin.title": "{f} sitesinde oturum aç",
+  "applogin.body": "{f} sitesini {a} olarak kullanmak için bu cüzdanın size ait olduğunu kanıtlayın. Bu işlem para taşıyamaz.",
+  "applogin.signin": "Giriş yap",
+  "applogin.failed": "Oturum açılamadı:"
+ },
+ "id": {
+  "applogin.badOrigin": "Permintaan masuk dari situs tak dikenal diabaikan.",
+  "applogin.title": "Masuk ke {f}",
+  "applogin.body": "Buktikan bahwa dompet ini milik Anda untuk memakai {f} sebagai {a}. Ini tidak dapat memindahkan dana.",
+  "applogin.signin": "Masuk",
+  "applogin.failed": "Gagal masuk:"
+ },
+ "vi": {
+  "applogin.badOrigin": "Đã bỏ qua yêu cầu đăng nhập từ một trang không xác định.",
+  "applogin.title": "Đăng nhập vào {f}",
+  "applogin.body": "Chứng minh bạn sở hữu ví này để dùng {f} với tư cách {a}. Thao tác này không thể chuyển tiền.",
+  "applogin.signin": "Đăng nhập",
+  "applogin.failed": "Đăng nhập không thành công:"
+ },
+ "pl": {
+  "applogin.badOrigin": "Zignorowano prośbę o logowanie z nieznanej witryny.",
+  "applogin.title": "Zaloguj się do {f}",
+  "applogin.body": "Potwierdź, że ten portfel należy do Ciebie, aby korzystać z {f} jako {a}. To nie może przenieść środków.",
+  "applogin.signin": "Zaloguj się",
+  "applogin.failed": "Logowanie nie powiodło się:"
+ }
+}

@@ -112,6 +112,7 @@ const DOMAIN_SHIELD_NSK_WIDE = "shield-nsk-v2";   // RETIRED with the wide pool 
 const DOMAIN_SHIELD_NSK_STWO = "shield-nsk-stwo-v1";
 const DOMAIN_FORUM_LOGIN = "forum-login-v1";      // forum login challenge (matches forum/server.py)
 const DOMAIN_LAND_LOGIN = "land-login-v1";        // Land world login challenge (matches DOMAIN in Land's own repository, scripts/land_server.py)
+const DOMAIN_APP_LOGIN = "app-login-v1";          // sign-in to an app with a server of its own (AutoCiv: server/accounts.ts in its repository)
 // MIN_TX_FEE is imported above.
 // Blocks to delay a flexibly-landing tx's earliest inclusion (min_block = tip + this) so it gossips to
 // every producer before any may include it -> identical mempools -> byte-identical blocks -> the node
@@ -6810,6 +6811,51 @@ function setConn(ok, tip) {
  * Onboarding / wallet UI
  * -------------------------------------------------------------------------------------------- */
 
+// ---- APP LOGIN: the one sign-in every other app with a server of its own uses, Land's pattern without Land's name in it:
+// the app sends the player here with a one-time challenge, the wallet shows which site asks, signs with that site's
+// account (signerFor) in the account's own scheme, and posts the answer to that site's /api/login_callback. The signed
+// text names the site, so an answer given to one app is worthless at another, and it can never be a transaction.
+// INVARIANT: every origin here is also in interface.html's CSP form-action (tests/test_the_wallet_may_post_every_login_it_signs.py).
+const APP_ORIGIN_ALLOW = ["https://autociv.nadochain.com"];
+let pendingAppLogin = (() => {
+  try {
+    const p = new URLSearchParams(location.search);
+    if (p.get("app_login") !== "1") return null;
+    return { nonce: p.get("nonce") || "", site: p.get("site") || "", issued: parseInt(p.get("issued") || "0", 10) };
+  } catch (e) { return null; }
+})();
+async function resumePendingAppLogin() {
+  const req = pendingAppLogin;
+  if (!req || !state.wallet) return;
+  pendingAppLogin = null;                          // consume: never asked twice for one challenge
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+  if (!APP_ORIGIN_ALLOW.includes(req.site)) {
+    uiAlert(i18("applogin.badOrigin", "Ignored a sign-in request for an unrecognised site.") + " (" + req.site + ")");
+    return;
+  }
+  const f = req.site.replace(/^https?:\/\//, "");
+  const okc = await uiConfirm({
+    title: i18("applogin.title", "Sign in to {f}", { f }),
+    body: i18("applogin.body", "Prove you own this wallet to use {f} as {a}. This cannot move funds.", { f, a: _abShort(signerFor(req.site).address) }),
+    confirmText: i18("applogin.signin", "Sign in"),
+  });
+  if (!okc) return;
+  try {
+    const who = signerFor(req.site);
+    const e = schemeSignEntry(who, hexToBytes(blake2bHash([DOMAIN_APP_LOGIN, req.site, who.address, req.nonce, req.issued], 32)));
+    const form = document.createElement("form");
+    form.method = "POST"; form.action = req.site + "/api/login_callback";
+    for (const [n, v] of [["address", who.address], ["public_key", e.public_key], ["alg", e.alg || ""],
+                          ["signature", e.signature], ["nonce", req.nonce]]) {
+      const i = document.createElement("input"); i.type = "hidden"; i.name = n; i.value = v; form.appendChild(i);
+    }
+    document.body.appendChild(form);
+    form.submit();
+  } catch (e) {
+    uiAlert(i18("applogin.failed", "Sign-in failed:") + " " + (e && e.message ? e.message : e));
+  }
+}
+
 // ---- LAND LOGIN: land.nadochain.com bounces the player here to sign its one-time challenge, the forum SSO's pattern
 // (resumePendingForumLogin below): shown before signing, signed by the ACTIVE account in ITS OWN scheme (the world server
 // verifies every offered scheme, scripts/land_server.py login), domain-tagged so the signature is good for nothing but a
@@ -7472,6 +7518,7 @@ function showWalletUI() {
   renderInviteBanner(); // a pending #invite link: say what is waiting and the next step (claimed from pollOnce)
   resumePendingForumLogin(); // if the forum bounced us here to sign a login challenge, prompt + sign now
   resumePendingLandLogin();  // the same for Land (land.nadochain.com)
+  resumePendingAppLogin();   // and for the apps that keep a player's things on their own server (AutoCiv)
   resumePendingExecSign();   // if a dApp (e.g. chess) bounced us here to sign a contract call, prompt + sign
 }
 
@@ -8678,7 +8725,13 @@ function guideInit() {
   if (_gdChat.ok === null) guideProbe().catch(() => {});
   const st = _gd();
   g.classList.toggle("hidden", !!st.hidden);
-  if (!st.hidden && !st.greeted) { _gdSave({ greeted: true }); setTimeout(() => guideMenu(true), 1200); }   // once per device
+  if (!st.hidden && !st.greeted) setTimeout(guideGreet, 1200);
+}
+/* Once per device. INVARIANT: never over an open dialog. Somebody sent here by an app to sign in had the greeting on top
+ * of the Sign in button; it waits until the question is answered. */
+function guideGreet() {
+  if (_modalEl && !_modalEl.classList.contains("hidden")) { setTimeout(guideGreet, 1200); return; }
+  _gdSave({ greeted: true }); guideMenu(true);
 }
 
 function _assetById(id) {
