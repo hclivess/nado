@@ -30,19 +30,53 @@ const uname = (a, authors) => {
 const userLink = (a, authors) => {
   const m = authors && authors[a];
   return '<a class="addr ulink" href="#/u/' + esc(a) + '">' + esc(uname(a, authors)) + "</a>" +
-    (m && m.role === "mod" ? ' <span class="pill mod">mod</span>' : "");
+    (m && m.role === "mod" ? ' <span class="pill mod">' + tr("mod") + '</span>' : "");
 };
-const many = (n, one, more) => n + " " + (n === 1 ? one : more);
-const when = (ts) => new Date((ts || 0) * 1000).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+// ---- the reader's language ------------------------------------------------------------------------
+// tr(English text, {values}): the English text IS the key, so a missing translation shows English, never a code. The other
+// sixteen languages are /static/lang/<code>.json, and only the reader's own is fetched. INVARIANT: every tr() in this file,
+// every refusal in server.py and every first board is in all sixteen (tests/test_the_forum_speaks_every_language.py).
+// Never build a text out of tr() pieces: word order differs. {n|one:reply|other:replies} picks the language's plural form.
+const LANGS = { en: "English", cs: "Čeština", es: "Español", pt: "Português", fr: "Français", de: "Deutsch", it: "Italiano", ru: "Русский",
+  zh: "中文", ja: "日本語", ko: "한국어", ar: "العربية", hi: "हिन्दी", tr: "Türkçe", id: "Indonesia", vi: "Tiếng Việt", pl: "Polski" };
+let LANG = "en", WORDS = {};
+function tr(en, v) {
+  return (WORDS[en] || en).replace(/\{(\w+)\|([^{}]*)\}/g, (m, k, forms) => {
+    const f = Object.fromEntries(forms.split("|").map((x) => [x.slice(0, x.indexOf(":")), x.slice(x.indexOf(":") + 1)]));
+    const form = f[new Intl.PluralRules(LANG).select(Number(v[k]))];
+    return form == null ? f.other : form;
+  }).replace(/\{(\w+)\}/g, (m, k) => v && v[k] != null ? v[k] : m);
+}
+async function speak(code) {                // a language that cannot be fetched leaves the page in English
+  let words = {};
+  if (code !== "en") try { words = await (await fetch("/static/lang/" + code + ".json", { cache: "no-cache" })).json(); } catch (e) { code = "en"; }
+  LANG = code; WORDS = words;
+  document.documentElement.lang = code; document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = tr(el.dataset.t); });
+}
+function wanted() {                         // chosen here before, else the first of the browser's own languages we speak
+  for (const l of [load("forumLang"), ...(navigator.languages || [])]) { const c = String(l || "").slice(0, 2).toLowerCase(); if (Object.hasOwn(LANGS, c)) return c; }
+  return "en";
+}
+function langPicker() {
+  const el = document.getElementById("lang");
+  if (!el) return;
+  el.innerHTML = Object.entries(LANGS).map(([c, name]) => '<option value="' + c + '"' + (c === LANG ? " selected" : "") + ">" + name + "</option>").join("");
+  el.onchange = async () => { store("forumLang", el.value); await speak(el.value); el.value = LANG; renderWho(); route(); };
+}
+const replies = (n) => tr("{n} {n|one:reply|other:replies}", { n });
+const topics = (n) => tr("{n} {n|one:topic|other:topics}", { n });
+const posts = (n) => tr("{n} {n|one:post|other:posts}", { n });
+const when = (ts) => new Date((ts || 0) * 1000).toLocaleDateString(LANG === "en" ? "en-US" : LANG, { year: "numeric", month: "short", day: "numeric" });
 const ago = (ts) => {                       // recent things by their age, older ones by their date
-  const s = Math.max(0, Math.floor(Date.now() / 1000) - (ts || 0));
-  if (s < 60) return "just now";
-  if (s < 3600) return Math.floor(s / 60) + "m ago";
-  if (s < 86400) return Math.floor(s / 3600) + "h ago";
-  if (s < 30 * 86400) return Math.floor(s / 86400) + "d ago";
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - (ts || 0)), back = new Intl.RelativeTimeFormat(LANG, { style: "short" });
+  if (s < 60) return tr("just now");
+  if (s < 3600) return back.format(-Math.floor(s / 60), "minute");
+  if (s < 86400) return back.format(-Math.floor(s / 3600), "hour");
+  if (s < 30 * 86400) return back.format(-Math.floor(s / 86400), "day");
   return when(ts);
 };
-const time = (ts) => '<time title="' + esc(new Date((ts || 0) * 1000).toLocaleString("en-US")) + '">' + ago(ts) + "</time>";
+const time = (ts) => '<time title="' + esc(new Date((ts || 0) * 1000).toLocaleString(LANG === "en" ? "en-US" : LANG)) + '">' + ago(ts) + "</time>";
 
 // Every address has its own engraved rosette, drawn from the address itself: people are told apart at a glance, nothing
 // is uploaded and nothing is asked of another site. SVG attributes only: the page's CSP allows no inline style.
@@ -125,7 +159,7 @@ async function postJSON(url, body) {
 async function modAction(payload, confirmMsg) {
   if (confirmMsg && !confirm(confirmMsg)) return;
   const res = await postJSON("/api/mod", payload);
-  if (!res.ok) alert(res.error || "action failed");
+  if (!res.ok) alert(tr(res.error || "It did not go through."));
   route();
 }
 // wire every element carrying data-mod='{"action":...}' (+ optional data-confirm) to modAction.
@@ -145,15 +179,15 @@ const modBtn = (payload, label, confirmMsg) =>
 function renderWho() {
   who.textContent = "";
   if (ME) {
-    const badge = ME.role === "mod" ? ' <span class="pill mod">mod</span>' : "";
-    const gate = ME.can_post ? "" : ' <span class="pill">read-only — register to post</span>';
+    const badge = ME.role === "mod" ? ' <span class="pill mod">' + tr("mod") + '</span>' : "";
+    const gate = ME.can_post ? "" : ' <span class="pill">' + tr("read-only: register to post") + '</span>';
     const bal = ME.balance != null ? ' <span class="pill bal">' + esc(fmtNado(ME.balance, 2)) + " NADO</span>" : "";
     const name = ME.alias ? "@" + ME.alias : short(ME.address);
     who.innerHTML = face(ME.address) + '<a class="addr ulink" href="#/u/' + esc(ME.address) + '">' + esc(name) + "</a>" + badge + bal + gate +
-      ' <button class="btn ghost sm" id="logout">Sign out</button>';
+      ' <button class="btn ghost sm" id="logout">' + tr("Sign out") + '</button>';
     document.getElementById("logout").onclick = async () => { await postJSON("/api/logout", {}); ME = null; renderWho(); route(); };
   } else {
-    who.innerHTML = '<button class="btn primary sm" id="login">Sign in with NADO wallet</button>';
+    who.innerHTML = '<button class="btn primary sm" id="login">' + tr("Sign in with NADO wallet") + '</button>';
     document.getElementById("login").onclick = signIn;
   }
 }
@@ -179,8 +213,8 @@ function signIn() { store(RETURN_KEY, { hash: location.hash, at: Date.now() }); 
 // itself, so what is shown is what will be posted.
 const TOOLS = [["bold", "<b>B</b>", "Bold"], ["code", "&lt;/&gt;", "Code"], ["quote", "&ldquo;&rdquo;", "Quote"], ["list", "&bull;&bull;&bull;", "List"], ["link", "Link", "Link"]];
 const writer = (id, placeholder, text) => '<div class="writer"><div class="tools">' +
-  TOOLS.map(([k, face_, name]) => '<button type="button" class="tool" data-tool="' + k + '" data-for="' + id + '" title="' + name + '" aria-label="' + name + '">' + face_ + "</button>").join("") +
-  '<button type="button" class="tool see" data-see="' + id + '">Preview</button></div>' +
+  TOOLS.map(([k, face_, name]) => '<button type="button" class="tool" data-tool="' + k + '" data-for="' + id + '" title="' + tr(name) + '" aria-label="' + tr(name) + '">' + face_ + "</button>").join("") +
+  '<button type="button" class="tool see" data-see="' + id + '">' + tr("Preview") + '</button></div>' +
   '<textarea id="' + id + '" placeholder="' + esc(placeholder) + '">' + esc(text || "") + '</textarea><div class="body preview" id="' + id + 'See" hidden></div></div>';
 function mark(ta, kind) {
   const a = ta.selectionStart, b = ta.selectionEnd, sel = ta.value.slice(a, b);
@@ -197,8 +231,8 @@ function bindWriters() {
     el.onclick = () => {
       const ta = document.getElementById(el.dataset.see), see = document.getElementById(el.dataset.see + "See");
       see.hidden = !see.hidden; ta.hidden = !see.hidden;
-      el.textContent = see.hidden ? "Preview" : "Write";
-      if (!see.hidden) see.innerHTML = ta.value.trim() ? fmt(ta.value) : '<span class="faint">Nothing written yet.</span>';
+      el.textContent = see.hidden ? tr("Preview") : tr("Write");
+      if (!see.hidden) see.innerHTML = ta.value.trim() ? fmt(ta.value) : '<span class="faint">' + tr("Nothing written yet.") + '</span>';
     };
   });
 }
@@ -207,32 +241,32 @@ function bindWriters() {
 // INVARIANT: a view asks the server, then paints only while it is still the page the person is on. Without it, a slow
 // answer to the page before replaces the page they went to.
 let TURN = 0;
-const pills = (t) => (t.deleted ? ' <span class="pill del">deleted</span>' : "") +
-  (t.pinned ? ' <span class="pill">pinned</span>' : "") + (t.locked ? ' <span class="pill">locked</span>' : "") +
-  (t.pid ? ' <span class="pill pid">proposal</span>' : "") +
-  (t.reward && t.reward !== "0" ? ' <span class="pill reward">asks ' + esc(nadoText(t.reward)) + "</span>" : "");
+const pills = (t) => (t.deleted ? ' <span class="pill del">' + tr("deleted") + '</span>' : "") +
+  (t.pinned ? ' <span class="pill">' + tr("pinned") + '</span>' : "") + (t.locked ? ' <span class="pill">' + tr("locked") + '</span>' : "") +
+  (t.pid ? ' <span class="pill pid">' + tr("proposal") + '</span>' : "") +
+  (t.reward && t.reward !== "0" ? ' <span class="pill reward">' + tr("asks {amount}", { amount: esc(nadoText(t.reward)) }) + "</span>" : "");
 const topicList = (threads, authors, { board, empty }) => '<div class="card topics">' + (threads.length ? threads.map((t) =>
   '<div class="topic">' + face(t.author) +
   '<div class="what"><a class="title" href="#/t/' + t.id + '">' + esc(t.title) + "</a>" + pills(t) +
   (t.excerpt ? '<p class="excerpt">' + plain(t.excerpt) + "</p>" : "") +
-  '<div class="meta">' + (board && t.board_title ? '<a class="tag" href="#/b/' + esc(t.board) + '">' + esc(t.board_title) + "</a>" : "") +
+  '<div class="meta">' + (board && t.board_title ? '<a class="tag" href="#/b/' + esc(t.board) + '">' + esc(tr(t.board_title)) + "</a>" : "") +
   "<span>" + userLink(t.author, authors) + "</span><span>" +
-  (t.replies && t.last_author ? "last reply by " + userLink(t.last_author, authors) + " " : "") + time(t.bumped_at) + "</span></div></div>" +
-  '<a class="replies" href="#/t/' + t.id + '"><b>' + t.replies + "</b>" + (t.replies === 1 ? "reply" : "replies") + "</a></div>").join("")
+  (t.replies && t.last_author ? tr("last reply by {name}", { name: userLink(t.last_author, authors) }) + " " : "") + time(t.bumped_at) + "</span></div></div>" +
+  '<a class="replies" href="#/t/' + t.id + '">' + replies(t.replies).replace(String(t.replies), "<b>$&</b>") + "</a></div>").join("")
   : '<div class="empty">' + empty + "</div>") + "</div>";
-const boardNav = (boards, here) => '<nav class="card boards" aria-label="Boards"><h2>Boards</h2>' + (boards || []).map((b) =>
+const boardNav = (boards, here) => '<nav class="card boards" aria-label="' + tr("Boards") + '"><h2>' + tr("Boards") + '</h2>' + (boards || []).map((b) =>
   '<a class="board" href="#/b/' + esc(b.slug) + '"' + (b.slug === here ? ' aria-current="page"' : "") + ">" + icon(b.slug) +
-  "<span><b>" + esc(b.title) + "</b><small>" + esc(b.description || "") + "</small></span><i>" + b.threads + "</i></a>").join("") + "</nav>";
+  "<span><b>" + esc(tr(b.title)) + "</b><small>" + esc(tr(b.description || "")) + "</small></span><i>" + b.threads + "</i></a>").join("") + "</nav>";
 
 async function viewHome(turn, q) {
   const [d, b] = await Promise.all([getJSON("/api/latest" + (q ? "?q=" + encodeURIComponent(q) : "")), getJSON("/api/boards")]);
   if (turn !== TURN) return;
-  if (!d.ok || !b.ok) return app.innerHTML = '<div class="err">' + esc(d.error || b.error || "The forum could not be loaded. Try again in a moment.") + "</div>";
-  app.innerHTML = '<div class="top"><div><h1>' + (q ? "Search" : "What people are talking about") + "</h1><p>" +
-    (q ? many(d.threads.length, "topic", "topics") + " with “" + esc(q) + "”" : "Questions, ideas and decisions about NADO. Your wallet is your account.") +
-    '</p></div><a class="btn primary" href="#/new">New topic</a></div>' +
-    '<div class="cols"><section><form id="find" class="find" role="search"><input id="findQ" type="search" maxlength="80" placeholder="Search topics and posts" aria-label="Search topics and posts" value="' + esc(q || "") + '"></form>' +
-    topicList(d.threads, d.authors || {}, { board: true, empty: q ? 'Nothing found. <a href="#/">See every topic</a>' : 'No topics yet. <a href="#/new">Start the first one</a>' }) +
+  if (!d.ok || !b.ok) return app.innerHTML = '<div class="err">' + esc(tr(d.error || b.error || "The forum could not be loaded. Try again in a moment.")) + "</div>";
+  app.innerHTML = '<div class="top"><div><h1>' + (q ? tr("Search") : tr("What people are talking about")) + "</h1><p>" +
+    (q ? tr("{topics} with “{q}”", { topics: topics(d.threads.length), q: esc(q) }) : tr("Questions, ideas and decisions about NADO. Your wallet is your account.")) +
+    '</p></div><a class="btn primary" href="#/new">' + tr("New topic") + '</a></div>' +
+    '<div class="cols"><section><form id="find" class="find" role="search"><input id="findQ" type="search" maxlength="80" placeholder="' + tr("Search topics and posts") + '" aria-label="' + tr("Search topics and posts") + '" value="' + esc(q || "") + '"></form>' +
+    topicList(d.threads, d.authors || {}, { board: true, empty: q ? tr("Nothing found.") + ' <a href="#/">' + tr("See every topic") + "</a>" : tr("No topics yet.") + ' <a href="#/new">' + tr("Start the first one") + "</a>" }) +
     "</section>" + boardNav(b.boards) + "</div>";
   const f = document.getElementById("find");
   if (f) f.onsubmit = (e) => { e.preventDefault(); const v = document.getElementById("findQ").value.trim(); location.hash = v ? "#/s/" + encodeURIComponent(v) : "#/"; };
@@ -241,43 +275,44 @@ async function viewHome(turn, q) {
 async function viewNew(turn) {                 // which board does it belong to? each opens with its form ready
   const b = await getJSON("/api/boards");
   if (turn !== TURN) return;
-  app.innerHTML = '<div class="crumb"><a href="#/">Forum</a> › new topic</div><h1>Where does it belong?</h1><div class="pickboard">' +
+  app.innerHTML = '<div class="crumb"><a href="#/">' + tr("Forum") + '</a> › ' + tr("New topic") + '</div><h1>' + tr("Where does it belong?") + '</h1><div class="pickboard">' +
     (b.boards || []).filter((x) => x.post_min_role !== "mod" || (ME && ME.role === "mod")).map((x) =>
-      '<a class="card board" href="#/b/' + esc(x.slug) + '/new">' + icon(x.slug) + "<span><b>" + esc(x.title) + "</b><small>" + esc(x.description || "") + "</small></span></a>").join("") + "</div>";
+      '<a class="card board" href="#/b/' + esc(x.slug) + '/new">' + icon(x.slug) + "<span><b>" + esc(tr(x.title)) + "</b><small>" + esc(tr(x.description || "")) + "</small></span></a>").join("") + "</div>";
 }
 
 async function viewBoard(turn, slug, open) {
   const [d, b] = await Promise.all([getJSON("/api/threads?board=" + encodeURIComponent(slug)), getJSON("/api/boards")]);
   if (turn !== TURN) return;
-  if (!d.ok) return app.innerHTML = '<div class="err">' + esc(d.error || "board not found") + "</div>";
-  let html = '<div class="crumb"><a href="#/">Forum</a> › ' + esc(d.board.title) + '</div><div class="top"><div><h1>' + icon(slug) + esc(d.board.title) + "</h1><p>" +
-    esc(d.board.description || "") + '</p></div></div><div class="cols"><section>';
+  if (!d.ok) return app.innerHTML = '<div class="err">' + esc(tr(d.error || "no such board")) + "</div>";
+  let html = '<div class="crumb"><a href="#/">' + tr("Forum") + '</a> › ' + esc(tr(d.board.title)) + '</div><div class="top"><div><h1>' + icon(slug) + esc(tr(d.board.title)) + "</h1><p>" +
+    esc(tr(d.board.description || "")) + '</p></div></div><div class="cols"><section>';
   // compose
   const draft = draftFor(slug);
   // the Proposals board takes a proposal, not a chat line (forum/proposal_rules.py, enforced by the server): say what
   // it needs and start the form from its skeleton, so the person fills sections in rather than guessing them
   const rules = slug === "proposals" ? await getJSON("/api/proposal_rules").catch(() => null) : null;
   if (turn !== TURN) return;
-  const need = rules && rules.ok ? '<div class="note">A proposal needs a title of ' + rules.title.min + "–" + rules.title.max +
-    " characters, an <b>Area</b> line, a <b>Reward</b> line (the NADO you ask from the treasury if it is built; 0 asks nothing — the bonded stakers vote to pay it) and the sections " + rules.sections.filter((x) => x.required).map((x) =>
-      "<b>" + esc(x.name) + "</b> (" + x.min + "+ characters)").join(", ") + "; <b>Alternatives</b> is optional.</div>" : "";
+  const need = rules && rules.ok ? '<div class="note">' + tr("A proposal needs a title of {min} to {max} characters and these lines in the text:", { min: rules.title.min, max: rules.title.max }) + "<ul><li>" +
+    tr("{line}: the part of NADO it is about", { line: "<b>Area</b>" }) + "</li><li>" +
+    tr("{line}: the NADO you ask from the treasury if it is built. 0 asks nothing. The bonded stakers vote to pay it.", { line: "<b>Reward</b>" }) + "</li>" +
+    rules.sections.map((x) => "<li>" + (x.required ? tr("{line}: at least {n} characters", { line: "<b>" + esc(x.name) + "</b>", n: x.min }) : tr("{line}: only if you like", { line: "<b>" + esc(x.name) + "</b>" })) + "</li>").join("") + "</ul></div>" : "";
   if (ME && ME.can_post && (d.board.post_min_role !== "mod" || ME.role === "mod")) {
-    html += '<details class="card composer"' + (open || draft ? " open" : "") + '><summary class="btn primary">New topic</summary>' + need +
-      (draft ? '<div class="note">Your draft is filled in below. Read it over, then post it.</div>' : "") +
-      '<input id="ntTitle" maxlength="200" placeholder="Title" value="' + esc(draft ? draft.title : "") + '">' +
-      writer("ntBody", "Write your post…", draft ? draft.body : rules && rules.ok ? rules.skeleton : "") +
-      '<div class="row mt"><input id="ntPid" placeholder="Treasury proposal id (optional)" class="grow">' +
-      '<button class="btn primary" id="ntPost">Post topic</button></div><div class="err" id="ntErr"></div></details>';
+    html += '<details class="card composer"' + (open || draft ? " open" : "") + '><summary class="btn primary">' + tr("New topic") + '</summary>' + need +
+      (draft ? '<div class="note">' + tr("Your draft is filled in below. Read it over, then post it.") + '</div>' : "") +
+      '<input id="ntTitle" maxlength="200" placeholder="' + tr("Title") + '" value="' + esc(draft ? draft.title : "") + '">' +
+      writer("ntBody", tr("Write your post…"), draft ? draft.body : rules && rules.ok ? rules.skeleton : "") +
+      '<div class="row mt"><input id="ntPid" placeholder="' + tr("Treasury proposal id (optional)") + '" class="grow">' +
+      '<button class="btn primary" id="ntPost">' + tr("Post topic") + '</button></div><div class="err" id="ntErr"></div></details>';
   } else if (!ME) {
     html += draft
       ? '<div class="card draft"><h2>' + esc(draft.title) + '</h2><div class="body">' + fmt(draft.body) + '</div></div>' +
-        '<div class="note">Your draft is kept in this browser. <button class="btn primary sm" id="draftLogin">Sign in with NADO wallet</button> to post it.</div>'
-      : '<div class="note ask"><button class="btn' + (open ? " primary" : "") + ' sm" id="askLogin">Sign in with NADO wallet</button> to start a topic. It proves the address is yours and can move no funds.</div>';
+        '<div class="note">' + tr("Your draft is kept in this browser. Sign in to post it.") + ' <button class="btn primary sm" id="draftLogin">' + tr("Sign in with NADO wallet") + '</button></div>'
+      : '<div class="note ask"><button class="btn' + (open ? " primary" : "") + ' sm" id="askLogin">' + tr("Sign in with NADO wallet") + '</button> ' + tr("Sign in to start a topic. It proves the address is yours and can move no funds.") + '</div>';
   } else if (!ME.can_post) {
-    html += '<div class="note">Posting requires a <b>registered</b> NADO address — register (one-time) in the wallet, then reload.' +
-      (draft ? " Your draft is kept in this browser until then." : "") + '</div>';
+    html += '<div class="note">' + tr("Posting needs a registered NADO address. Register once in the wallet, then reload.") + '' +
+      (draft ? " " + tr("Your draft is kept in this browser until then.") : "") + '</div>';
   }
-  html += topicList(d.threads, d.authors || {}, { empty: "No topics here yet." }) + "</section>" + boardNav(b.boards, slug) + "</div>";
+  html += topicList(d.threads, d.authors || {}, { empty: tr("No topics yet.") }) + "</section>" + boardNav(b.boards, slug) + "</div>";
   app.innerHTML = html;
   bindWriters(); bindSignIn();
   const btn = document.getElementById("ntPost");
@@ -288,7 +323,7 @@ async function viewBoard(turn, slug, open) {
       pid: document.getElementById("ntPid").value });
     if (res.ok) { if (draftFor(slug)) store(DRAFT_KEY, null); location.hash = "#/t/" + res.thread_id; }
     else {           // a refused proposal names each thing it lacks; show them one per line
-      document.getElementById("ntErr").innerHTML = (res.problems || [res.error || "failed"]).map(esc).join("<br>");
+      document.getElementById("ntErr").innerHTML = (res.problems || [tr(res.error || "It did not go through.")]).map(esc).join("<br>");
       btn.disabled = false;
     }
   };
@@ -297,27 +332,27 @@ async function viewBoard(turn, slug, open) {
 async function viewThread(turn, id, post) {
   const d = await getJSON("/api/thread?id=" + encodeURIComponent(id));
   if (turn !== TURN) return;
-  if (!d.ok) return app.innerHTML = '<div class="err">' + esc(d.error || "This topic was not found.") + "</div>";
+  if (!d.ok) return app.innerHTML = '<div class="err">' + esc(tr(d.error || "no such thread")) + "</div>";
   const isMod = ME && ME.role === "mod";
-  let html = '<div class="crumb"><a href="#/">Forum</a> › <a href="#/b/' + esc(d.board.slug) + '">' + esc(d.board.title) +
+  let html = '<div class="crumb"><a href="#/">' + tr("Forum") + '</a> › <a href="#/b/' + esc(d.board.slug) + '">' + esc(tr(d.board.title)) +
     "</a></div><h1 class=\"tt\">" + esc(d.thread.title) +
-    (d.thread.deleted ? ' <span class="pill del">deleted</span>' : "") +
-    (d.thread.locked ? ' <span class="pill">locked</span>' : "") + '</h1><div class="meta about">' +
-    many(Math.max(0, d.posts.filter((p) => !p.deleted).length - 1), "reply", "replies") + " · started " + time(d.thread.created_at) + "</div>";
+    (d.thread.deleted ? ' <span class="pill del">' + tr("deleted") + '</span>' : "") +
+    (d.thread.locked ? ' <span class="pill">' + tr("locked") + '</span>' : "") + '</h1><div class="meta about">' +
+    replies(Math.max(0, d.posts.filter((p) => !p.deleted).length - 1)) + " · " + tr("started {when}", { when: time(d.thread.created_at) }) + "</div>";
   if (isMod) {
     const t = d.thread;
     html += '<div class="modbar">' +
-      modBtn({ action: t.locked ? "unlock" : "lock", thread_id: t.id }, t.locked ? "Unlock" : "Lock") +
-      modBtn({ action: t.pinned ? "unpin" : "pin", thread_id: t.id }, t.pinned ? "Unpin" : "Pin") +
+      modBtn({ action: t.locked ? "unlock" : "lock", thread_id: t.id }, t.locked ? tr("Unlock") : tr("Lock")) +
+      modBtn({ action: t.pinned ? "unpin" : "pin", thread_id: t.id }, t.pinned ? tr("Unpin") : tr("Pin")) +
       (t.deleted
-        ? modBtn({ action: "restore_thread", thread_id: t.id }, "Restore topic")
-        : modBtn({ action: "delete_thread", thread_id: t.id }, "Delete topic", "Delete this whole topic? (soft — restorable)")) +
-      '<button class="btn ghost sm" id="modMove">Move…</button>' +
+        ? modBtn({ action: "restore_thread", thread_id: t.id }, tr("Restore topic"))
+        : modBtn({ action: "delete_thread", thread_id: t.id }, tr("Delete topic"), tr("Delete this whole topic? You can restore it later."))) +
+      '<button class="btn ghost sm" id="modMove">' + tr("Move…") + '</button>' +
       "</div>";
   }
   if (d.thread.reward != null) html += rewardCard(d.thread, d.authors);
-  if (d.thread.pid) html += '<div class="card" id="pidBox"><span class="pill pid">treasury proposal</span> ' +
-    '<span class="addr">' + esc(d.thread.pid.slice(0, 18)) + '…</span><div class="tally" id="tally">loading tally…</div></div>';
+  if (d.thread.pid) html += '<div class="card" id="pidBox"><span class="pill pid">' + tr("treasury proposal") + '</span> ' +
+    '<span class="addr">' + esc(d.thread.pid.slice(0, 18)) + '…</span><div class="tally" id="tally">' + tr("Loading…") + '</div></div>';
   const mayReply = ME && ME.can_post && !d.thread.locked;
   html += d.posts.map((p, n) => {
     (window.__MD || (window.__MD = {}))[p.id] = p.body_md;   // raw markdown source for the inline editor
@@ -325,35 +360,35 @@ async function viewThread(turn, id, post) {
     if (isMod) {
       mod = '<span class="pmod">' +
         (p.deleted
-          ? modBtn({ action: "restore_post", post_id: p.id }, "Restore")
-          : modBtn({ action: "delete_post", post_id: p.id }, "Delete", "Delete this post? (soft — restorable)")) +
+          ? modBtn({ action: "restore_post", post_id: p.id }, tr("Restore"))
+          : modBtn({ action: "delete_post", post_id: p.id }, tr("Delete"), tr("Delete this post? You can restore it later."))) +
         (ME.address !== p.author
-          ? modBtn({ action: "ban_user", address: p.author }, "Ban author",
-                   "Ban " + short(p.author) + " from posting and kill their sessions? (unban via any of their posts)") +
-            modBtn({ action: "unban_user", address: p.author }, "Unban")
+          ? modBtn({ action: "ban_user", address: p.author }, tr("Ban author"),
+                   tr("Ban {name} from posting and sign them out?", { name: short(p.author) })) +
+            modBtn({ action: "unban_user", address: p.author }, tr("Unban"))
           : "") +
         "</span>";
     }
     // your own posts (and, for convenience, a mod on any) get an Edit button — SAME style + wiring as the
     // mod buttons (btn ghost sm + data-edit bound in bindModButtons), so it matches Delete.
     const editBtn = (!p.deleted && ME && (ME.address === p.author || isMod))
-      ? ' <button class="btn ghost sm" data-edit="' + p.id + '">Edit</button>' : "";
-    const editedTag = p.edited_at ? ' <span class="pill">edited ' + ago(p.edited_at) + "</span>" : "";
-    const quoteBtn = mayReply && !p.deleted ? '<button class="btn ghost sm" data-quote="' + p.id + '">Quote</button>' : "";
+      ? ' <button class="btn ghost sm" data-edit="' + p.id + '">' + tr("Edit") + '</button>' : "";
+    const editedTag = p.edited_at ? ' <span class="pill">' + tr("edited {when}", { when: ago(p.edited_at) }) + "</span>" : "";
+    const quoteBtn = mayReply && !p.deleted ? '<button class="btn ghost sm" data-quote="' + p.id + '">' + tr("Quote") + '</button>' : "";
     return '<article class="post' + (p.deleted ? " deleted" : "") + (String(p.id) === post ? " here" : "") + '" id="post-' + p.id + '">' + face(p.author, "big") +
-      '<div class="said"><div class="phead">' + userLink(p.author, d.authors) + (p.author === d.thread.author && n ? '<span class="pill">author</span>' : "") +
-      (p.deleted ? '<span class="pill del">deleted</span>' : "") + "<span>" + time(p.created_at) + "</span>" + editedTag +
-      '<a class="nr" href="#/t/' + d.thread.id + "/" + p.id + '" title="Link to this post">#' + (n + 1) + '</a></div><div class="body" id="body-' + p.id + '">' +
+      '<div class="said"><div class="phead">' + userLink(p.author, d.authors) + (p.author === d.thread.author && n ? '<span class="pill">' + tr("author") + "</span>" : "") +
+      (p.deleted ? '<span class="pill del">' + tr("deleted") + '</span>' : "") + "<span>" + time(p.created_at) + "</span>" + editedTag +
+      '<a class="nr" href="#/t/' + d.thread.id + "/" + p.id + '" title="' + tr("Link to this post") + '">#' + (n + 1) + '</a></div><div class="body" id="body-' + p.id + '">' +
       fmt(p.body_md) + '</div><div class="acts">' + quoteBtn + editBtn + mod + "</div></div></article>";
   }).join("");
   if (ME && ME.can_post && !d.thread.locked) {
-    html += '<div class="card"><h2>Reply</h2>' + writer("rBody", "Write a reply…") +
-      '<div class="row mt"><button class="btn primary" id="rPost">Reply</button></div><div class="err" id="rErr"></div></div>';
+    html += '<div class="card"><h2>' + tr("Reply") + '</h2>' + writer("rBody", tr("Write a reply…")) +
+      '<div class="row mt"><button class="btn primary" id="rPost">' + tr("Reply") + '</button></div><div class="err" id="rErr"></div></div>';
   } else if (d.thread.locked) {
-    html += '<div class="note locked">This topic is locked.</div>';
+    html += '<div class="note locked">' + tr("This topic is locked.") + '</div>';
   } else if (!ME) {
-    html += '<div class="note ask"><button class="btn primary sm" id="askLogin">Sign in with NADO wallet</button> to reply.</div>';
-  } else html += '<div class="note">Posting requires a <b>registered</b> NADO address. Register once in the wallet, then reload.</div>';
+    html += '<div class="note ask"><button class="btn primary sm" id="askLogin">' + tr("Sign in with NADO wallet") + '</button> ' + tr("Sign in to reply.") + '</div>';
+  } else html += '<div class="note">' + tr("Posting needs a registered NADO address. Register once in the wallet, then reload.") + '</div>';
   app.innerHTML = html;
   bindModButtons(); bindWriters(); bindSignIn();
   app.querySelectorAll("[data-quote]").forEach((el) => {
@@ -370,7 +405,7 @@ async function viewThread(turn, id, post) {
   if (mv) mv.onclick = async () => {
     const bl = await getJSON("/api/boards");
     const slugs = (bl.boards || []).map((b) => b.slug).join(", ");
-    const slug = prompt("Move topic to board (" + slugs + "):");
+    const slug = prompt(tr("Move the topic to which board? ({boards})", { boards: slugs }));
     if (slug) modAction({ action: "move_thread", thread_id: d.thread.id, board: slug.trim() });
   };
   if (d.thread.pid) renderTally(d.thread.pid);
@@ -380,7 +415,7 @@ async function viewThread(turn, id, post) {
     rb.disabled = true;
     const res = await postJSON("/api/reply", { thread_id: id, body: document.getElementById("rBody").value });
     if (res.ok) route();
-    else { document.getElementById("rErr").textContent = res.error || "failed"; rb.disabled = false; }
+    else { document.getElementById("rErr").textContent = tr(res.error || "It did not go through."); rb.disabled = false; }
   };
 }
 
@@ -394,8 +429,8 @@ function startEdit(id) {
   ta.id = "edit-" + id; ta.value = md; ta.style.cssText = "width:100%;min-height:120px";
   const row = document.createElement("div");
   row.className = "row"; row.style.marginTop = "8px";
-  const save = document.createElement("button"); save.className = "btn ghost sm"; save.textContent = "Save";
-  const cancel = document.createElement("button"); cancel.className = "btn ghost sm"; cancel.textContent = "Cancel";
+  const save = document.createElement("button"); save.className = "btn ghost sm"; save.textContent = tr("Save");
+  const cancel = document.createElement("button"); cancel.className = "btn ghost sm"; cancel.textContent = tr("Cancel");
   const err = document.createElement("span"); err.className = "err"; err.id = "editerr-" + id;
   save.onclick = () => saveEdit(id);
   cancel.onclick = () => cancelEdit(id);
@@ -414,10 +449,10 @@ async function saveEdit(id) {
   const errEl = document.getElementById("editerr-" + id);
   if (!ta) return;
   const body = (ta.value || "").trim();
-  if (!body) { if (errEl) errEl.textContent = "empty"; return; }
+  if (!body) { if (errEl) errEl.textContent = tr("empty body"); return; }
   const r = await postJSON("/api/edit_post", { post_id: id, body });
   if (r.ok) route();                                        // re-render the thread (shows the "edited" tag)
-  else if (errEl) errEl.textContent = r.error || "failed";
+  else if (errEl) errEl.textContent = tr(r.error || "It did not go through.");
 }
 
 // ---- a proposal's reward -------------------------------------------------------------------------
@@ -430,14 +465,15 @@ function nadoText(raw) {                                    // raw units (a stri
 }
 function rewardMemo(t) { return "forum proposal: " + location.origin + "/#/t/" + t.id; }
 function rewardCard(t, authors) {
-  if (t.reward === "0") return '<div class="note">This proposal asks no reward.</div>';
+  if (t.reward === "0") return '<div class="note">' + tr("This proposal asks no reward.") + '</div>';
   const q = new URLSearchParams({ to: t.author, amount: nadoText(t.reward).replace(/ NADO$/, ""), memo: rewardMemo(t) });
-  return '<div class="card" id="rewardBox"><span class="pill reward">reward</span> The author asks <b>' + esc(nadoText(t.reward)) +
-    "</b> from the treasury, paid to " + esc(uname(t.author, authors)) + " if the bonded stakers approve it." +
+  return '<div class="card" id="rewardBox"><span class="pill reward">' + tr("reward") + "</span> " + tr("The author asks {amount} from the treasury, paid to {name} if the bonded stakers approve it.",
+    { amount: "<b>" + esc(nadoText(t.reward)) + "</b>", name: esc(uname(t.author, authors)) }) +
     '<div class="row mt"><a class="btn primary" id="rewardPropose" target="_blank" rel="noopener" href="' +
-    esc(INTERFACE + "/quorum#treasury?" + q.toString()) + '">Propose this payout in the wallet</a></div>' +
+    esc(INTERFACE + "/quorum#treasury?" + q.toString()) + '">' + tr("Propose this payout in the wallet") + '</a></div>' +
     '<div class="tally" id="rewardTally"></div></div>';
 }
+const tally = (p) => tr("Voters: {n}", { n: p.voters }) + " · " + tr(p.status) + " · " + tr("Vote in the wallet, under Quorum.");
 async function renderRewardSpend(t) {
   try {
     if (!TREASURY) TREASURY = await getJSON("/api/treasury");
@@ -447,11 +483,10 @@ async function renderRewardSpend(t) {
     const open = (TREASURY.proposals || []).filter((p) => p.recipient === t.author && BigInt(p.amount) === want && p.memo === memo);
     const cap = TREASURY.max_spend != null ? BigInt(TREASURY.max_spend) : null;
     el.textContent = open.length
-      ? open.map((p) => `treasury vote: ${p.approving_shares} of ${TREASURY.quorum_shares} share(s) needed · ${p.voters} voter(s) · ${p.status}`).join(" | ") +
-        " — vote in the wallet's Quorum tab"
+      ? open.map((p) => tr("Treasury vote: {have} of the {need} shares needed", { have: p.approving_shares, need: TREASURY.quorum_shares }) + " · " + tally(p)).join(" | ")
       : cap != null && want > cap
-      ? "The treasury pays at most " + nadoText(String(cap)) + " in one proposal today, so this reward needs to be split."
-      : "No treasury vote for it yet — anyone can propose it with the button.";
+      ? tr("The treasury pays at most {amount} in one proposal today, so this reward needs to be split.", { amount: nadoText(String(cap)) })
+      : tr("No treasury vote for it yet. Anyone can propose it with the button.");
   } catch (e) { /* non-fatal: the card still shows the ask and the button */ }
 }
 
@@ -461,9 +496,8 @@ async function renderTally(pid) {
     const p = (TREASURY.proposals || []).find((x) => x.pid === pid);
     const el = document.getElementById("tally");
     if (!el) return;
-    if (!p) { el.textContent = "proposal not currently open (executed, expired, or not yet seen)"; return; }
-    el.textContent = `${p.approving_shares} approving share(s) · ${p.voters} voter(s) · status: ${p.status}` +
-      ` — vote in the wallet's Quorum tab`;
+    if (!p) { el.textContent = tr("This proposal is not open now: it was paid, it expired, or it has not arrived yet."); return; }
+    el.textContent = tr("Shares in favour: {n}", { n: p.approving_shares }) + " · " + tally(p);
   } catch (e) { /* non-fatal */ }
 }
 
@@ -471,58 +505,57 @@ async function renderTally(pid) {
 async function viewProfile(turn, addr) {
   const [d, own] = await Promise.all([getJSON("/api/profile?address=" + encodeURIComponent(addr)), getJSON("/api/latest?author=" + encodeURIComponent(addr))]);
   if (turn !== TURN) return;
-  if (!d.ok) return app.innerHTML = '<div class="err">' + esc(d.error || "profile not found") + "</div>";
+  if (!d.ok) return app.innerHTML = '<div class="err">' + esc(tr(d.error || "It did not go through.")) + "</div>";
   const p = d.profile;
   if (d.interface) INTERFACE = d.interface;
   const name = p.alias ? "@" + p.alias : short(p.address);
   const exUrl = INTERFACE + "/explore?q=" + encodeURIComponent(p.address);
-  let html = '<div class="crumb"><a href="#/">Forum</a> › profile</div>' +
+  let html = '<div class="crumb"><a href="#/">' + tr("Forum") + '</a> › ' + tr("Profile") + '</div>' +
     '<h1 class="pname">' + face(p.address, "big") + esc(name) +
-    (p.role === "mod" ? ' <span class="pill mod">mod</span>' : "") +
-    (p.role === "banned" ? ' <span class="pill del">banned</span>' : "") +
-    (p.registered ? ' <span class="pill">registered</span>' : ' <span class="pill del">unregistered</span>') + "</h1>";
+    (p.role === "mod" ? ' <span class="pill mod">' + tr("mod") + '</span>' : "") +
+    (p.role === "banned" ? ' <span class="pill del">' + tr("banned") + '</span>' : "") +
+    (p.registered ? ' <span class="pill">' + tr("registered") + '</span>' : ' <span class="pill del">' + tr("unregistered") + '</span>') + "</h1>";
   html += '<div class="card profile">' +
-    '<div class="prow"><span class="plabel">Address</span><span class="addr full">' + esc(p.address) + "</span></div>" +
+    '<div class="prow"><span class="plabel">' + tr("Address") + '</span><span class="addr full">' + esc(p.address) + "</span></div>" +
     (p.aliases && p.aliases.length
-      ? '<div class="prow"><span class="plabel">On-chain alias' + (p.aliases.length > 1 ? "es" : "") + "</span><span>" +
+      ? '<div class="prow"><span class="plabel">' + tr("On-chain alias") + "</span><span>" +
         p.aliases.map((n) => "@" + esc(n)).join(", ") + "</span></div>"
-      : '<div class="prow"><span class="plabel">On-chain alias</span><span class="faint">none — register one in the wallet’s Aliases tab</span></div>') +
-    '<div class="prow"><span class="plabel">Balance</span><span class="balnum">' + esc(fmtNado(p.balance)) + " NADO</span></div>" +
-    '<div class="prow"><span class="plabel">Bonded</span><span class="balnum">' + esc(fmtNado(p.bonded)) + " NADO</span></div>" +
-    '<div class="prow"><span class="plabel">Forum activity</span><span>' + many(p.threads, "topic", "topics") + " · " + many(p.posts, "post", "posts") + "</span></div>" +
+      : '<div class="prow"><span class="plabel">' + tr("On-chain alias") + '</span><span class="faint">' + tr("none yet: register one in the wallet, under Aliases") + '</span></div>') +
+    '<div class="prow"><span class="plabel">' + tr("Balance") + '</span><span class="balnum">' + esc(fmtNado(p.balance)) + " NADO</span></div>" +
+    '<div class="prow"><span class="plabel">' + tr("Bonded") + '</span><span class="balnum">' + esc(fmtNado(p.bonded)) + " NADO</span></div>" +
+    '<div class="prow"><span class="plabel">' + tr("Forum activity") + '</span><span>' + topics(p.threads) + " · " + posts(p.posts) + "</span></div>" +
     (p.first_seen
-      ? '<div class="prow"><span class="plabel">Joined</span><span>' + ago(p.first_seen) + " · last seen " + ago(p.last_seen) + "</span></div>"
-      : '<div class="prow"><span class="plabel">Joined</span><span class="faint">never signed in to the forum</span></div>') +
-    '<div class="row mt"><a class="btn sm" href="' + esc(exUrl) + '" target="_blank" rel="noopener">Open in explorer ↗</a></div>' +
+      ? '<div class="prow"><span class="plabel">' + tr("Joined") + '</span><span>' + ago(p.first_seen) + " · " + tr("last seen {when}", { when: ago(p.last_seen) }) + "</span></div>"
+      : '<div class="prow"><span class="plabel">' + tr("Joined") + '</span><span class="faint">' + tr("has not signed in to the forum yet") + '</span></div>') +
+    '<div class="row mt"><a class="btn sm" href="' + esc(exUrl) + '" target="_blank" rel="noopener">' + tr("Open in the explorer") + ' ↗</a></div>' +
     "</div>";
-  if (own.ok && own.threads.length) html += "<h2>Topics</h2>" + topicList(own.threads, own.authors || {}, { board: true });
+  if (own.ok && own.threads.length) html += "<h2>" + tr("Topics") + "</h2>" + topicList(own.threads, own.authors || {}, { board: true });
   // own profile: pick which owned on-chain alias the forum displays (or force the plain address)
   if (ME && ME.address === p.address) {
     if (p.aliases && p.aliases.length) {
-      const opts = ['<option value=""' + (!p.alias_pref ? " selected" : "") + ">auto — first alias</option>"]
+      const opts = ['<option value=""' + (!p.alias_pref ? " selected" : "") + ">" + tr("automatic: the first alias") + "</option>"]
         .concat(p.aliases.map((n) =>
           '<option value="' + esc(n) + '"' + (p.alias_pref === n ? " selected" : "") + ">@" + esc(n) + "</option>"))
-        .concat(['<option value="-"' + (p.alias_pref === "-" ? " selected" : "") + ">show my address</option>"]);
-      html += '<div class="card"><h2>Display name</h2>' +
+        .concat(['<option value="-"' + (p.alias_pref === "-" ? " selected" : "") + ">" + tr("show my address") + "</option>"]);
+      html += '<div class="card"><h2>' + tr("Display name") + '</h2>' +
         '<div class="row"><select id="aliasPick">' + opts.join("") + "</select>" +
-        '<button class="btn sm" id="aliasSave">Save</button></div><div class="err" id="aliasErr"></div></div>';
+        '<button class="btn sm" id="aliasSave">' + tr("Save") + '</button></div><div class="err" id="aliasErr"></div></div>';
     } else {
-      html += '<div class="card"><h2>Display name</h2><div class="note">You own no on-chain aliases yet — ' +
-        'register one in the wallet’s <a href="' + esc(INTERFACE + "/aliases") + '" target="_blank" rel="noopener">Aliases tab</a> ' +
-        "(an ordinary signed tx), then come back and pick it here.</div></div>";
+      html += '<div class="card"><h2>' + tr("Display name") + '</h2><div class="note">' + tr("You own no on-chain alias yet. {link} in the wallet, then come back and pick it here.",
+        { link: '<a href="' + esc(INTERFACE + "/aliases") + '" target="_blank" rel="noopener">' + tr("Register one") + "</a>" }) + "</div></div>";
     }
   }
   // mod tools live here too — profile is the natural place to manage a user
   if (ME && ME.role === "mod" && ME.address !== p.address && !p.admin) {
     html += '<div class="modbar">' +
       (p.role === "banned"
-        ? modBtn({ action: "unban_user", address: p.address }, "Unban")
-        : modBtn({ action: "ban_user", address: p.address }, "Ban user",
-                 "Ban " + name + " from posting and kill their sessions?")) +
+        ? modBtn({ action: "unban_user", address: p.address }, tr("Unban"))
+        : modBtn({ action: "ban_user", address: p.address }, tr("Ban user"),
+                 tr("Ban {name} from posting and sign them out?", { name }))) +
       (ME.admin
         ? (p.role === "mod"
-            ? modBtn({ action: "remove_mod", address: p.address }, "Remove mod")
-            : modBtn({ action: "add_mod", address: p.address }, "Make mod", "Grant " + name + " the moderator role?"))
+            ? modBtn({ action: "remove_mod", address: p.address }, tr("Remove mod"))
+            : modBtn({ action: "add_mod", address: p.address }, tr("Make mod"), tr("Make {name} a moderator?", { name })))
         : "") +
       "</div>";
   }
@@ -536,7 +569,7 @@ async function viewProfile(turn, addr) {
       try { const m = await getJSON("/api/me"); ME = m.user; } catch (e) {}   // header shows the new name
       renderWho(); route();
     } else {
-      document.getElementById("aliasErr").textContent = res.error || "failed";
+      document.getElementById("aliasErr").textContent = tr(res.error || "It did not go through.");
       asv.disabled = false;
     }
   };
@@ -560,10 +593,11 @@ function route() {
   if (h !== SHOWN) { window.scrollTo(0, 0); SHOWN = h; }      // a new page starts at its top; a refresh after posting stays
   const view = page === "b" ? viewBoard(turn, id, more === "new") : page === "t" ? viewThread(turn, id, more) : page === "u" ? viewProfile(turn, id)
     : page === "s" ? viewHome(turn, id) : page === "new" ? viewNew(turn) : viewHome(turn);
-  return view.catch(() => { if (turn === TURN) app.innerHTML = '<div class="err">The forum could not be reached. Check your connection and reload.</div>'; });
+  return view.catch(() => { if (turn === TURN) app.innerHTML = '<div class="err">' + tr("The forum could not be reached. Check your connection and reload.") + '</div>'; });
 }
 
 async function init() {
+  await speak(wanted()); langPicker();
   try { const m = await getJSON("/api/me"); ME = m.user; if (m.interface) INTERFACE = m.interface; } catch (e) { ME = null; }
   renderWho();
   const back = load(RETURN_KEY);     // back from signing in: return to the page it started on (a draft, usually)

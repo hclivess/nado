@@ -169,3 +169,10 @@ Build it from scratch as a small `aiohttp` + vanilla-JS service on `quorum.nadoc
 wallet login** as the headline feature — already proven to work with the real post-quantum crypto. It reuses
 the node's stack end-to-end, gets Sybil resistance from on-chain identity, and doubles as the debate layer
 for treasury governance. Give me the go-ahead on §11 and I'll stand up the MVP (§10).
+
+### Languages
+
+The forum speaks the wallet's 17 languages. The English text in the page is the key (`tr("…")` in `forum/static/app.js`,
+`data-t` in `index.html`); each language's table is `forum/static/lang/<code>.json`. A new text needs an entry in all
+sixteen tables: `tests/test_the_forum_speaks_every_language.py` names what is missing. What people write stays in the
+language they wrote it in.

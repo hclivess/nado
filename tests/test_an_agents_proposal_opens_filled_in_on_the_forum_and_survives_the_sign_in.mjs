@@ -36,7 +36,7 @@ function load(hash, me) {
   const el = (id) => (els[id] = els[id] || { id, innerHTML: "", textContent: "", value: "", disabled: false, onclick: null, querySelectorAll: () => [], querySelector: () => null, addEventListener: () => {}, style: {} });
   const loc = { hash, pathname: "/", search: "", origin: "https://forum.nadochain.com", href: "https://forum.nadochain.com/" + hash };
   const ctx = {
-    document: { getElementById: (id) => {
+    document: { documentElement: {}, querySelectorAll: () => [], getElementById: (id) => {
       if (["app", "who"].includes(id)) return el(id);
       const html = els.app ? els.app.innerHTML + (els.who ? els.who.innerHTML : "") : "";
       if (!new RegExp(`id="${id}"`).test(html)) return null;
@@ -46,6 +46,7 @@ function load(hash, me) {
       return e;
     } },
     location: loc, URLSearchParams, Date, JSON, String, Math, Promise, setTimeout, console,
+    navigator: { languages: ["en"] },
     history: { replaceState: (_s, _t, url) => { loc.hash = url.slice(url.indexOf("#")) || ""; } },
     localStorage: { getItem: (k) => (k in disk ? disk[k] : null), setItem: (k, v) => { disk[k] = String(v); }, removeItem: (k) => { delete disk[k]; } },
     window: { addEventListener: () => {}, scrollTo: () => {} },
@@ -101,7 +102,7 @@ ok(!/_Drafted/.test(mcp) && /Drafted with the NADO MCP \(nado_propose\)\."/.test
 p = load("#/b/proposals", { address: "ndoabc", can_post: true, role: "user" }); await p.tick();
 ok(p.ctx.document.getElementById("ntTitle").value === "" && !/Your draft/.test(p.els.app.innerHTML), "with no draft, the title is empty");
 ok(p.ctx.document.getElementById("ntBody").value === RULES.skeleton, "...and the body starts from the proposal skeleton: every heading, the areas, what each holds");
-ok(/A proposal needs a title of 10–120 characters, an <b>Area<\/b> line, a <b>Reward<\/b> line \(the NADO you ask from the treasury[^)]*\) and the sections <b>Summary<\/b> \(20\+ characters\), <b>Motivation<\/b> \(60\+ characters\), <b>Proposal<\/b> \(100\+ characters\)/.test(p.els.app.innerHTML),
+ok(/A proposal needs a title of 10 to 120 characters.*<b>Area<\/b>: .*<b>Reward<\/b>: the NADO you ask from the treasury.*<b>Summary<\/b>: at least 20 characters.*<b>Motivation<\/b>: at least 60 characters.*<b>Proposal<\/b>: at least 100 characters/.test(p.els.app.innerHTML),
   "the board says what a proposal needs, from the forum's own rules — its Reward line too");
 p_refuse = true; p.ctx.document.getElementById("ntTitle").value = "x";
 await p.ctx.document.getElementById("ntPost").onclick(); await p.tick();
@@ -132,7 +133,7 @@ ok(/No treasury vote for it yet/.test(p.els.rewardTally && p.els.rewardTally.tex
 TREAS = { ...TREAS, proposals: [{ recipient: "ndoauthor", amount: "2500000000", memo, approving_shares: 1, voters: 1, status: "open" },
                                  { recipient: "ndoother", amount: "2500000000", memo, approving_shares: 9, voters: 9, status: "open" }] };
 p = load("#/t/7", null); await p.tick();
-ok(/treasury vote: 1 of 3 share\(s\) needed · 1 voter\(s\) · open/.test(p.els.rewardTally.textContent) && !/9 of/.test(p.els.rewardTally.textContent),
+ok(/Treasury vote: 1 of the 3 shares needed · Voters: 1 · open/.test(p.els.rewardTally.textContent) && !/9 of/.test(p.els.rewardTally.textContent),
   "an open treasury vote for exactly this spend is found and its tally shown; one to someone else is not");
 THREAD.thread.reward = "9000000000000"; TREAS.proposals = [];
 p = load("#/t/7", null); await p.tick();

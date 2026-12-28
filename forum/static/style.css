@@ -141,3 +141,9 @@ a.ulink { font-weight: 600; }
 }
 a.ulink { text-decoration: none; }
 a.ulink:hover { text-decoration: underline; }
+
+/* The site bar scrolls sideways on a phone, and the language picker is its last item: it stays pinned to the edge,
+   or a reader who cannot read the page never finds the way to change it. */
+@media (max-width: 640px) {
+  #nadoSiteBar .langsel { position: sticky; inset-inline-end: 0; z-index: 1; width: 84px; background-color: #0b1513; }
+}

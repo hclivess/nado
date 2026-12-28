@@ -24,11 +24,12 @@
 <!-- the official sites, the strip every NADO page opens with (tests/test_every_official_page_links_the_other_official_sites.py) -->
 <nav id="nadoSiteBar" aria-label="NADO">
   <a href="https://nadochain.com/" class="home">nadochain.com</a>
-  <a href="https://get.nadochain.com/">Wallet</a>
+  <a href="https://get.nadochain.com/" data-t="Wallet">Wallet</a>
   <a href="https://dex.nadochain.com/">DEX</a>
-  <a href="https://airdrop.nadochain.com/">Airdrop</a>
-  <a href="https://nadochain.com/apps">Apps</a>
-  <a href="https://forum.nadochain.com/" aria-current="page">Forum</a>
+  <a href="https://airdrop.nadochain.com/" data-t="Airdrop">Airdrop</a>
+  <a href="https://nadochain.com/apps" data-t="Apps">Apps</a>
+  <a href="https://forum.nadochain.com/" aria-current="page" data-t="Forum">Forum</a>
+  <select id="lang" class="langsel" aria-label="Language"></select>
 </nav>
 <div class="wrap">
 <header>
@@ -36,9 +37,9 @@
   <h1>NADO <span class="a">Forum</span></h1>
   <div id="who" class="who"></div>
 </header>
-<main id="app"><div class="loading">Loading…</div></main>
+<main id="app"><div class="loading" data-t="Loading…">Loading…</div></main>
 <footer>
-  Wallet-native · post-quantum · <a href="https://get.nadochain.com">get a wallet</a> ·
+  <span data-t="Your wallet is your account.">Your wallet is your account.</span> <a href="https://get.nadochain.com" data-t="Get a wallet">Get a wallet</a> ·
   <a href="https://nadochain.com">nadochain.com</a>
 </footer>
 </div>
