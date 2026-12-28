@@ -491,7 +491,7 @@ def _topics(con, where, args, limit, mod=False, pinned_first=False):
     The opening post is NOT a reply: until 2026-12-28 the count included it, so an unanswered topic said "1 replies"."""
     # `where` is one of this file's own constants, never a visitor's text; every value is a bound parameter
     rows = con.execute(
-        "SELECT t.*, b.slug AS board, b.title AS board_title, "  # nosec B608
+        "SELECT t.*, b.slug AS board, b.title AS board_title, "  # nosec B608 # `where` is a constant of this file, every value is bound
         "MAX(0, (SELECT COUNT(*) FROM posts p WHERE p.thread_id=t.id AND p.deleted=0) - 1) AS replies, "
         "(SELECT p.author FROM posts p WHERE p.thread_id=t.id AND p.deleted=0 ORDER BY p.id DESC LIMIT 1) AS last_author, "
         "(SELECT substr(p.body_md, 1, 240) FROM posts p WHERE p.thread_id=t.id AND p.deleted=0 ORDER BY p.id LIMIT 1) AS excerpt "
