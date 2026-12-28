@@ -10,7 +10,7 @@ tools/actor.py validates it and builds the standard command line. Pinned:
      no arm, a transacting command that names nothing it transacts with, a directory that is not its id);
   3. the standard invocation: global inputs before the command (argparse's top-level options), the command's after it, a
      true boolean as its bare flag, a false one left out; a missing required input, an unknown input or command refused;
-  4. the three actors the node already runs are described (otc-watchtower, land-agent, otc-market-maker), the operator's
+  4. the actors this repository holds are described (otc-watchtower, otc-market-maker; Land's own agent lives with Land), the operator's
      own job marked so;
   5. otc_mm.py names its commands — an unknown one is refused before a key loads, where it used to start the daemon.
 
@@ -27,7 +27,7 @@ import actor as A   # noqa: E402
 
 # 1
 manifests = sorted(glob.glob(os.path.join(ROOT, "actors", "*", "actor.json")))
-T.check("there are actors to hold to the standard", len(manifests) >= 3, manifests)
+T.check("there are actors to hold to the standard", len(manifests) >= 2, manifests)
 for p in manifests:
     errs = A.validate(p)
     T.check(f"{os.path.relpath(p, ROOT)} is a valid actor", not errs, errs)
@@ -77,9 +77,11 @@ ok, errs = refused(lambda m: None, "its id", dirname="not-the-id")
 T.check("the manifest's directory is its id", ok, errs)
 
 # 3 — the standard invocation
-la = json.load(open(os.path.join(ROOT, "actors", "land-agent", "actor.json")))
+la = {"runtime": {"lang": "python3", "entry": "scripts/builder.py"},                # an actor with inputs of its own before the command
+      "inputs": {"server": {"type": "string", "cli": "--server"}, "keys": {"type": "string", "cli": "--keys"}},
+      "commands": {"build": {"inputs": {"plot": {"type": "integer", "cli": "--plot", "required": True}, "file": {"type": "string", "cli": "--file", "required": True}}}}}
 argv, env = A.command_line(la, "build", {"server": "https://s", "keys": "k.json", "plot": "5", "file": "h.json"})
-T.check("global inputs before the command, the command's after it", argv == ["python3", "scripts/land_agent.py", "--server", "https://s", "--keys", "k.json", "build", "--plot", "5", "--file", "h.json"], argv)
+T.check("global inputs before the command, the command's after it", argv == ["python3", "scripts/builder.py", "--server", "https://s", "--keys", "k.json", "build", "--plot", "5", "--file", "h.json"], argv)
 wt = json.load(open(os.path.join(ROOT, "actors", "otc-watchtower", "actor.json")))
 T.check("a true boolean is its bare flag, a false one is left out", A.command_line(wt, "scan", {"submit": "true", "loop": "60"})[0][2:] == ["scan", "--submit", "--loop", "60"]
         and A.command_line(wt, "scan", {"submit": "false"})[0][2:] == ["scan"])
@@ -97,19 +99,17 @@ T.check("a missing required input is refused", "is required" in (raises(lambda: 
 T.check("an unknown input is refused", "unknown input" in (raises(lambda: A.command_line(wt, "scan", {"bogus": "1"})) or ""))
 T.check("an unknown command is refused", "no command" in (raises(lambda: A.command_line(wt, "launch", {})) or ""))
 T.check("a value of the wrong type is refused", raises(lambda: A.command_line(wt, "scan", {"loop": "soon"})) is not None)
-# and run for real, the safe command: the land agent makes its OWN key (never a person's), private to its owner
-out = os.path.join(HOME, "agent.json")
-r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "actor.py"), "run", os.path.join(ROOT, "actors", "land-agent", "actor.json"), "newkey", f"out={out}"],
+# and run for real, through the tool: an unknown input stops there, before the actor runs or a key loads
+r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "actor.py"), "run", os.path.join(ROOT, "actors", "otc-watchtower", "actor.json"), "scan", "bogus=1"],
                    capture_output=True, text=True, timeout=120, env=dict(os.environ, HOME=HOME))
-T.check("the standard invocation runs an actor: land-agent newkey writes the agent's own key, readable by its owner alone",
-        r.returncode == 0 and os.path.exists(out) and (os.stat(out).st_mode & 0o777) == 0o600, (r.returncode, r.stderr[-300:]))
+T.check("…and by the tool itself, before the actor starts", r.returncode != 0 and "unknown input" in r.stdout + r.stderr, (r.returncode, r.stderr[-300:]))
 
 # 4
 ids = {json.load(open(p))["id"]: json.load(open(p)) for p in manifests}
-T.check("the node's three actors are described", {"otc-watchtower", "land-agent", "otc-market-maker"} <= set(ids), sorted(ids))
-T.check("…the market maker is the operator's own job (node wallet), the others anyone's (own key)",
+T.check("the node's actors are described", {"otc-watchtower", "otc-market-maker"} <= set(ids), sorted(ids))
+T.check("…the market maker is the operator's own job (node wallet), the watchtower anyone's (own key)",
         ids["otc-market-maker"]["audience"] == "operator" and ids["otc-market-maker"]["identity"]["kind"] == "node-wallet"
-        and all(ids[k]["audience"] == "anyone" and ids[k]["identity"]["kind"] == "own-key" for k in ("otc-watchtower", "land-agent")))
+        and ids["otc-watchtower"]["audience"] == "anyone" and ids["otc-watchtower"]["identity"]["kind"] == "own-key")
 
 # 5
 r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "otc_mm.py"), "wtach"], capture_output=True, text=True, timeout=60,

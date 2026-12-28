@@ -111,7 +111,7 @@ const DOMAIN_SHIELD_NSK_WIDE = "shield-nsk-v2";   // RETIRED with the wide pool 
 // Stwo note of the same wallet. Set while the Stwo pool is dormant and empty, so no note was ever made under the old form.
 const DOMAIN_SHIELD_NSK_STWO = "shield-nsk-stwo-v1";
 const DOMAIN_FORUM_LOGIN = "forum-login-v1";      // forum login challenge (matches forum/server.py)
-const DOMAIN_LAND_LOGIN = "land-login-v1";        // Land world login challenge (matches scripts/land_server.py DOMAIN)
+const DOMAIN_LAND_LOGIN = "land-login-v1";        // Land world login challenge (matches DOMAIN in Land's own repository, scripts/land_server.py)
 // MIN_TX_FEE is imported above.
 // Blocks to delay a flexibly-landing tx's earliest inclusion (min_block = tip + this) so it gossips to
 // every producer before any may include it -> identical mempools -> byte-identical blocks -> the node

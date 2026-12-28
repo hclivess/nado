@@ -80,7 +80,7 @@ async def walk():
                 all(x in page for x in ['rel="icon" type="image/svg+xml" href="/static/logo.svg"', 'href="/favicon.ico"', 'rel="apple-touch-icon"'])
                 and all(r.status == 200 for r in icons.values()) and icons["/favicon.ico"].content_type == "image/x-icon"
                 and icons["/static/logo.svg"].content_type == "image/svg+xml", {p: (r.status, r.content_type) for p, r in icons.items()})
-        other = {p: (await client.get(p)).status for p in ["/static/land.js", "/static/dex.html", "/static/../reimburse.py", "/static/%2e%2e/nado.py"]}
+        other = {p: (await client.get(p)).status for p in ["/static/interface.js", "/static/dex.html", "/static/../reimburse.py", "/static/%2e%2e/nado.py"]}
         T.check("…and nothing else of static/, nor a way out of it", all(v == 404 for v in other.values()), other)
         # 3
         v = V[0]

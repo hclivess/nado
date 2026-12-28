@@ -29,13 +29,13 @@ want = ({"site/" + os.path.basename(f)[:-5] for f in glob.glob(os.path.join(ROOT
         | {"app/" + os.path.basename(f)[:-5] for f in glob.glob(os.path.join(ROOT, "static", "*.html"))}
         | {"doc/" + os.path.relpath(f, os.path.join(ROOT, "doc")).rsplit(".", 1)[0]
            for f in glob.glob(os.path.join(ROOT, "doc", "**", "*.md"), recursive=True) + glob.glob(os.path.join(ROOT, "doc", "*.txt"))})
-check(f"every site page, app page and doc is listed ({len(want)})", ids == want and len(want) >= 150, sorted(ids ^ want)[:8])
+check(f"every site page, app page and doc is listed ({len(want)})", ids == want and len(want) >= 140, sorted(ids ^ want)[:8])
 check("a kind filter lists only that kind", {p["kind"] for p in data("nado_pages", {"kind": "doc"})["pages"]} == {"doc"})
 
 # 2
 url = {p["id"]: p["url"] for p in data("nado_pages", {})["pages"]}
 check("the site's pages carry nadochain.com's own paths", url["site/index"] == "https://nadochain.com/" and url["site/apps"] == "https://nadochain.com/apps")
-check("an app page carries its subdomain, the wallet get.nadochain.com", url["app/land"] == "https://land.nadochain.com/"
+check("an app page carries its subdomain, the wallet get.nadochain.com", url["app/bet"] == "https://bet.nadochain.com/"
       and url["app/interface"] == "https://get.nadochain.com/" and url["app/api"] == "https://get.nadochain.com/static/api.html")
 check("a doc carries its file on GitHub", url["doc/renewal"] == "https://github.com/hclivess/nado/blob/main/doc/renewal.md")
 
@@ -43,7 +43,7 @@ check("a doc carries its file on GitHub", url["doc/renewal"] == "https://github.
 w = data("nado_read", {"page": "app/interface"})
 check("the wallet reads as words, without its scripts or styles", "NADO Wallet" in w["title"] and "Your wallet is encrypted on this device" in w["text"]
       and "function" not in w["text"] and "{display" not in w["text"], w["text"][:200])
-check("a page is also read by its url", data("nado_read", {"page": "https://land.nadochain.com/"})["id"] == "app/land")
+check("a page is also read by its url", data("nado_read", {"page": "https://bet.nadochain.com/"})["id"] == "app/bet")
 big = max((p for p in data("nado_pages", {"kind": "doc"})["pages"]), key=lambda p: p["chars"])
 parts, off = [], 0
 while True:

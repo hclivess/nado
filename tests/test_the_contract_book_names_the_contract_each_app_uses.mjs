@@ -12,9 +12,12 @@ const constant = (f, name) => (read(f).match(new RegExp(`^(?:export )?const ${na
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const FILE = { ttt: "tictactoe" };       // the one app whose file is not named after its slug
+const ELSEWHERE = new Set(["land"]);     // its page is in its own repository, whose tests compare its CID with this book
 for (const [cid, slug] of Object.entries(APP_CONTRACTS)) {
-  const own = constant((FILE[slug] || slug) + ".js", "CID");
-  check(`${slug}: the book holds the app's own contract`, own === cid, `app ${own}, book ${cid}`);
+  if (!ELSEWHERE.has(slug)) {
+    const own = constant((FILE[slug] || slug) + ".js", "CID");
+    check(`${slug}: the book holds the app's own contract`, own === cid, `app ${own}, book ${cid}`);
+  }
   check(`${slug}: the lobby knows its name, picture and line`, APP_ADS.some((a) => a.slug === slug));
 }
 // the other way round: an app with a contract of its own has a line in the book (this is what a NEW app forgets)

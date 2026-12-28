@@ -69,9 +69,6 @@ PINS = {
     # hexholm re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrade): open() writes rv = 2, the open rules
     # (island, rolls and scrolls from the table id). Old pin 73c3c007... is in git history (d1bbbfc0).
     "hexholm": "abe5ea8f12c4fdf4797e1b5633dfe4f9",
-    # land, 2026-11-11: the Land contract (new; no earlier build to match) — it shipped without a pin (#189). Measured
-    # the same way: the exec node's code for e7dfe9aa3cbb4b0c... hashes to this value.
-    "land": "29247a8ec984c6b3497de7eb0cd597ae",
     # airdrop, 2026-12-13 (#224): new — no earlier build to match; open campaigns (create_open / grant) added before its
     # first deploy. Its cid is fixed by this code: the relay's deployer + nonce a5 -> 1ddc97b89bc990dbc87bf2191285efa1
     # (static/interface.js AIRDROP_CID); a change here moves that cid.
@@ -139,7 +136,7 @@ GAMES = sorted(f[:-3] for f in os.listdir(os.path.join(_harness.ROOT, "execnode"
 T.check("1. the %d contracts are the pinned ones" % len(PINS), GAMES == sorted(PINS), sorted(set(GAMES) ^ set(PINS)))
 builds = {g: json.loads(json.dumps(importlib.import_module("execnode.games." + g).build())) for g in GAMES}
 moved = {g: h(c) for g, c in builds.items() if h(c) != PINS.get(g)}
-T.check("1. every build() is byte-identical to the deployed code (2cb36e73; reversi, dex, nft, land: as PINS says)", not moved, moved)
+T.check("1. every build() is byte-identical to the deployed code (2cb36e73; reversi, dex, nft: as PINS says)", not moved, moved)
 ex = {k: h(v["code"]) for k, v in zkvm_examples.LIBRARY.items()}
 T.check("1. ...and so is every zkvm_examples contract", ex == EXAMPLE_PINS, ex)
 
@@ -154,9 +151,9 @@ for g, code in builds.items():
 T.check("2. every build passes zkvm2's deploy gate and carries no alghash round opcode", not bad and not rounds,
         (bad, rounds))
 
-# land's build(issuer, planet) names WHO issues its plots and WHICH planet — deployment values, not an instruction set;
-# both default to the deployed contract's, so build() above is the pinned code. Any other parameter is refused by name.
-DEPLOY_ARGS = {"land": ["issuer", "planet"]}
+# A builder's parameter is a deployment value (who issues, which planet: Land's contract, now in Land's own repository, has
+# two), never an instruction set. No contract here has one today; a new one is named here with its reason.
+DEPLOY_ARGS = {}
 sigs = {g: inspect.signature(importlib.import_module("execnode.games." + g).build).parameters for g in GAMES}
 with_isa = [g for g in GAMES if list(sigs[g]) != DEPLOY_ARGS.get(g, [])]
 T.check("3. no builder takes an instruction-set argument", not with_isa, with_isa)

@@ -281,6 +281,13 @@ async def legacy_static_redirect(request):
     raise web.HTTPFound("/static/interface." + request.match_info["ext"])
 
 
+async def land_page_moved(request):
+    """GET /static/land.html: 301 to NADO Land's own site, with the query (?plot=...) kept."""
+    # Land has its own repository and server (#278). Links to a plot were shared under this path, so it must go on
+    # leading there; a node never serves the page itself again.
+    raise web.HTTPMovedPermanently("https://land.nadochain.com/" + ("?" + request.query_string if request.query_string else ""))
+
+
 def _protocol_auth_active():
     """Whether account authentication (doc/key-rotation.md) is live on this chain generation — advertised on
     /status so wallets show the Account keys panel only where an `auth` tx can land."""
@@ -4257,6 +4264,7 @@ async def make_app(port):
         web.get("/protocol.js", protocol_js),
         web.get("/protocol.json", protocol_json),
         web.get("/static/miner.{ext:html|js|css}", legacy_static_redirect),   # old name -> interface.*
+        web.get("/static/land.html", land_page_moved),   # Land lives in its own repository and site (#278)
         web.get("/static/{path:.*}", static_handler),
     ])
     runner = web.AppRunner(app, access_log=None)

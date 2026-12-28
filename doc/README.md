@@ -82,9 +82,6 @@ source of truth; a consensus change since genesis rides a height gate, listed in
 | [actors.md](actors.md) | NADO actors: the manifest and the standard |
 | [fast-finality.md](fast-finality.md) | **Design, not adopted** — what fast finality would take, compared with Alpenglow |
 | [signature-proofs.md](signature-proofs.md) | A STARK that SLH-DSA signatures verify (**shadow**) |
-| [land.md](land.md) | Land: one permanent planet built on titled plots |
-| [land-planet.md](land-planet.md) · [land-core.md](land-core.md) · [land-navigation.md](land-navigation.md) | Land: the planet as a body, digging to its core, finding the way |
-| [land-civilisation.md](land-civilisation.md) · [land-tech-to-flight.md](land-tech-to-flight.md) | Land: the civilisation ladder, from stone tools to flight |
 | [units.md](units.md) | The named sub-unit ladder (`dag`…`eli`) — a display convention over the raw-integer ledger, honoring the people behind NADO |
 
 ## Zero-knowledge / proof-system documents

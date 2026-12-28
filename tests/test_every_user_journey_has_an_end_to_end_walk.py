@@ -57,10 +57,8 @@ JOURNEYS = {
     "the 2022 claim": (["static/reimburse.html"], [T_ + "test_the_2022_claim_page_signs_in_the_browser_and_sends_no_key.mjs"]),
     "NFT: mint, list, buy": (["static/nft.html"], [T_ + "test_a_file_drop_replaces_the_os_file_picker.mjs"]),
     "autogame": (["static/autogame.html"], [T_ + "autogame_ui_test.py", T_ + "autogame_daily_play.mjs"]),
-    "Land: walk, build, farm, fly, trade, quest": (
-        ["static/land.html", "static/api.html"],
-        [T_ + "test_a_field_is_tilled_sown_and_harvested_in_the_page.mjs", T_ + "test_a_pilot_takes_off_flies_lands_and_docks_a_craft_in_the_page.mjs",
-         T_ + "test_a_quest_is_taken_from_the_elder_and_handed_in_in_the_page.mjs", T_ + "test_an_offer_is_posted_at_a_trading_stand_in_the_page.mjs"]),
+    "an agent reads the API page and every other page": (          # Land's own journeys are walked in Land's repository
+        ["static/api.html"], [T_ + "test_the_mcp_reads_every_page_and_doc_of_the_domain_and_nothing_outside_it.py"]),
     "desktop app: a new address reads as not started, renewals run": (
         [], [T_ + "test_a_renewer_shows_a_new_address_as_not_started_not_as_offline.py",
              T_ + "test_every_renewer_renews_on_a_tap_on_its_rhythm_and_tries_again.py"]),

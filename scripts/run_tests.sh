@@ -74,11 +74,6 @@ NATIVE_ONLY=""      # tests FATAL under NADO_ALLOW_PYTHON_KERNELS (certify the s
 #   605 s down to test_proof_query_full 63 s, with execnode/stark in G9 slice 4, which also took the proving out of
 #   test_zk_review_2026_09_24 and test_review_round2.)
 SLOW="
-test_the_clouds_stand_in_the_pages_sky_where_the_reference_puts_them 420
-test_far_buildings_stand_on_the_page_beyond_the_view_distance_as_boxes_in_one_draw 200
-test_people_on_the_page_are_makehuman_bodies_drawn_in_one_instanced_pass 240
-test_a_part_is_chosen_in_the_bag_placed_into_its_neighbours_and_flown_as_a_craft_in_the_page 300
-test_far_trees_stand_on_the_page_beyond_the_view_distance 116
 test_hexholm_engine_conserves_resources 137
 test_msg_ratchet 122
 test_fork_resolution_pruned 105

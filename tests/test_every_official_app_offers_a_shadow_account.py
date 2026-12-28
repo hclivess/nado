@@ -66,7 +66,9 @@ check("0. the list and the official app pages were found", len(allow) >= 17 and 
 check("1. every official app that signs through the wallet offers a private account", apps <= allow, sorted(apps - allow))
 check("1. the DEX and lending are among them",
       {"https://dex.nadochain.com", "https://lend.nadochain.com"} <= (apps & allow))
-check("2. no stale entry: every listed origin is an official app page", allow <= apps, sorted(allow - apps))
+ELSEWHERE = {"https://land.nadochain.com"}   # its page is in its own repository, whose tests look it up in this list
+check("2. no stale entry: every listed origin is an official app page", allow - ELSEWHERE <= apps,
+      sorted(allow - ELSEWHERE - apps))
 check("3. the card offers EXEC_SIGN_ALLOW and the restore scan reads it",
       re.search(r'for \(const o of EXEC_SIGN_ALLOW\) \{ const op = document\.createElement\("option"\)', js) is not None
       and "function shadowCandidateOrigins() { return [...new Set([...shadowOrigins(), ...EXEC_SIGN_ALLOW])]; }" in js)

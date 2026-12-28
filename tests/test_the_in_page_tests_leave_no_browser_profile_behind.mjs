@@ -27,7 +27,7 @@ try {
 } finally { rmSync(dir, { recursive: true, force: true }); }
 const tests = readdirSync(join(ROOT, "tests")).filter((f) => f.endsWith(".mjs") && !f.startsWith("_") && f !== "test_the_in_page_tests_leave_no_browser_profile_behind.mjs").map((f) => [f, readFileSync(join(ROOT, "tests", f), "utf8")]).filter(([, s]) => /mkdtempSync\(join\(tmpdir\(\), "cdp-[a-z]+-"\)\)/.test(s));   // EVERY test-made profile, not
 // only cdp-landlive-: ten tests named theirs otherwise and had none of the three below (84 profiles, 3.3 GB, 2026-11-17)
-ok(tests.length >= 30, `(${tests.length} in-page tests make a Chrome profile in the temp directory)`);
+ok(tests.length >= 3, `(${tests.length} in-page tests make a Chrome profile in the temp directory)`);
 const bad = (pred) => tests.filter(([, s]) => !pred(s)).map(([f]) => f);
 let b = bad((s) => /"about:blank"\], \{ stdio: "ignore", detached: true \}\)/.test(s));
 ok(!b.length, "each starts Chrome in its own process group " + (b.length ? JSON.stringify(b) : ""));

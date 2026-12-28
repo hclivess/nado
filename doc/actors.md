@@ -113,5 +113,4 @@ the same function, so a person running an actor locally and a runner running it 
 | id | audience | what it does |
 |---|---|---|
 | `otc-watchtower` | anyone | expires stale cross-chain orders, relays revealed secrets (dry-run unless `--submit`) |
-| `land-agent` | anyone | builds, gathers, crafts and trades in Land as its own identity, for a plot owner who invited it |
 | `otc-market-maker` | operator | keeps the cross-chain book filled from the node wallet (`nado-otc-mm.service`) |

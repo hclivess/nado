@@ -103,6 +103,5 @@ copy is deliberately never refreshed from the checkout.
 - `scripts/install-timers.sh`: deleted — the reconciler replaces it.
 - OTC market maker: `otc_mm.py watch` run from a session worktree (it stopped with the session, while real orders
   were filled and waiting for it) → `scripts/otc_mm.py` + `deploy/units/nado-otc-mm.service` (2026-11-04).
-- Land world server: new, declared from the start → `scripts/land_server.py` + `deploy/units/nado-land.service`
-  (2026-11-06), behind `website/nginx-land.nadochain.com.conf` at land.nadochain.com/land/. Its own process, not a loop
-  in the node, because it holds every player's connection and a game outage must never touch the chain.
+- Land world server: declared here 2026-11-06, in Land's own repository since 2026-12-28 (its deploy script installs
+  `nado-land.service`). This manifest no longer names it, so a node update neither rewrites nor restarts it.

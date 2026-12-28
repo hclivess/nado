@@ -37,9 +37,9 @@ import time
 # at the front of this pattern costs ~0.5 s over the 7.7 MB i18n.js, and a cold page walks the whole graph.)
 HTML_REF_RE = re.compile(rb'((?:src|href)=")(/static/[A-Za-z0-9_./-]+)(?:\?v=[A-Za-z0-9_.-]*)?(")')
 _HTML_FAST = re.compile(rb'="(/static/[A-Za-z0-9_./-]+)(?:\?v=[A-Za-z0-9_.-]*)?"')
-# A page's import map: {"imports": {"three/webgpu": "/static/land-three-webgpu.js"}} names module FILES by path, inside
+# A page's import map: {"imports": {"three/webgpu": "/static/three-shim.js"}} names module FILES by path, inside
 # an inline <script type="importmap"> where no src= / href= stands. INVARIANT: they are references like any other and get
-# the file's version — unstamped, land.html's two shims were the only files of the page's graph served without ?v=
+# the file's version — unstamped, the two shims of Land's page (in its own repository since) were the only files of its graph served without ?v=
 # (no-cache from the node, max-age=14400 from the CDN in front of it): a browser holding yesterday's shim beside today's
 # three.tsl.js loads two copies of three, and the page is black (#186; the 2026-11-06 failure by another road).
 # A mapped PREFIX ("three/addons/": "/static/vendor/three/addons/") names no file and is left alone.
@@ -52,7 +52,7 @@ _IMPORT_CTX = re.compile(rb'(?:\bfrom|\bimport)\s*\(?\s*$')
 # Absolute asset literals in JS ("/static/theme.css"). Code/style/image types and .bin — the people's binary data
 # (static/human/crew.bin, wear.bin): a fetch of a data file under a fixed URL kept the OLD bytes (2026-11-12: wear.bin
 # fetched force-cache held the hair build's file and no garment showed on a page that had seen it; Cloudflare's edge
-# holds an unstamped file for hours besides). JSON stays out: land-recipes.json is fetched no-store on purpose.
+# holds an unstamped file for hours besides). JSON stays out: a page fetches it no-store on purpose.
 JS_ASSET_RE = re.compile(rb'(["\'])(/static/[A-Za-z0-9_./-]+?\.(?:m?js|css|svg|png|jpe?g|webp|gif|ico|woff2?|wasm|bin))'
                          rb'(?:\?v=[A-Za-z0-9_.-]*)?(["\'])')
 

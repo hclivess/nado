@@ -32,11 +32,9 @@ def test_documentation_only_does_not_restart():
 def test_anything_executable_restarts():
     # the whole point: one code path among many doc paths still restarts
     assert not _only_inert(["doc/nado-key.md", "protocol.py"])
-    # the people's data and the offline converters (2026-11-12: four pushes restarted the fleet for hair and clothes
-    # files; the operator had excluded the game on the 6th) — inert; the wallet's own static files still restart
-    assert _only_inert(["static/human/wear.bin", "static/human/hair_bob02.png"])
-    assert _only_inert(["tools/human/build_wear.py", "static/land-human.js", "tests/test_x.mjs"])
-    assert not _only_inert(["static/human/wear.bin", "ops/static_versions.py"])
+    # offline tools and tests are never read by a node; anything beside them still restarts
+    assert _only_inert(["tools/build_i18n.py", "tests/test_x.mjs"])
+    assert not _only_inert(["tools/build_i18n.py", "ops/static_versions.py"])
     assert not _only_inert(["ops/self_update.py"])
     assert not _only_inert(["nado.py"])
     assert not _only_inert(["loops/core_loop.py"])
@@ -52,22 +50,11 @@ def test_served_assets_restart():
     assert not _only_inert(["website/index.html"])
 
 
-def test_a_land_game_update_does_not_restart():
-    # "do not restart nado nodes for this!!! make an exception as there is for docs" (operator, 2026-11-06): the Land
-    # page, its modules, rules, vendored three.js and textures, its translations (and the i18n.js they regenerate), its
-    # world server (run as nado-land, never by this updater) and the tests are read fresh or never by the node
-    assert _only_inert(["static/land.js", "static/land.html", "static/land-mesher.js", "static/land-recipes.json"])
-    assert _only_inert(["static/vendor/three/three.webgpu.js", "static/vendor/textures/grass_col.jpg"])
-    assert _only_inert(["static/i18n_games/land.json", "static/i18n.js"])
-    assert _only_inert(["scripts/land_server.py", "scripts/land_terrain.mjs"])
-    assert _only_inert(["tests/test_a_walker_crosses_slopes_and_steps_without_jitter.mjs", "doc/land.md"])
-    # ...but a Land commit that also touches anything the node runs still restarts
-    assert not _only_inert(["static/land.js", "execnode/games/land.py"])
-    assert not _only_inert(["static/land.js", "nado.py"])
-    assert not _only_inert(["static/i18n_games/land.json", "static/i18n/wallet.json"])
-    assert not _only_inert(["scripts/land_server.py", "scripts/other_tool.py"])
-    # look-alikes of the Land prefixes are not Land
-    assert not _only_inert(["static/landing.html"])
+def test_a_generated_translation_file_does_not_restart_but_its_sources_do():
+    assert _only_inert(["static/i18n.js", "tests/test_x.mjs"])
+    assert not _only_inert(["static/i18n.js", "static/i18n/wallet.json"])
+    # Land's files live in Land's own repository: a path of that name here is a file like any other
+    assert not _only_inert(["static/land.js"])
     assert not _only_inert(["static/vendor/nado-crypto.js"])
 
 
@@ -109,7 +96,7 @@ def test_an_inert_update_is_adopted_not_restarted():
         su.working_tree_dirty = lambda: False
         su._schedule_restart = lambda: calls.append("restart") or ["nado"]
         su._stale_acted[0] = None
-        for diff, inert in (("static/land.js\ntests/test_x.mjs\ndoc/land.md", True), ("static/land.js\nnado.py", False)):
+        for diff, inert in (("tools/x.py\ntests/test_x.mjs\ndoc/jobs.md", True), ("tests/test_x.mjs\nnado.py", False)):
             su._RUNNING_HEAD, su._stale_since[0] = "aaaaaaaaaaaa", None
             su.repo_head = lambda: "bbbbbbbbbbbb"
             su._git = lambda *a, **k: diff if a[0] == "diff" else ""

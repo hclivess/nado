@@ -38,8 +38,7 @@ idx = open(os.path.join(ROOT, "website/index.html")).read()
 T.check("1. the website's own dictionary translates the two new header links in every language",
         idx.count('"nav.dex":') == idx.count('"nav.apps":') and idx.count('"nav.airdrop":') == idx.count('"nav.apps":')
         and idx.count('"nav.apps":') >= 16)
-T.check("3. a page can opt out, and Land does", 'nado-sitebar' in rt and
-        '<meta name="nado-sitebar" content="off"' in open(os.path.join(ROOT, "static/land.html")).read())
+T.check("3. a page can opt out (Land, a full-screen world in its own repository, does)", 'nado-sitebar' in rt)
 
 chrome = shutil.which("chromium-browser") or shutil.which("google-chrome") or shutil.which("chromium")
 try:

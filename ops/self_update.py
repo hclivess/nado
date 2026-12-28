@@ -97,27 +97,15 @@ if _INSTANCE and _INSTANCE != "nado" and re.fullmatch(r"nado[a-z0-9]{1,16}", _IN
 # games, which the node stamps and serves), and website/ — still restarts. A path wrongly called inert leaves the fleet running OLD code,
 # which is far worse than a needless bounce, so this list only grows with evidence that nothing loads the path.
 _INERT_PREFIXES = ("doc/",
-                   # THE LAND GAME (operator, 2026-11-06: "do not restart nado nodes for this!!! make an exception as there
-                   # is for docs"). Evidence, measured that day: no file under nado.py / ops / loops / execnode reads any of
-                   # these at import or keeps them; static/ is served through ops/static_versions.StaticVersions, which
-                   # re-stats every file within its TTL (2 s), so a running node serves a new land.js — and the i18n.js a
-                   # translation regenerates — without a restart. scripts/land_* run only as the nado-land service, which
-                   # this updater never restarted. tests/ is run by people and the pre-push hook, never by the node.
-                   "static/land.", "static/land-", "static/vendor/three/", "static/vendor/textures/",
-                   "static/i18n_games/land.json", "scripts/land_", "tests/",
-                   # …and the people's data (static/human: the body, hair and clothes binaries and textures, #172) and the
-                   # offline converters under tools/ — four pushes of 2026-11-12 (66aa92ea, 2aca010e, ad1bc57f and the
-                   # updater's own e7920488) restarted the fleet for hair and clothes files because these two were not
-                   # here; the operator: "I ALREADY TOLD YOU TO EXCLUDE THIS GAME FROM THE FLEET RESTARTS". Measured:
-                   # nothing under nado.py / ops / loops / execnode reads static/human or tools/ (the only mentions of
-                   # tools/ are in comments); static/human is served through StaticVersions like land.js, re-statted
-                   # within its TTL, so a running node serves a new wear.bin without a restart.
-                   "static/human/", "tools/")
+                   # tests/ is run by people and the pre-push hook, tools/ by people: nothing under nado.py / ops / loops /
+                   # execnode reads either. (NADO Land's files stood here too, by the operator's word that the game must
+                   # never restart the fleet; since 2026-12-28 Land has its own repository and does not touch this one.)
+                   "tests/", "tools/")
 _INERT_FILES = ("README.md", "LICENSE", "CHANGELOG.md", "static/i18n.js")
 
 
 def _only_inert(paths) -> bool:
-    """True when EVERY changed path is inert (documentation, the Land game's files, tests). Empty input is False: no
+    """True when EVERY changed path is inert (documentation, tests, offline tools). Empty input is False: no
     information means restart."""
     paths = [p for p in paths if p]
     if not paths:

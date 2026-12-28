@@ -22,8 +22,6 @@
      "files": ["nado-nft-upload.service"]},
     {"unit": "nado-otc-mm.service",       "role": "operator", "source": "repo",
      "files": ["nado-otc-mm.service"]},
-    {"unit": "nado-land.service",         "role": "operator", "source": "repo",
-     "files": ["nado-land.service"]},
     {"unit": "nado-reimburse.service",    "role": "operator", "source": "repo",
      "files": ["nado-reimburse.service"]},
     {"unit": "nado-posts.service",        "role": "operator", "source": "repo",
