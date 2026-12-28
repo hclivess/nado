@@ -47,6 +47,10 @@ def ck(cond, msg):
         fails.append(msg)
 
 
+# Apps whose page AND vhost are kept in a repository of their own. That the vhost is installed is still checked on the server.
+OWN_REPOSITORY = {"land": "hclivess/nado-land"}
+
+
 def live_games():
     """(slug, url) for every entry in the lobby marked live:true."""
     src = open(os.path.join(WEBSITE, "apps.html")).read()
@@ -80,6 +84,9 @@ def main():
         host = host_of(url)
         if not host:
             continue                     # not on its own subdomain (hub-hosted) — nothing to install
+        if host in OWN_REPOSITORY:
+            ck(not os.path.exists(os.path.join(STATIC, f"{host}.html")), f"{host} is served from {OWN_REPOSITORY[host]}, with no second copy of its page here")
+            continue
         conf = os.path.join(WEBSITE, f"nginx-{host}.nadochain.com.conf")
         # AN APP THAT LIVES IN THE WALLET (invite & earn): its vhost serves only an API and sends `/` to the wallet's
         # card — it has no page of its own to ship, and asking for static/posts.html failed CI for a file that should not exist
