@@ -55,7 +55,7 @@ This wording states the facts; Google decides whether they fit its policy.
 ## Building and uploading
 
 One package name, two signing keys: the first key's phones keep renewing with the website's build, and new phones sign up
-with the second key's once protocol.ANDROID_STORE_KEY_HEIGHT is live. apps/nado-android/build.sh makes all three:
+with the second key's from block protocol.ANDROID_STORE_KEY_HEIGHT on. apps/nado-android/build.sh makes all three:
 
 | `NADO_APK_FLAVOUR` | file | signed with | updates from |
 |---|---|---|---|

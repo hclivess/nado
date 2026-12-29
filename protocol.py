@@ -1698,7 +1698,7 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
 #                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
-#                                    ANDROID_STORE_KEY_HEIGHT ((1 << 62) = DORMANT; -> 1: the store version's signing key
+#                                    ANDROID_STORE_KEY_HEIGHT (891660; -> 1: the store version's signing key
 #                                    is a NADO app, and the first signing key only renews a live binding of its own)
 #                                    DEVICE_KIND_CAP_HEIGHT (838200, L1 height = epoch 13970; -> 1: no kind of device
 #                                      holds more than two thirds of the dividend or open-lane weight),
@@ -2503,8 +2503,8 @@ ANDROID_KEY_RENEW_ONLY_APPS = ("com.nadochain.lease",)
 # drop the first pair — it would end the renewals of every phone that still runs that version (the operator refused a
 # cutoff). ACCEPTED: a phone bound under the first key can swap versions and hold a second identity; that set only
 # shrinks. An update through key rotation still reports the OLDEST certificate, so it stays a first-key phone.
-# Dormant until the operator sees the design tested; below the height the store key is refused like any other signer.
-ANDROID_STORE_KEY_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1
+# Below the height the store key is refused like any other signer.
+ANDROID_STORE_KEY_HEIGHT = 891660 if CHAIN_GENERATION == 29 else 1
 ANDROID_STORE_APP = ("com.nadochain.lease", "7db8fe0724b8fa77f075d6068429f4eefe323e09af76b349f96c4986436e5e54")   # CN=NADO, RSA 4096
 # ---------------------------------------------------------------------------------------------------------------
 # A CHIP STAYS WITH ITS LIVE IDENTITY, AND ITS KEY IS RSA (2026-12-16 audit of the NADO app's chip enrolment).
