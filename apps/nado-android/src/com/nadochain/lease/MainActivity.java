@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.main);
+        edges(findViewById(android.R.id.content));
         // THE VERSION IS ON THE SCREEN (#248, "INCLUDE VERSION DISPLAY"): read from the installed package, never a literal
         try { ((TextView) findViewById(R.id.ver)).setText(getString(R.string.version,
                 getPackageManager().getPackageInfo(getPackageName(), 0).versionName)); }
@@ -49,7 +50,10 @@ public class MainActivity extends Activity {
         findViewById(R.id.bgBattery).setOnClickListener(v -> {
             Wake.seen(this);
             // already exempt and paused all the same: the switch left is on Android's own page for this app
-            settings(free() ? new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))
+            // the Play Store build may not raise Android's own dialog (AndroidManifest.xml): the app's page, and what to press there
+            boolean ask = !free() && asks();
+            if (!free() && !ask) Toast.makeText(this, getString(R.string.batteryHint), Toast.LENGTH_LONG).show();
+            settings(!ask ? new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))
                             : new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())),
                      new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
         });
@@ -74,7 +78,7 @@ public class MainActivity extends Activity {
             }).start();
         });
         findViewById(R.id.renew).setOnClickListener(v -> {
-            if (outdated(last)) { view(Renew.APK); return; }        // the button says so (show)
+            if (outdated(last)) { view(Auto.moved(last.err) ? Auto.NEW_APP : update()); return; }        // the button says so (show)
             // RENEWS NOW, AND SAYS WHAT IT EARNS: closer than Plan.MIN_GAP epochs to the last renewal the node renews the
             // lease and leaves fidelity as it is (protocol.fidelity_step) — the owner hears that once, before it is sent
             if (last != null && last.earnsIn > 0 && last.secs > 0)
@@ -94,6 +98,7 @@ public class MainActivity extends Activity {
         android.widget.Switch rep = findViewById(R.id.reports);
         rep.setChecked(Report.on(this));
         rep.setOnCheckedChangeListener((b1, on) -> Report.set(this, on));
+        findViewById(R.id.privacy).setOnClickListener(v -> view("https://nadochain.com/privacy"));   // Google Play asks for it in the app too
         findViewById(R.id.paste).setOnClickListener(v -> {
             String a = clip();
             if (!Lease.valid(a)) { Toast.makeText(this, getString(R.string.pasteB), Toast.LENGTH_LONG).show(); return; }
@@ -126,7 +131,7 @@ public class MainActivity extends Activity {
                 .setOnDismissListener(d -> asking = false).show();
     }
     /** The last try was refused because this app is too old: the main button is the download until one is on its way. */
-    static boolean outdated(Auto.View v) { return v != null && !v.inFlight && Auto.old(v.err); }
+    static boolean outdated(Auto.View v) { return v != null && !v.inFlight && (Auto.old(v.err) || Auto.moved(v.err)); }
     // EVERY LINK OPENS THROUGH HERE: a phone with no browser (or one disabled) throws ActivityNotFoundException, which
     // crashed the Allow button. The tray's Allow click once did nothing at all on Windows (2026-12-16); a launch that
     // cannot happen copies the link and says so, never a crash and never a click with no answer.
@@ -165,6 +170,36 @@ public class MainActivity extends Activity {
         findViewById(R.id.bgMi).setVisibility(mi ? View.VISIBLE : View.GONE);
         findViewById(R.id.bgBox).setVisibility(Chain.address(this) != null && (!free || mi || slept > 0) ? View.VISIBLE : View.GONE);
         ((TextView) findViewById(R.id.bgB)).setText(slept > 0 ? getString(R.string.sleptB, Chain.human(this, slept)) : getString(R.string.bgB));
+    }
+
+    /** Whether this build declares the permission to raise Android's battery dialog (the Play Store build does not). */
+    boolean asks() {
+        try {
+            String[] p = getPackageManager().getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
+            return p != null && java.util.Arrays.asList(p).contains("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS");
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) { return false; }
+    }
+
+    /** Where this build's next version comes from: the manifest says it (build.sh), because the website carries one file
+     *  per signing key and the Play Store its own, and Android installs no other over this one. */
+    String update() {
+        try {
+            Bundle m = getPackageManager().getApplicationInfo(getPackageName(), android.content.pm.PackageManager.GET_META_DATA).metaData;
+            String u = m == null ? null : m.getString("com.nadochain.update");
+            if (u != null) return u;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) { android.util.Log.w("nado", "no update address", e); }
+        return Chain.WALLET;
+    }
+
+    /** FROM ANDROID 15 THE SCREEN REACHES UNDER THE STATUS AND NAVIGATION BARS (target API 35+): without this padding the
+     *  heading sits under the clock and the last line under the gesture bar. The bars keep the window's own background. */
+    static void edges(View root) {
+        if (android.os.Build.VERSION.SDK_INT < 35) return;
+        root.setOnApplyWindowInsetsListener((v, in) -> {
+            android.graphics.Insets i = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            return android.view.WindowInsets.CONSUMED;
+        });
     }
 
     String clip() {

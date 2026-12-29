@@ -1,21 +1,44 @@
 #!/usr/bin/env bash
 # Builds nado-lease.apk with the Android SDK's own tools — no Gradle: javac -> R8 (with BouncyCastle, the one library) ->
-# aapt2 -> zipalign -> apksigner. Needs ANDROID_HOME (platforms;android-34, build-tools;34.0.0) and a JDK 17.
+# aapt2 -> zipalign -> apksigner. Needs ANDROID_HOME (platforms;android-36, build-tools;36.0.0) and a JDK 17.
 #   apps/nado-android/build.sh [out.apk]
 # The APK is signed with the app's RELEASE key at $NADO_APK_KEYSTORE (default ~/.nado-android/release.jks). That key
 # signs THE APP, not anyone's wallet — but every later version must be signed with the same one or phones refuse the
 # update, so it is created once and kept, never in the repository.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-SDK=${ANDROID_HOME:-/opt/android-sdk}; BT=$SDK/build-tools/34.0.0; JAR=$SDK/platforms/android-34/android.jar
-OUT=${1:-$here/build/nado-lease.apk}
-KS=${NADO_APK_KEYSTORE:-$HOME/.nado-android/release.jks}
+SDK=${ANDROID_HOME:-/opt/android-sdk}; BT=$SDK/build-tools/36.0.0; JAR=$SDK/platforms/android-36/android.jar
+# THREE BUILDS OF ONE SOURCE (#263). `first` = the first signing key: updates for the phones that already run it, for good.
+# `site` = the second key (protocol.ANDROID_STORE_APP), for new phones from the website. `store` = the bundle for the Play
+# Store, signed for upload; Google signs what phones receive with the second key, so `site` and `store` replace each other.
+FLAVOUR=${NADO_APK_FLAVOUR:-first}; KD=$HOME/.nado-android
+case $FLAVOUR in
+  first) KS=$KD/release.jks;     UPDATE=https://get.nadochain.com/static/nado-lease.apk; F=nado-lease.apk ;;
+  site)  KS=$KD/play.jks;        UPDATE=https://get.nadochain.com/static/nado-app.apk;   F=nado-app.apk ;;
+  store) KS=$KD/play-upload.jks; UPDATE="https://play.google.com/store/apps/details?id=com.nadochain.lease"; F=nado-app.aab ;;
+  *) echo "NADO_APK_FLAVOUR is first, site or store"; exit 1 ;;
+esac
+OUT=${1:-$here/build/$F}
+KS=${NADO_APK_KEYSTORE:-$KS}
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+MF=$W/AndroidManifest.xml
+python3 - "$here/AndroidManifest.xml" "$MF" "$FLAVOUR" "$UPDATE" <<'PY'
+import re, sys
+src, out, flavour, update = sys.argv[1:]
+s = open(src, encoding="utf-8").read()
+s, n = re.subn(r'(android:name="com.nadochain.update" android:value=")[^"]*', lambda m: m[1] + update, s)
+assert n == 1, "the manifest names its update address once"
+if flavour == "store":
+    s, n = re.subn(r'\n *<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>', "", s)
+    assert n == 1, "the battery permission is declared once"
+open(out, "w", encoding="utf-8").write(s)
+PY
 python3 "$here/strings.py" "$W/res"; python3 "$here/icon.py" "$W/res"; cp -r "$here/res/." "$W/res/"
 "$BT/aapt2" compile --dir "$W/res" -o "$W/res.zip"
 mkdir -p "$W/gen" "$W/cls"
-"$BT/aapt2" link -I "$JAR" --manifest "$here/AndroidManifest.xml" -o "$W/base.apk" --java "$W/gen" "$W/res.zip" --min-sdk-version 26 --target-sdk-version 34 \
-  --proguard "$W/aapt.pro"
+link() { "$BT/aapt2" link -I "$JAR" --manifest "$MF" "$@" --java "$W/gen" "$W/res.zip" --min-sdk-version 26 --target-sdk-version 36 \
+  --proguard "$W/aapt.pro"; }
+link -o "$W/base.apk"
 # the renew key signs in every offered scheme (CLAUDE.md rule 12) with BouncyCastle's ML-DSA and SLH-DSA, fetched once
 # and checked against the SHA-1 pinned HERE (not one read beside the download) — then shrunk by R8 to what Sig calls
 BC=${NADO_BCPROV:-$HOME/.nado-android/bcprov-jdk18on-1.80.jar}
@@ -61,8 +84,26 @@ java -cp "$W/h:$OJ:$BC" RenewTool "$W/k.json" "$W/k1.json"; java -cp "$W/hs:$OJ:
 grep -q '"challenge":"' "$W/k1.json" && grep -q '"code":"094D-EA6F-E73B-3176"' "$W/k1.json" && ! grep -q '"error"' "$W/k1.json" && cmp -s "$W/k1.json" "$W/k2.json" \
   || { echo "R8's shrink changed what the app computes — refusing to pack it"; exit 1; }
 echo "PASS  the shrunk app computes every scheme's key and the challenge exactly as the source does"
+if [ "$FLAVOUR" = store ]; then
+  # the bundle: aapt2's proto form of the same resources, laid out as one module, packed by Google's own bundletool
+  BJ=${NADO_BUNDLETOOL:-$KD/bundletool.jar}; bh=a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+  if [ ! -f "$BJ" ]; then
+    curl -sSfL -o "$BJ.tmp" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar; mv "$BJ.tmp" "$BJ"
+  fi
+  [ "$(sha256sum "$BJ" | cut -d' ' -f1)" = $bh ] || { echo "bundletool is not the pinned file"; exit 1; }
+  [ -f "$KS" ] || { echo "no upload key at $KS"; exit 1; }
+  link --proto-format -o "$W/proto.apk"
+  mkdir -p "$W/m/manifest" "$W/m/dex"; (cd "$W/m" && unzip -q ../proto.apk && mv AndroidManifest.xml manifest/)
+  cp "$W/classes.dex" "$W/m/dex/"; (cd "$W/m" && zip -qr ../base.zip .)
+  java -jar "$BJ" build-bundle --modules="$W/base.zip" --output="$W/a.aab"; java -jar "$BJ" validate --bundle="$W/a.aab" >/dev/null
+  mkdir -p "$(dirname "$OUT")"
+  jarsigner -keystore "$KS" -storepass:file "$KS.pass" -keypass:file "$KS.pass" -sigalg SHA256withRSA -digestalg SHA-256 \
+    -signedjar "$OUT" "$W/a.aab" nado >/dev/null
+  jarsigner -verify "$OUT" | grep -q "jar verified"; echo "built $OUT"; exit 0
+fi
 cp "$W/base.apk" "$W/u.apk"; (cd "$W" && zip -q u.apk classes.dex)
 "$BT/zipalign" -f 4 "$W/u.apk" "$W/a.apk"
+[ "$FLAVOUR" = first ] || [ -f "$KS" ] || { echo "no signing key at $KS"; exit 1; }   # never a new key by accident
 if [ ! -f "$KS" ]; then
   mkdir -p "$(dirname "$KS")"; chmod 700 "$(dirname "$KS")"
   pw=$(head -c 24 /dev/urandom | base64 | tr -d '/+='); echo "$pw" > "$KS.pass"; chmod 600 "$KS.pass"

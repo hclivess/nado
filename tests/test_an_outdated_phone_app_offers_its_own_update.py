@@ -28,13 +28,19 @@ T.check("...within the length the app keeps of a reason", all(m.index(words.grou
 T.check("the screen, the tap and the notification all say it in the owner's language",
         main.count("Auto.say(this, v.err)") == 2 and "Auto.say(c, v.err)" in src(A + "LeaseJob.java"))
 T.check("the main button becomes the download, and goes back",
-        "setText(outdated(v) ? R.string.updateApp : R.string.renewNow)" in main and "if (outdated(last)) { view(Renew.APK); return; }" in main)
+        "setText(outdated(v) ? R.string.updateApp : R.string.renewNow)" in main and "if (outdated(last)) { view(Auto.moved(last.err) ? Auto.NEW_APP : update()); return; }" in main)
 name = re.search(r'\["android", "Android", "([^"]+)"\]', src("static/interface.js")).group(1)
-T.check("...the same file the wallet offers", f'APK = WALLET + "static/{name}"' in src(A + "Renew.java"))
+T.check("...the same file the wallet offers", f'UPDATE=https://get.nadochain.com/static/{name};' in src("apps/nado-android/build.sh")
+        and f'/static/{name}"' in src("apps/nado-android/AndroidManifest.xml"))
 r = src(A + "Rearm.java")
 T.check("an installed update forgets the refusal and its backoff",
         "ACTION_MY_PACKAGE_REPLACED.equals(a) && Auto.old(" in r and '.remove("last_error").remove("retry_at")' in r)
 t = json.loads(src("apps/nado-tray/i18n.json"))
+gone = re.search(r'boolean moved\(String err\) \{ return err != null && err\.contains\("([^"]+)"\)', auto)
+rule = re.search(r'"(register: this version of the NADO app[^"]*)', src("ops/transaction_ops.py"))
+T.check("a phone whose registration ran out under the first key is sent to the new app, in its language",
+        gone and rule and 0 <= rule.group(1).find(gone.group(1)) <= 160 - len(gone.group(1)) and len({t[l]["errMoved"] for l in t}) == 17
+        and "Auto.moved(v.err)" in main)
 T.check("both texts are in all 17 languages", len(t) == 17 and all(t[l].get(k) for l in t for k in ("errOld", "updateApp"))
         and len({t[l]["errOld"] for l in t}) == 17)
 T.done()

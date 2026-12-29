@@ -29,7 +29,7 @@ SITES = ["nadochain.com", "get.nadochain.com", "dex.nadochain.com", "airdrop.nad
 rt = open(os.path.join(ROOT, "static/i18n/runtime.js.tmpl")).read()
 T.check("1. the runtime strip names every official site",
         all(("https://" + s) in rt for s in SITES), [s for s in SITES if ("https://" + s) not in rt])
-for f in ["website/index", "website/apps", "website/emission", "website/production", "forum/static/index"]:
+for f in ["website/index", "website/apps", "website/emission", "website/production", "website/privacy", "forum/static/index"]:
     s = open(os.path.join(ROOT, f"{f}.html")).read()
     nav = s[s.index("<nav"):s.index("</nav>")]
     T.check(f"1. {f}.html opens with the same strip, naming every site", all(("https://" + x) in nav for x in SITES),

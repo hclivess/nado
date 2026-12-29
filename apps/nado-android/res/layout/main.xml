@@ -72,5 +72,7 @@
       android:thumbTint="@color/accent" android:text="@string/reports"/>
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="center" android:textSize="13sp"
       android:lineSpacingMultiplier="1.1" android:textColor="@color/dim" android:text="@string/aboutAuto"/>
+  <TextView android:id="@+id/privacy" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+      android:gravity="center" android:textSize="13sp" android:textColor="@color/accent" android:background="?android:attr/selectableItemBackground" android:text="@string/privacy"/>
 </LinearLayout>
 </ScrollView>

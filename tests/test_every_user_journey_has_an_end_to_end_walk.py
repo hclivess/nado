@@ -47,7 +47,8 @@ JOURNEYS = {
     "messages: rooms, contacts, a private conversation": (
         ["static/interface.html"], [T_ + "msg_ratchet_e2e.mjs"]),
     "the official sites reach each other": (
-        ["static/interface.html", "website/index.html", "website/apps.html", "website/emission.html", "website/production.html"],
+        ["static/interface.html", "website/index.html", "website/apps.html", "website/emission.html", "website/production.html",
+         "website/privacy.html"],
         [T_ + "test_every_official_page_links_the_other_official_sites.py"]),
     "DEX: read the price, place, take and cancel an order": (
         ["static/dex.html", "static/dex-api.html"],

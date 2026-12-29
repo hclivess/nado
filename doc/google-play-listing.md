@@ -32,7 +32,34 @@ Open source: github.com/hclivess/nado
 
 - Financial features: the app concerns a cryptocurrency, and the phone's owner can earn tokens. Declare both.
 - Mining on the device: no. The app computes no proof of work.
-- Data safety: the app sends the address, the phone's attestation certificate chain and failure reports (model, Android
-  version, the reason) to the network. A registration, with its certificates, is public on the chain.
+- Privacy policy: https://nadochain.com/privacy (website/privacy.html).
+- Data safety. Collected, tied to the wallet address, none of it sold or used for advertising:
+  - the wallet address and the renewal key's public half (required);
+  - a device identifier: SHA-256 of the ANDROID_ID Android gives this app, with the user number (required);
+  - the phone's hardware attestation certificate chain (required);
+  - failure reports: model, Android and app version, the step and the reason (optional: a switch in the app).
+- Shared: a registration, with its certificates and the device identifier, is public on the chain, permanently.
+- Deletion: failure reports on request; the chain's record cannot be deleted, by anyone. Say so where the form asks.
+- Encrypted in transit: NOT everything. get.nadochain.com is HTTPS; the other nodes the app asks (Relays.java) are plain
+  HTTP. What goes there is public data and signed registrations. Answer the form's question with "no".
+- No ads, no analytics, no location, no contacts, no health data, not a government app. Audience: adults.
+- Sign-in details for the reviewer: no account in the app; it needs a NADO address, which get.nadochain.com makes.
 
 This wording states the facts; Google decides whether they fit its policy.
+
+## Building and uploading
+
+One package name, two signing keys: the first key's phones keep renewing with the website's build, and new phones sign up
+with the second key's once protocol.ANDROID_STORE_KEY_HEIGHT is live. apps/nado-android/build.sh makes all three:
+
+| `NADO_APK_FLAVOUR` | file | signed with | updates from |
+|---|---|---|---|
+| `first` (default) | nado-lease.apk | the first key | get.nadochain.com |
+| `site` | nado-app.apk | the store's app signing key | get.nadochain.com |
+| `store` | nado-app.aab | the upload key | Google Play |
+
+1. Choose "use your own app signing key" in the console and hand over the store's app signing key with Google's own tool.
+   A key Google makes is one the network does not know, and no phone could sign up with it.
+2. Turn the console's automatic integrity protection off: it changes the app after the build was checked.
+3. Upload the .aab to a closed test. A new personal account needs 12 testers opted in for 14 days before production.
+4. Do not open the store version to new phones before the network accepts its key: a sign-up before that block is refused.

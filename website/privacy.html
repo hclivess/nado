@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NADO app — privacy policy</title>
+<meta name="description" content="What the NADO phone app sends, where it goes, what is public on the chain, how long it is kept and how to have it deleted." />
+<meta name="robots" content="index, follow" />
+<meta name="theme-color" content="#07100e" />
+<meta name="color-scheme" content="dark" />
+<link rel="canonical" href="https://nadochain.com/privacy" />
+<link rel="icon" type="image/svg+xml" href="/logo.svg" />
+<link rel="icon" sizes="any" href="/favicon.ico" />
+<link rel="apple-touch-icon" href="/logo.png" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="NADO" />
+<meta property="og:url" content="https://nadochain.com/privacy" />
+<meta property="og:title" content="NADO app — privacy policy" />
+<meta property="og:description" content="What the NADO phone app sends, what is public, and how long it is kept." />
+<meta property="og:image" content="https://nadochain.com/og-image.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="NADO" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@nadochain" />
+<meta name="twitter:image" content="https://nadochain.com/og-image.png" />
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+:root{ --page:760px }
+.policy h1{margin:34px 0 6px;font-size:clamp(28px,5vw,40px);line-height:1.15}
+.policy .sub{color:var(--muted);margin:0 0 10px}
+.policy h2{margin:32px 0 8px;font-size:21px}
+.policy p,.policy li{line-height:1.65}
+.policy ul{padding-inline-start:22px;margin:8px 0}
+.policy li{margin:8px 0}
+.policy code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+</style>
+</head>
+<body class="site">
+<!-- the official sites, the same strip static/i18n.js draws on every app page; both lists are held equal by
+     tests/test_every_official_page_links_the_other_official_sites.py -->
+<nav id="nadoSiteBar" aria-label="NADO">
+  <a href="https://nadochain.com/" class="home" aria-current="page">nadochain.com</a>
+  <a href="https://get.nadochain.com/" data-i18n="nav.wallet">Wallet</a>
+  <a href="https://dex.nadochain.com/" data-i18n="nav.dex">DEX</a>
+  <a href="https://airdrop.nadochain.com/" data-i18n="nav.airdrop">Airdrop</a>
+  <a href="https://nadochain.com/apps" data-i18n="nav.apps">Apps</a>
+  <a href="https://forum.nadochain.com/" data-i18n="nav.forum">Forum</a>
+</nav>
+<div class="wrap">
+
+  <header>
+    <a class="brand" href="/"><img src="/logo.svg" alt="" /> NADO</a>
+    <nav class="links">
+      <a href="/#what" data-i18n="nav.what">What</a>
+      <a href="/#features" data-i18n="nav.features">Features</a>
+      <a href="/#build" data-i18n="nav.build">Build</a>
+      <a href="/production" data-i18n="nav.production">Production</a>
+      <a href="/emission" data-i18n="nav.emission">Emission</a>
+      <a href="/#treasury" data-i18n="nav.treasury">Treasury</a>
+      <a href="https://github.com/hclivess/nado">GitHub</a>
+    </nav>
+    <a class="btn primary" href="https://get.nadochain.com" data-i18n="hero.open">Collect Rewards</a>
+  </header>
+
+  <main class="policy">
+    <h1>Privacy policy of the NADO app</h1>
+    <p class="sub">For the Android app <b>NADO</b> (<code>com.nadochain.lease</code>), from the NADO project. In force from 29 December 2026.</p>
+
+    <h2>In short</h2>
+    <p>The app keeps your phone registered on the NADO blockchain. For that it sends your NADO address and a certificate made by your
+      phone's security chip. A registration is public and permanent, because that is what a blockchain is. The app has no
+      advertising and no analytics, and it does not ask for your name, email, phone number, location, contacts, photos or files.</p>
+
+    <h2>What the app sends to NADO nodes</h2>
+    <ul>
+      <li><b>Your NADO address</b>, to look up your registration and to renew it.</li>
+      <li><b>The public half of the app's renewal key.</b> The key itself stays on the phone. It can renew your registration and nothing
+        else; it cannot move coins. The app never asks for your wallet's private key.</li>
+      <li><b>Your phone's hardware attestation</b>: a certificate chain from the phone's security chip. It shows that the phone is
+        genuine, that its system is unmodified, and which app asked.</li>
+      <li><b>A device identifier</b>: a one-way fingerprint (SHA-256) of the ID Android gives this app on this phone, with the number of
+        the phone's user profile. It lets one phone hold one registration.</li>
+      <li><b>A report when a sign-up or renewal fails</b>, and when a later one works: your address, the step, the reason, the
+        kind of certificate, the time, the phone's maker and model, the Android version and the app version. You can switch this off in the app under
+        “Report sign-up problems automatically”.</li>
+    </ul>
+    <p>Like any internet service, the nodes and our web servers also see the IP address a request comes from.</p>
+
+    <h2>What is public</h2>
+    <p>A registration is written to the NADO blockchain: your address, the renewal key's public half, the attestation certificates
+      and the device identifier. Anyone can read it, and copies are held by everyone who runs a node. Nobody, including us, can change
+      or delete it. Please register only if you agree to that.</p>
+    <p>Failure reports and server logs are not published.</p>
+
+    <h2>What we use it for</h2>
+    <p>To register the phone, to renew the registration, to keep one phone from being counted many times, and to find out why a
+      sign-up fails. We do not sell this data, use it for advertising, or give it to anyone other than as described here.</p>
+
+    <h2>How it travels</h2>
+    <p>The app talks to <code>get.nadochain.com</code> over an encrypted connection. When it also asks other NADO nodes, or when that site is
+      out of reach, it uses plain HTTP. What it sends there is a signed registration that becomes public anyway, or a question
+      about public data, such as the state of your address.</p>
+
+    <h2>How long it is kept</h2>
+    <ul>
+      <li><b>On the blockchain:</b> permanently.</li>
+      <li><b>Failure reports:</b> in a store of limited size, where the newest push out the oldest.</li>
+      <li><b>Web server logs, with IP addresses:</b> about two weeks.</li>
+      <li><b>On your phone:</b> until you uninstall the app or clear its data. This removes the renewal key, the settings and the history.
+        The app's data is left out of Android backups.</li>
+    </ul>
+
+    <h2>Your choices</h2>
+    <p>You can switch failure reports off, or uninstall the app; a registration that is no longer renewed runs out by itself,
+      though its record stays on the chain. To have failure reports about your address deleted, or to ask anything about this policy,
+      write to us on the <a href="https://forum.nadochain.com/">NADO forum</a> or at
+      <a href="https://github.com/hclivess/nado/issues">github.com/hclivess/nado/issues</a>. Both are public, so please leave out anything private.</p>
+
+    <h2>The wallet website</h2>
+    <p>The app opens <code>get.nadochain.com</code> in your browser when something needs your wallet's approval. The wallet's keys are made and kept in
+      that browser. When a phone signs up there, the node keeps the certificate it showed, with the IP address it came from, to
+      improve which phones are recognised.</p>
+
+    <h2>Children</h2>
+    <p>The app concerns a cryptocurrency and is meant for adults.</p>
+
+    <h2>Changes</h2>
+    <p>A new version of this policy is published on this page with a new date. Every earlier version can be read in the
+      <a href="https://github.com/hclivess/nado/commits/main/website/privacy.html">public source code</a>.</p>
+  </main>
+
+<footer>
+  <div class="wrap">
+    <div style="margin-bottom:12px">
+      <a href="/">Home</a> ·
+      <a href="https://get.nadochain.com">Interface</a> ·
+      <a href="/apps">Apps</a> ·
+      <a href="/production">Production</a> ·
+      <a href="/emission">Emission</a> ·
+      <a href="https://github.com/hclivess/nado/blob/main/doc/whitepaper.md">Whitepaper</a> ·
+      <a href="https://doi.org/10.5281/zenodo.22749219">Paper</a> ·
+      <a href="https://github.com/hclivess/nado">GitHub</a> ·
+      <a href="https://forum.nadochain.com">Forum</a> ·
+      <a href="https://discord.gg/6aEBWTvcTV">Discord</a> ·
+      <a href="https://x.com/nadochain">X</a> ·
+      <a href="https://reimburse.nadochain.com/">2022 claims</a>
+    </div>
+    <span>NADO · a phone-validated, fair-launch, post-quantum blockchain · shared block production: every node builds every block</span>
+  </div>
+</footer>
+</body>
+</html>

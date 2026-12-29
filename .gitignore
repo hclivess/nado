@@ -198,3 +198,8 @@ static/market/history.json.tmp
 identity_log.jsonl
 # refused endorsement chains kept for inspection (nado.py _keep_refused_ek): node-local, lives in <home> == this directory
 refused_ek/
+
+# written by the running node into its own folder (memserver saves the waiting transactions for a restart)
+/mempool.json
+/ek_h1_seen.json
+/settle_verify_folds.json

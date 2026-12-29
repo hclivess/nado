@@ -63,6 +63,7 @@ REROLL = {
     "TPM_ENROL_BOND_KEY_HEIGHT": 1,            # gen 29 (755400): a bonded enrolment is one per (chip, sender) per block
     "TPM_ENROL_BOND_HEIGHT": 1,                # gen 29 (751080): a bonded tpm_enrol opens beside a live one of its chip
     "SNAPSHOT_REGSNAP_WINDOW_HEIGHT": 1,       # gen 29 (809000): a snapshot carries 400 epochs of registry snapshots
+    "ANDROID_STORE_KEY_HEIGHT": 1,             # gen 29 DORMANT (1 << 62): the app's second signing key (#263)
     "DEVICE_KIND_CAP_HEIGHT": 1,               # gen 29 (838200): no kind of device holds over two thirds (#270)
     "DEVICE_GROUP_CAP_HEIGHT": 1,              # gen 29 (843000): no certificate group holds over a third (#270)
     "CLOCK_SLEW_HEIGHT": 1,                    # gen 29 (880000): contract TIME slows until it meets real time (#267)

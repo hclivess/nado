@@ -130,7 +130,7 @@ check("below the gate the rule set is empty", P.android_device_apps_at(GATE - 1)
 check("...and every statement keeps its certificate key (history replays)",
       at(main_a, GATE - 1) == cert(main_a) and at(work_a, GATE - 1) == cert(work_a) != cert(main_a))
 check("from the gate the rule names the NADO app only (the passkey service keeps its certificate key)",
-      P.android_device_apps_at(GATE) == (NADO,) and P.android_device_apps_at(None) == (NADO,))
+      P.android_device_apps_at(GATE) == (NADO,) and P.android_device_apps_at(None)[:1] == (NADO,))
 
 # 2. one phone, one key
 k = at(main_a, GATE)

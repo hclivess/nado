@@ -1698,6 +1698,8 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
 #                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
+#                                    ANDROID_STORE_KEY_HEIGHT ((1 << 62) = DORMANT; -> 1: the store version's signing key
+#                                    is a NADO app, and the first signing key only renews a live binding of its own)
 #                                    DEVICE_KIND_CAP_HEIGHT (838200, L1 height = epoch 13970; -> 1: no kind of device
 #                                      holds more than two thirds of the dividend or open-lane weight),
 #                                    DEVICE_GROUP_CAP_HEIGHT (843000, L1 height = epoch 14050; -> 1: no certificate group
@@ -2493,6 +2495,17 @@ ANDROID_KEY_APPS = (
     ("com.nadochain.lease", "8fce3e98b1011e145b9bdd7e6a322aedc4bcdfdf3cacbf600edcf71b2bc74bd3"),     # the NADO app, CN=NADO
 )
 ANDROID_KEY_RENEW_ONLY_APPS = ("com.nadochain.lease",)
+# THE APP HAS TWO SIGNING KEYS, AND THE FIRST ONE ONLY RENEWS (#263, 2026-12-29). Google Play takes an RSA key and the
+# app's first key is EC, so the store version is signed by a second one. Android gives an app a phone id PER SIGNER, so one
+# phone has two ids and accepting both keys for sign-ups would let every phone hold two identities. From the height the
+# store key is a NADO app in full, and the first key renews the binding that already names the sender while its lease
+# is live: no phone in use has to reinstall, and none can make a further identity with the old version. INVARIANT: never
+# drop the first pair — it would end the renewals of every phone that still runs that version (the operator refused a
+# cutoff). ACCEPTED: a phone bound under the first key can swap versions and hold a second identity; that set only
+# shrinks. An update through key rotation still reports the OLDEST certificate, so it stays a first-key phone.
+# Dormant until the operator sees the design tested; below the height the store key is refused like any other signer.
+ANDROID_STORE_KEY_HEIGHT = (1 << 62) if CHAIN_GENERATION == 29 else 1
+ANDROID_STORE_APP = ("com.nadochain.lease", "7db8fe0724b8fa77f075d6068429f4eefe323e09af76b349f96c4986436e5e54")   # CN=NADO, RSA 4096
 # ---------------------------------------------------------------------------------------------------------------
 # A CHIP STAYS WITH ITS LIVE IDENTITY, AND ITS KEY IS RSA (2026-12-16 audit of the NADO app's chip enrolment).
 # An endorsement certificate is public (every enrolment publishes it), and a `ek` binding is permanent but MOVES to
@@ -2781,13 +2794,20 @@ def key_seasoning(keystarts, last_recert: int, epoch: int) -> bool:
     return int(last_recert) - s < FIDELITY_MIN_GAP_EPOCHS
 
 
+def android_key_apps_at(height) -> tuple:
+    """The (package, signer) pins an android-key statement may come from at `height`; None = the latest rule."""
+    if height is not None and int(height) < ANDROID_STORE_KEY_HEIGHT:
+        return ANDROID_KEY_APPS
+    return ANDROID_KEY_APPS + (ANDROID_STORE_APP,)
+
+
 def android_device_apps_at(height) -> tuple:
     """The (package, signer) pins whose android-key statements bind on the app's attested phone id at `height` (passed to
     device_attest.device_binding_key; () = every statement binds on its certificate, the rule below the gate). None = the
     latest rule, as permanent_classes_at; validation and apply pass the block's height."""
     if height is not None and int(height) < ANDROID_APP_DEVICE_HEIGHT:
         return ()
-    return tuple(p for p in ANDROID_KEY_APPS if p[0] in ANDROID_KEY_RENEW_ONLY_APPS)
+    return tuple(p for p in android_key_apps_at(height) if p[0] in ANDROID_KEY_RENEW_ONLY_APPS)
 
 
 def renew_key_live(height) -> bool:

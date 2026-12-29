@@ -2409,7 +2409,7 @@ def _validate_register(transaction, block_height):
     # reroll: a VM, a desktop without hardware, an emulator, a virtual TPM or a rooted phone cannot attest;
     # a genuine device needs a human tap per identity per lease.
     from protocol import DEVICE_BIND_MAX_CERT_SECS, permanent_classes_at, TPM_HELLO_SIGNUP_CLOSED_HEIGHT, \
-        TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_KEY_RENEW_ONLY_APPS, \
+        TPM_HELLO_RETIRED_HEIGHT, ANDROID_KEY_ORIGIN_HEIGHT, ANDROID_KEY_APPS, ANDROID_STORE_KEY_HEIGHT, android_key_apps_at, ANDROID_KEY_RENEW_ONLY_APPS, \
         ANDROID_RKP_CHAIN_HEIGHT, ANDROID_RKP_ROOT, ANDROID_RKP_CA2, ANDROID_KEY_EXT_UNIQUE_HEIGHT, \
         ANDROID_ROT_DER_HEIGHT, \
         TPM_EK_GUARD_HEIGHT, DEVICE_SUPERSEDED_GUARD_HEIGHT, ANDROID_APP_SIGNUP_HEIGHT, ANDROID_KEY_PASSKEY_APPS, \
@@ -2531,8 +2531,16 @@ def _validate_register(transaction, block_height):
                 assert _o["locked"] and _o["boot"] == 0, \
                     "register: a phone vouches for an identity only with a locked bootloader and verified boot " \
                     "(this one is unlocked or runs a modified system)"
-                _app = android_key_app(_o, ANDROID_KEY_APPS)
+                _app = android_key_app(_o, android_key_apps_at(block_height))
                 assert _app, "register: this phone's statement was not made by its passkey service or the NADO app"
+                if block_height >= ANDROID_STORE_KEY_HEIGHT and _app in ANDROID_KEY_RENEW_ONLY_APPS \
+                        and android_key_app(_o, ANDROID_KEY_APPS):
+                    # THE FIRST SIGNING KEY ONLY RENEWS (protocol.py ANDROID_STORE_KEY_HEIGHT). INVARIANT: a phone in use
+                    # keeps renewing with the version it has; that version makes, moves and revives nothing.
+                    assert _cur and _cur[0] == transaction["sender"] \
+                        and epoch_now < kv_ops.live_until(transaction["sender"], epoch_now), \
+                        "register: this version of the NADO app renews phones that are already registered — remove it, " \
+                        "install the current one from get.nadochain.com and allow renewal again"
                 if block_height >= ANDROID_APP_SIGNUP_HEIGHT:
                     # A PHONE SIGNS UP WITH THE NADO APP (protocol.py). INVARIANT: from the height the passkey service only
                     # renews the very key whose row already names the sender — it never makes, moves or re-keys an

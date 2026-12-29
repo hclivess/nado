@@ -35,7 +35,7 @@ STATIC = os.path.join(ROOT, "static")
 SITES_ENABLED = "/etc/nginx/sites-enabled"
 WWW = "/var/www/nadochain.com"
 # The files website/ deploys into the web root, each copied by name (never rsync: website/ also holds vhosts).
-SITE_PAGES = ("index.html", "apps.html", "emission.html", "production.html", "sitemap.xml", "robots.txt")
+SITE_PAGES = ("index.html", "apps.html", "emission.html", "production.html", "privacy.html", "sitemap.xml", "robots.txt")
 
 fails = []
 notes = []

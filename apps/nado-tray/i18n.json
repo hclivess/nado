@@ -89,6 +89,7 @@
   "bgT": "Keep renewing in the background",
   "bgB": "Android pauses apps it thinks are idle. Let NADO run in the background and your renewals arrive on time, with no need to open the app.",
   "bgBattery": "Allow background activity",
+  "batteryHint": "Open Battery here, then choose Unrestricted.",
   "bgMi": "Turn on Autostart (Xiaomi)",
   "pausedAuto": "Paused — tap Renew now to collect again",
   "pausedAutoB": "Your lease has ended — tap Renew now and this phone collects again.",
@@ -119,7 +120,9 @@
   "updateApp": "Update the NADO app",
   "sleptB": "Your phone paused NADO for {t}. Switch on background activity below, and your renewals arrive on time by themselves.",
   "histSlept": "The phone paused this app for {t}. The app is awake again.",
-  "soonAutoB": "Your lease has {t} left. NADO is on it and tries again by itself; tap Renew now to do it this minute."
+  "soonAutoB": "Your lease has {t} left. NADO is on it and tries again by itself; tap Renew now to do it this minute.",
+  "errMoved": "This phone's registration has run out, and signing up again takes the new NADO app. Tap the button to download it, remove this app, then open the download.",
+  "privacy": "Privacy policy"
  },
  "cs": {
   "loading": "Kontroluji váš pronájem…",
@@ -211,6 +214,7 @@
   "bgT": "Obnovovat i na pozadí",
   "bgB": "Android uspává aplikace, které považuje za nečinné. Povolte NADO běh na pozadí a obnovy proběhnou včas, aniž byste aplikaci otevírali.",
   "bgBattery": "Povolit činnost na pozadí",
+  "batteryHint": "Otevřete zde Baterie a zvolte Bez omezení.",
   "bgMi": "Zapnout Autostart (Xiaomi)",
   "pausedAuto": "Pozastaveno — klepněte na Obnovit teď a znovu sbírejte",
   "pausedAutoB": "Váš pronájem skončil — klepněte na Obnovit teď a tento telefon bude znovu sbírat.",
@@ -241,7 +245,9 @@
   "updateApp": "Aktualizovat aplikaci NADO",
   "sleptB": "Telefon uspal NADO na {t}. Zapněte níže činnost na pozadí a obnovení budou přicházet včas sama.",
   "histSlept": "Telefon tuto aplikaci uspal na {t}. Aplikace je opět vzhůru.",
-  "soonAutoB": "Váš pronájem má ještě {t}. NADO na tom pracuje a zkusí to samo znovu; klepnutím na Obnovit teď to uděláte hned."
+  "soonAutoB": "Váš pronájem má ještě {t}. NADO na tom pracuje a zkusí to samo znovu; klepnutím na Obnovit teď to uděláte hned.",
+  "errMoved": "Registrace tohoto telefonu vypršela a nová se dělá v nové aplikaci NADO. Klepnutím na tlačítko ji stáhněte, tuto aplikaci odinstalujte a stažený soubor otevřete.",
+  "privacy": "Zásady ochrany soukromí"
  },
  "es": {
   "loading": "Comprobando tu permiso…",
@@ -333,6 +339,7 @@
   "bgT": "Seguir renovando en segundo plano",
   "bgB": "Android pausa las apps que cree inactivas. Deja que NADO funcione en segundo plano y tus renovaciones llegarán a tiempo, sin abrir la app.",
   "bgBattery": "Permitir actividad en segundo plano",
+  "batteryHint": "Abre aquí Batería y elige Sin restricciones.",
   "bgMi": "Activar Inicio automático (Xiaomi)",
   "pausedAuto": "En pausa — toca Renovar ahora para volver a cobrar",
   "pausedAutoB": "Tu arrendamiento terminó — toca Renovar ahora y este teléfono vuelve a cobrar.",
@@ -363,7 +370,9 @@
   "updateApp": "Actualizar la app NADO",
   "sleptB": "Tu teléfono pausó NADO durante {t}. Activa abajo la actividad en segundo plano y tus renovaciones llegarán a tiempo por sí solas.",
   "histSlept": "El teléfono pausó esta app durante {t}. La app vuelve a estar activa.",
-  "soonAutoB": "A tu permiso le quedan {t}. NADO se ocupa y lo intenta de nuevo por sí solo; toca Renovar ahora para hacerlo ya."
+  "soonAutoB": "A tu permiso le quedan {t}. NADO se ocupa y lo intenta de nuevo por sí solo; toca Renovar ahora para hacerlo ya.",
+  "errMoved": "El registro de este teléfono ha vencido y para volver a registrarte necesitas la nueva app NADO. Toca el botón para descargarla, elimina esta app y abre la descarga.",
+  "privacy": "Política de privacidad"
  },
  "pt": {
   "loading": "Verificando sua permissão…",
@@ -455,6 +464,7 @@
   "bgT": "Continuar renovando em segundo plano",
   "bgB": "O Android pausa apps que considera inativos. Deixe o NADO funcionar em segundo plano e suas renovações chegam no prazo, sem abrir o app.",
   "bgBattery": "Permitir atividade em segundo plano",
+  "batteryHint": "Abra aqui Bateria e escolha Sem restrições.",
   "bgMi": "Ativar Início automático (Xiaomi)",
   "pausedAuto": "Em pausa — toque em Renovar agora para voltar a receber",
   "pausedAutoB": "O seu arrendamento terminou — toque em Renovar agora e este telefone volta a receber.",
@@ -485,7 +495,9 @@
   "updateApp": "Atualizar o app NADO",
   "sleptB": "Seu telefone pausou o NADO por {t}. Ative abaixo a atividade em segundo plano e as renovações chegarão a tempo sozinhas.",
   "histSlept": "O telefone pausou este app por {t}. O app está ativo de novo.",
-  "soonAutoB": "Sua permissão tem {t} restantes. O NADO está cuidando disso e tenta de novo sozinho; toque em Renovar agora para fazer já."
+  "soonAutoB": "Sua permissão tem {t} restantes. O NADO está cuidando disso e tenta de novo sozinho; toque em Renovar agora para fazer já.",
+  "errMoved": "O registro deste telefone venceu, e o novo registro é feito no novo app NADO. Toque no botão para baixá-lo, remova este app e abra o arquivo baixado.",
+  "privacy": "Política de privacidade"
  },
  "fr": {
   "loading": "Vérification de votre bail…",
@@ -577,6 +589,7 @@
   "bgT": "Continuer à renouveler en arrière-plan",
   "bgB": "Android met en pause les applis qu'il juge inactives. Laissez NADO fonctionner en arrière-plan et vos renouvellements arrivent à temps, sans ouvrir l'appli.",
   "bgBattery": "Autoriser l'activité en arrière-plan",
+  "batteryHint": "Ouvrez ici Batterie, puis choisissez Sans restriction.",
   "bgMi": "Activer le démarrage automatique (Xiaomi)",
   "pausedAuto": "En pause — touchez Renouveler maintenant pour percevoir à nouveau",
   "pausedAutoB": "Votre bail a pris fin — touchez Renouveler maintenant et ce téléphone perçoit à nouveau.",
@@ -607,7 +620,9 @@
   "updateApp": "Mettre à jour l'application NADO",
   "sleptB": "Votre téléphone a mis NADO en pause pendant {t}. Activez ci-dessous l’activité en arrière-plan et vos renouvellements arriveront à temps tout seuls.",
   "histSlept": "Le téléphone a mis cette appli en pause pendant {t}. L’appli est de nouveau active.",
-  "soonAutoB": "Il reste {t} à votre bail. NADO s’en occupe et réessaie tout seul ; touchez Renouveler maintenant pour le faire tout de suite."
+  "soonAutoB": "Il reste {t} à votre bail. NADO s’en occupe et réessaie tout seul ; touchez Renouveler maintenant pour le faire tout de suite.",
+  "errMoved": "L'enregistrement de ce téléphone a expiré, et le suivant se fait avec la nouvelle appli NADO. Touchez le bouton pour la télécharger, supprimez cette appli, puis ouvrez le fichier téléchargé.",
+  "privacy": "Politique de confidentialité"
  },
  "de": {
   "loading": "Lease wird geprüft…",
@@ -699,6 +714,7 @@
   "bgT": "Im Hintergrund weiter verlängern",
   "bgB": "Android pausiert Apps, die es für untätig hält. Lassen Sie NADO im Hintergrund laufen, dann kommen Ihre Verlängerungen pünktlich – ohne die App zu öffnen.",
   "bgBattery": "Hintergrundaktivität erlauben",
+  "batteryHint": "Öffne hier Akku und wähle Nicht eingeschränkt.",
   "bgMi": "Autostart einschalten (Xiaomi)",
   "pausedAuto": "Pausiert — tippen Sie auf Jetzt erneuern, um wieder zu sammeln",
   "pausedAutoB": "Ihre Lease ist abgelaufen — tippen Sie auf Jetzt erneuern, und dieses Telefon sammelt wieder.",
@@ -729,7 +745,9 @@
   "updateApp": "NADO-App aktualisieren",
   "sleptB": "Dein Telefon hat NADO für {t} pausiert. Schalte unten die Hintergrundaktivität ein, dann kommen deine Verlängerungen von selbst rechtzeitig an.",
   "histSlept": "Das Telefon hat diese App für {t} pausiert. Die App ist wieder wach.",
-  "soonAutoB": "Deine Lease läuft noch {t}. NADO kümmert sich darum und versucht es von selbst erneut; tippe auf Jetzt erneuern, um es sofort zu tun."
+  "soonAutoB": "Deine Lease läuft noch {t}. NADO kümmert sich darum und versucht es von selbst erneut; tippe auf Jetzt erneuern, um es sofort zu tun.",
+  "errMoved": "Die Registrierung dieses Telefons ist abgelaufen, die nächste läuft über die neue NADO-App. Tippe auf den Knopf, um sie zu laden, entferne diese App und öffne dann den Download.",
+  "privacy": "Datenschutzerklärung"
  },
  "it": {
   "loading": "Controllo della concessione…",
@@ -821,6 +839,7 @@
   "bgT": "Continua a rinnovare in background",
   "bgB": "Android mette in pausa le app che ritiene inattive. Lascia che NADO funzioni in background e i rinnovi arriveranno in tempo, senza aprire l'app.",
   "bgBattery": "Consenti attività in background",
+  "batteryHint": "Apri qui Batteria e scegli Senza limitazioni.",
   "bgMi": "Attiva Avvio automatico (Xiaomi)",
   "pausedAuto": "In pausa — tocca Rinnova ora per tornare a raccogliere",
   "pausedAutoB": "Il tuo lease è terminato — tocca Rinnova ora e questo telefono torna a raccogliere.",
@@ -851,7 +870,9 @@
   "updateApp": "Aggiorna l'app NADO",
   "sleptB": "Il telefono ha messo in pausa NADO per {t}. Attiva qui sotto l’attività in background e i rinnovi arriveranno in tempo da soli.",
   "histSlept": "Il telefono ha messo in pausa questa app per {t}. L’app è di nuovo attiva.",
-  "soonAutoB": "Alla tua concessione restano {t}. NADO se ne occupa e riprova da solo; tocca Rinnova ora per farlo subito."
+  "soonAutoB": "Alla tua concessione restano {t}. NADO se ne occupa e riprova da solo; tocca Rinnova ora per farlo subito.",
+  "errMoved": "La registrazione di questo telefono è scaduta e per rifarla serve la nuova app NADO. Tocca il pulsante per scaricarla, rimuovi questa app e apri il file scaricato.",
+  "privacy": "Informativa sulla privacy"
  },
  "ru": {
   "loading": "Проверяем аренду…",
@@ -943,6 +964,7 @@
   "bgT": "Продлевать в фоне",
   "bgB": "Android приостанавливает приложения, которые считает неактивными. Разрешите NADO работать в фоне — и продления будут приходить вовремя, без открытия приложения.",
   "bgBattery": "Разрешить работу в фоне",
+  "batteryHint": "Откройте здесь «Батарея» и выберите «Без ограничений».",
   "bgMi": "Включить автозапуск (Xiaomi)",
   "pausedAuto": "Пауза — нажмите «Продлить сейчас», чтобы снова получать",
   "pausedAutoB": "Ваша аренда закончилась — нажмите «Продлить сейчас», и телефон снова начнёт получать.",
@@ -973,7 +995,9 @@
   "updateApp": "Обновить приложение NADO",
   "sleptB": "Телефон приостановил NADO на {t}. Включите ниже работу в фоне, и продления будут приходить вовремя сами.",
   "histSlept": "Телефон приостановил приложение на {t}. Приложение снова работает.",
-  "soonAutoB": "До конца аренды {t}. NADO занимается этим и повторит попытку само; нажмите «Продлить сейчас», чтобы сделать это сразу."
+  "soonAutoB": "До конца аренды {t}. NADO занимается этим и повторит попытку само; нажмите «Продлить сейчас», чтобы сделать это сразу.",
+  "errMoved": "Регистрация этого телефона закончилась, новая делается в новом приложении NADO. Нажмите кнопку, чтобы скачать его, удалите это приложение и откройте загруженный файл.",
+  "privacy": "Политика конфиденциальности"
  },
  "zh": {
   "loading": "正在检查你的租约…",
@@ -1065,6 +1089,7 @@
   "bgT": "在后台持续续期",
   "bgB": "Android 会暂停它认为闲置的应用。允许 NADO 在后台运行，续期就会按时完成，无需打开应用。",
   "bgBattery": "允许后台活动",
+  "batteryHint": "在此打开“电池”，然后选择“不受限制”。",
   "bgMi": "开启自启动（小米）",
   "pausedAuto": "已暂停 — 点按“立即续期”即可重新领取",
   "pausedAutoB": "您的租约已结束 — 点按“立即续期”，此手机将重新领取。",
@@ -1095,7 +1120,9 @@
   "updateApp": "更新 NADO 应用",
   "sleptB": "手机让 NADO 暂停了 {t}。请在下方开启后台活动，续期就会自动按时完成。",
   "histSlept": "手机让此应用暂停了 {t}。应用已恢复运行。",
-  "soonAutoB": "你的租约还剩 {t}。NADO 正在处理，并会自动重试；点“立即续期”可马上完成。"
+  "soonAutoB": "你的租约还剩 {t}。NADO 正在处理，并会自动重试；点“立即续期”可马上完成。",
+  "errMoved": "此手机的注册已到期，重新注册需使用新版 NADO 应用。点按按钮下载，卸载本应用，然后打开下载的文件。",
+  "privacy": "隐私政策"
  },
  "ja": {
   "loading": "リースを確認中…",
@@ -1187,6 +1214,7 @@
   "bgT": "バックグラウンドで更新を続ける",
   "bgB": "Android は使われていないと判断したアプリを一時停止します。NADO のバックグラウンド実行を許可すると、アプリを開かなくても更新が時間どおりに行われます。",
   "bgBattery": "バックグラウンド動作を許可",
+  "batteryHint": "ここで「バッテリー」を開き、「制限なし」を選んでください。",
   "bgMi": "自動起動をオン（Xiaomi）",
   "pausedAuto": "一時停止中 — 「今すぐ更新」をタップすると再び受け取れます",
   "pausedAutoB": "リースが終了しました — 「今すぐ更新」をタップすると、この電話で再び受け取れます。",
@@ -1217,7 +1245,9 @@
   "updateApp": "NADO アプリを更新",
   "sleptB": "スマートフォンが NADO を {t} 停止していました。下でバックグラウンド動作をオンにすると、更新は自動で時間どおりに届きます。",
   "histSlept": "スマートフォンがこのアプリを {t} 停止していました。アプリは再び動いています。",
-  "soonAutoB": "リースは残り {t} です。NADO が対応中で、自動で再試行します。「今すぐ更新」をタップするとすぐに行えます。"
+  "soonAutoB": "リースは残り {t} です。NADO が対応中で、自動で再試行します。「今すぐ更新」をタップするとすぐに行えます。",
+  "errMoved": "このスマートフォンの登録は期限が切れました。再登録には新しい NADO アプリを使います。ボタンをタップしてダウンロードし、このアプリを削除してから、ダウンロードしたファイルを開いてください。",
+  "privacy": "プライバシーポリシー"
  },
  "ko": {
   "loading": "임대 확인 중…",
@@ -1309,6 +1339,7 @@
   "bgT": "백그라운드에서 계속 갱신",
   "bgB": "Android는 유휴 상태로 판단한 앱을 일시 중지합니다. NADO가 백그라운드에서 실행되도록 허용하면 앱을 열지 않아도 갱신이 제때 이루어집니다.",
   "bgBattery": "백그라운드 활동 허용",
+  "batteryHint": "여기에서 배터리를 열고 제한 없음을 선택하세요.",
   "bgMi": "자동 시작 켜기 (Xiaomi)",
   "pausedAuto": "일시 중지됨 — 지금 갱신을 눌러 다시 받으세요",
   "pausedAutoB": "임대가 끝났습니다 — 지금 갱신을 누르면 이 휴대폰이 다시 받습니다.",
@@ -1339,7 +1370,9 @@
   "updateApp": "NADO 앱 업데이트",
   "sleptB": "휴대폰이 NADO를 {t} 동안 멈춰 두었어요. 아래에서 백그라운드 활동을 켜면 갱신이 제때 저절로 도착해요.",
   "histSlept": "휴대폰이 이 앱을 {t} 동안 멈춰 두었어요. 앱이 다시 작동해요.",
-  "soonAutoB": "임대가 {t} 남았어요. NADO가 처리 중이며 저절로 다시 시도해요. 바로 하려면 ‘지금 갱신’을 누르세요."
+  "soonAutoB": "임대가 {t} 남았어요. NADO가 처리 중이며 저절로 다시 시도해요. 바로 하려면 ‘지금 갱신’을 누르세요.",
+  "errMoved": "이 휴대전화의 등록이 만료되었습니다. 다시 등록하려면 새 NADO 앱을 사용하세요. 버튼을 눌러 다운로드하고, 이 앱을 삭제한 다음 다운로드한 파일을 여세요.",
+  "privacy": "개인정보 처리방침"
  },
  "ar": {
   "loading": "جارٍ التحقق من تصريحك…",
@@ -1431,6 +1464,7 @@
   "bgT": "واصل التجديد في الخلفية",
   "bgB": "يوقف Android مؤقتًا التطبيقات التي يعتبرها خاملة. اسمح لـ NADO بالعمل في الخلفية لتصل تجديداتك في موعدها دون فتح التطبيق.",
   "bgBattery": "السماح بالنشاط في الخلفية",
+  "batteryHint": "افتح البطارية هنا، ثم اختر غير مقيّد.",
   "bgMi": "تشغيل البدء التلقائي (Xiaomi)",
   "pausedAuto": "متوقف مؤقتًا — اضغط «جدّد الآن» لتعود إلى التحصيل",
   "pausedAutoB": "انتهت مدة إيجارك — اضغط «جدّد الآن» وسيعود هذا الهاتف إلى التحصيل.",
@@ -1461,7 +1495,9 @@
   "updateApp": "تحديث تطبيق NADO",
   "sleptB": "أوقف هاتفك NADO مؤقتًا لمدة {t}. فعّل النشاط في الخلفية أدناه لتصل تجديداتك في موعدها تلقائيًا.",
   "histSlept": "أوقف الهاتف هذا التطبيق مؤقتًا لمدة {t}. التطبيق يعمل من جديد.",
-  "soonAutoB": "تبقى {t} على تصريحك. يتولى NADO الأمر ويعيد المحاولة تلقائيًا؛ اضغط «جدّد الآن» لإتمامه فورًا."
+  "soonAutoB": "تبقى {t} على تصريحك. يتولى NADO الأمر ويعيد المحاولة تلقائيًا؛ اضغط «جدّد الآن» لإتمامه فورًا.",
+  "errMoved": "انتهى تسجيل هذا الهاتف، والتسجيل من جديد يتم عبر تطبيق NADO الجديد. اضغط على الزر لتنزيله، ثم أزل هذا التطبيق وافتح الملف الذي نزّلته.",
+  "privacy": "سياسة الخصوصية"
  },
  "hi": {
   "loading": "आपकी लीज़ जाँची जा रही है…",
@@ -1553,6 +1589,7 @@
   "bgT": "पृष्ठभूमि में नवीनीकरण जारी रखें",
   "bgB": "Android उन ऐप्स को रोक देता है जिन्हें वह निष्क्रिय मानता है। NADO को पृष्ठभूमि में चलने दें, और आपके नवीनीकरण ऐप खोले बिना समय पर होंगे।",
   "bgBattery": "पृष्ठभूमि गतिविधि की अनुमति दें",
+  "batteryHint": "यहाँ बैटरी खोलें, फिर अप्रतिबंधित चुनें।",
   "bgMi": "ऑटोस्टार्ट चालू करें (Xiaomi)",
   "pausedAuto": "रुका हुआ — फिर से पाने के लिए अभी नवीनीकरण करें दबाएँ",
   "pausedAutoB": "आपकी लीज़ समाप्त हो गई है — अभी नवीनीकरण करें दबाएँ और यह फ़ोन फिर से पाने लगेगा।",
@@ -1583,7 +1620,9 @@
   "updateApp": "NADO ऐप अपडेट करें",
   "sleptB": "आपके फ़ोन ने NADO को {t} के लिए रोक दिया था। नीचे बैकग्राउंड गतिविधि चालू करें, और आपके नवीनीकरण समय पर अपने आप पहुँचेंगे।",
   "histSlept": "फ़ोन ने इस ऐप को {t} के लिए रोक दिया था। ऐप फिर से चालू है।",
-  "soonAutoB": "आपकी लीज़ के {t} बाकी हैं। NADO इस पर काम कर रहा है और अपने आप फिर कोशिश करेगा; तुरंत करने के लिए अभी नवीनीकरण करें पर टैप करें।"
+  "soonAutoB": "आपकी लीज़ के {t} बाकी हैं। NADO इस पर काम कर रहा है और अपने आप फिर कोशिश करेगा; तुरंत करने के लिए अभी नवीनीकरण करें पर टैप करें।",
+  "errMoved": "इस फ़ोन का पंजीकरण समाप्त हो गया है और दोबारा पंजीकरण नए NADO ऐप से होता है। उसे डाउनलोड करने के लिए बटन दबाएँ, इस ऐप को हटाएँ, फिर डाउनलोड की गई फ़ाइल खोलें।",
+  "privacy": "गोपनीयता नीति"
  },
  "tr": {
   "loading": "Kiran kontrol ediliyor…",
@@ -1675,6 +1714,7 @@
   "bgT": "Arka planda yenilemeye devam et",
   "bgB": "Android boşta saydığı uygulamaları duraklatır. NADO'nun arka planda çalışmasına izin verin; yenilemeleriniz uygulamayı açmadan zamanında yapılır.",
   "bgBattery": "Arka plan etkinliğine izin ver",
+  "batteryHint": "Burada Pil bölümünü açın, ardından Kısıtlanmamış seçeneğini belirleyin.",
   "bgMi": "Otomatik başlatmayı aç (Xiaomi)",
   "pausedAuto": "Duraklatıldı — yeniden toplamak için Şimdi yenile'ye dokunun",
   "pausedAutoB": "Kiralamanız sona erdi — Şimdi yenile'ye dokunun, bu telefon yeniden toplar.",
@@ -1705,7 +1745,9 @@
   "updateApp": "NADO uygulamasını güncelle",
   "sleptB": "Telefonun NADO'yu {t} boyunca duraklattı. Aşağıdan arka plan etkinliğini aç, yenilemelerin kendiliğinden zamanında ulaşsın.",
   "histSlept": "Telefon bu uygulamayı {t} boyunca duraklattı. Uygulama yeniden çalışıyor.",
-  "soonAutoB": "Kiranın bitmesine {t} var. NADO bununla ilgileniyor ve kendiliğinden yeniden deniyor; hemen yapmak için Şimdi yenile'ye dokun."
+  "soonAutoB": "Kiranın bitmesine {t} var. NADO bununla ilgileniyor ve kendiliğinden yeniden deniyor; hemen yapmak için Şimdi yenile'ye dokun.",
+  "errMoved": "Bu telefonun kaydı sona erdi; yeniden kayıt yeni NADO uygulamasıyla yapılır. İndirmek için düğmeye dokunun, bu uygulamayı kaldırın, ardından indirilen dosyayı açın.",
+  "privacy": "Gizlilik politikası"
  },
  "id": {
   "loading": "Memeriksa sewa Anda…",
@@ -1797,6 +1839,7 @@
   "bgT": "Tetap memperbarui di latar belakang",
   "bgB": "Android menjeda aplikasi yang dianggap tidak aktif. Izinkan NADO berjalan di latar belakang agar perpanjangan Anda tepat waktu, tanpa perlu membuka aplikasi.",
   "bgBattery": "Izinkan aktivitas latar belakang",
+  "batteryHint": "Buka Baterai di sini, lalu pilih Tidak dibatasi.",
   "bgMi": "Aktifkan Mulai otomatis (Xiaomi)",
   "pausedAuto": "Dijeda — ketuk Perpanjang sekarang untuk mengumpulkan lagi",
   "pausedAutoB": "Sewa Anda telah berakhir — ketuk Perpanjang sekarang dan ponsel ini mengumpulkan lagi.",
@@ -1827,7 +1870,9 @@
   "updateApp": "Perbarui aplikasi NADO",
   "sleptB": "Ponselmu menjeda NADO selama {t}. Nyalakan aktivitas latar belakang di bawah, dan perpanjanganmu tiba tepat waktu dengan sendirinya.",
   "histSlept": "Ponsel menjeda aplikasi ini selama {t}. Aplikasi sudah aktif kembali.",
-  "soonAutoB": "Sewamu tinggal {t}. NADO sedang mengurusnya dan mencoba lagi sendiri; ketuk Perpanjang sekarang untuk melakukannya saat ini juga."
+  "soonAutoB": "Sewamu tinggal {t}. NADO sedang mengurusnya dan mencoba lagi sendiri; ketuk Perpanjang sekarang untuk melakukannya saat ini juga.",
+  "errMoved": "Pendaftaran ponsel ini sudah berakhir, dan pendaftaran ulang memakai aplikasi NADO yang baru. Ketuk tombol untuk mengunduhnya, hapus aplikasi ini, lalu buka hasil unduhan.",
+  "privacy": "Kebijakan privasi"
  },
  "vi": {
   "loading": "Đang kiểm tra thời hạn…",
@@ -1919,6 +1964,7 @@
   "bgT": "Tiếp tục gia hạn trong nền",
   "bgB": "Android tạm dừng các ứng dụng mà nó cho là không hoạt động. Hãy cho NADO chạy trong nền để việc gia hạn diễn ra đúng hạn mà không cần mở ứng dụng.",
   "bgBattery": "Cho phép hoạt động trong nền",
+  "batteryHint": "Mở Pin tại đây, rồi chọn Không hạn chế.",
   "bgMi": "Bật Tự khởi động (Xiaomi)",
   "pausedAuto": "Đã tạm dừng — chạm Gia hạn ngay để nhận lại",
   "pausedAutoB": "Hợp đồng thuê của bạn đã kết thúc — chạm Gia hạn ngay và điện thoại này sẽ nhận lại.",
@@ -1949,7 +1995,9 @@
   "updateApp": "Cập nhật ứng dụng NADO",
   "sleptB": "Điện thoại đã tạm dừng NADO trong {t}. Bật hoạt động nền bên dưới để việc gia hạn tự đến đúng giờ.",
   "histSlept": "Điện thoại đã tạm dừng ứng dụng này trong {t}. Ứng dụng đã hoạt động lại.",
-  "soonAutoB": "Thời hạn còn {t}. NADO đang xử lý và sẽ tự thử lại; chạm Gia hạn ngay để làm ngay lúc này."
+  "soonAutoB": "Thời hạn còn {t}. NADO đang xử lý và sẽ tự thử lại; chạm Gia hạn ngay để làm ngay lúc này.",
+  "errMoved": "Đăng ký của điện thoại này đã hết hạn, và việc đăng ký lại dùng ứng dụng NADO mới. Chạm vào nút để tải về, gỡ ứng dụng này, rồi mở tệp đã tải.",
+  "privacy": "Chính sách quyền riêng tư"
  },
  "pl": {
   "loading": "Sprawdzanie dzierżawy…",
@@ -2041,6 +2089,7 @@
   "bgT": "Odnawiaj w tle",
   "bgB": "Android wstrzymuje aplikacje, które uznaje za nieaktywne. Pozwól NADO działać w tle, a odnowienia będą na czas, bez otwierania aplikacji.",
   "bgBattery": "Zezwól na działanie w tle",
+  "batteryHint": "Otwórz tutaj Bateria i wybierz Bez ograniczeń.",
   "bgMi": "Włącz Autostart (Xiaomi)",
   "pausedAuto": "Wstrzymano — dotknij Odnów teraz, aby znów zbierać",
   "pausedAutoB": "Twoja dzierżawa wygasła — dotknij Odnów teraz, a ten telefon znów zacznie zbierać.",
@@ -2071,6 +2120,8 @@
   "updateApp": "Zaktualizuj aplikację NADO",
   "sleptB": "Telefon wstrzymał NADO na {t}. Włącz poniżej działanie w tle, a odnowienia będą przychodzić na czas same.",
   "histSlept": "Telefon wstrzymał tę aplikację na {t}. Aplikacja znów działa.",
-  "soonAutoB": "Do końca dzierżawy zostało {t}. NADO się tym zajmuje i samo spróbuje ponownie; dotknij Odnów teraz, aby zrobić to od razu."
+  "soonAutoB": "Do końca dzierżawy zostało {t}. NADO się tym zajmuje i samo spróbuje ponownie; dotknij Odnów teraz, aby zrobić to od razu.",
+  "errMoved": "Rejestracja tego telefonu wygasła, a nową robi się w nowej aplikacji NADO. Dotknij przycisku, aby ją pobrać, usuń tę aplikację, a potem otwórz pobrany plik.",
+  "privacy": "Polityka prywatności"
  }
 }

@@ -209,7 +209,15 @@ public final class Auto {
      *  INVARIANT: such a refusal is answered with the download, never with "Renew now" alone — trying again cannot help. */
     public static boolean old(String err) { return err != null && err.contains("NADO app is older than the chain"); }
     /** A failed try's reason in the owner's language where the app knows it; the node's own words otherwise. */
-    static String say(Context c, String err) { return old(err) ? c.getString(R.string.errOld) : err; }
+    static String say(Context c, String err) {
+        return old(err) ? c.getString(R.string.errOld) : moved(err) ? c.getString(R.string.errMoved) : err;
+    }
+    /** THE FIRST SIGNING KEY ONLY RENEWS (protocol.ANDROID_STORE_KEY_HEIGHT, 2026-12-29): this phone's registration ran out, and
+     *  only the build with the store's key signs one up again. Android installs that build beside nothing but its own key,
+     *  so the owner downloads it and removes this app first. The words are ops/transaction_ops's own (pinned by
+     *  tests/test_an_outdated_phone_app_offers_its_own_update.py). */
+    public static final String NEW_APP = "https://get.nadochain.com/static/nado-app.apk";
+    public static boolean moved(String err) { return err != null && err.contains("renews phones that are already registered"); }
 
     /** A failed try: count it, keep the node's reason for the screen, and try again after the backoff.
      *  ONLY A DUE RENEWAL IS RETRIED: an early "Renew now" that fails is answered with the node's reason and nothing

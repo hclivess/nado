@@ -169,7 +169,10 @@ CA constraints on every non-leaf. The root reached is reported as `root_sha256`.
 - `android-key`: attStmt.sig by the leaf key over authData || sha256(cdj); key-description extension
   1.3.6.1.4.1.11129.2.1.17 carries clientDataHash and TrustedEnvironment/StrongBox for both levels
   (from `ANDROID_KEY_ORIGIN_HEIGHT`, read by `ops/device_attest.android_statement_origin`: RootOfTrust
-  `deviceLocked` + `verifiedBootState == Verified`, and the attesting app is one of `ANDROID_KEY_APPS`).
+  `deviceLocked` + `verifiedBootState == Verified`, and the attesting app is one of `ANDROID_KEY_APPS`;
+  from `ANDROID_STORE_KEY_HEIGHT` also the NADO app under its second, RSA signing key, `ANDROID_STORE_APP`, which signs
+  phones up while the app's first key only renews the live binding that already names the sender. The first key stays
+  for good: phones that run that version keep renewing without reinstalling).
 - `packed`: attStmt.sig by the leaf key (alg from attStmt); leaf X.509 v3, subject OU "Authenticator
   Attestation", not a CA; AAGUID extension 1.3.6.1.4.1.45724.1.1.4 (when present) == authData AAGUID.
   Self-attestation (no x5c) is refused up front.
