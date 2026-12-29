@@ -23,7 +23,7 @@ YOUR WALLET KEYS STAY IN YOUR WALLET
 The app holds a separate key that can only renew this phone's registration. It cannot send, spend or withdraw your coins. You give it that permission once from your NADO wallet, and you can take it back there.
 
 WHAT YOU NEED
-- Android 8 or newer, on a phone whose security chip carries a certificate the network can check. Some phones do not have one; the app tells you if yours is among them.
+- A phone that shipped with Android 13 or later, with a locked bootloader. Some phones that shipped with Android 12 also work. Updating an older phone is not enough. The app tells you if your phone can join.
 - A NADO address. Your wallet at get.nadochain.com creates one.
 
 Open source: github.com/hclivess/nado

@@ -61,5 +61,14 @@ for _l, _t in _store.items():
             0 < len(_t["short"]) <= 80 and 0 < len(_t["full"]) <= 4000 and "get.nadochain.com" in _t["full"]
             and "github.com/hclivess/nado" in _t["full"] and _t["full"].count("\n") == _store["en-US"]["full"].count("\n"),
             (len(_t["short"]), len(_t["full"])))
+# THE REQUIREMENT SAYS WHAT A PHONE NEEDS TO JOIN, not what the app needs to install (2026-12-29: the page said "Android 8
+# or newer" and the first tester's phone installed the app and was refused). INVARIANT: every language names the Android
+# version the phone SHIPPED with, and none names the version the app merely installs on.
+_need = {k: [l for l in v["full"].split("\n") if l.startswith("- ") and "Android" in l] for k, v in _store.items()}
+_need = {k: [l for l in v if re.search(r"1[23]", l)] for k, v in _need.items()}
+T.check("every language names the Android versions a phone must have shipped with",
+        all(len(v) == 1 and "13" in v[0] and "12" in v[0] for v in _need.values()), {k: len(v) for k, v in _need.items() if len(v) != 1})
+T.check("no language offers a version that only installs the app",
+        not [k for k, v in _store.items() if re.search(r"Android\w* (8|9|10|11)\b", v["full"])])
 T.check("the document's English is the store's", _store["en-US"]["short"] in _doc and _store["en-US"]["full"] in _doc)
 T.done()
