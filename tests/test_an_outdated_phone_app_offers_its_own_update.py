@@ -29,9 +29,15 @@ T.check("the screen, the tap and the notification all say it in the owner's lang
         main.count("Auto.say(this, v.err)") == 2 and "Auto.say(c, v.err)" in src(A + "LeaseJob.java"))
 T.check("the main button becomes the download, and goes back",
         "setText(outdated(v) ? R.string.updateApp : R.string.renewNow)" in main and "if (outdated(last)) { view(Auto.moved(last.err) ? Auto.NEW_APP : update()); return; }" in main)
-name = re.search(r'\["android", "Android", "([^"]+)"\]', src("static/interface.js")).group(1)
-T.check("...the same file the wallet offers", f'UPDATE=https://get.nadochain.com/static/{name};' in src("apps/nado-android/build.sh")
-        and f'/static/{name}"' in src("apps/nado-android/AndroidManifest.xml"))
+# Two builds, one per signing key: Android refuses an update signed with another key, so each updates from its OWN file —
+# the button serves new phones the second, the line under it serves phones that hold the first.
+js, sh = src("static/interface.js"), src("apps/nado-android/build.sh")
+new = re.search(r'\["android", "Android", "([^"]+)"\]', js).group(1)
+first = re.search(r'ANDROID_FIRST_APP = "([^"]+)"', js).group(1)
+T.check("...each build the file the wallet offers for its own key", new != first and all(
+    re.search(rf'^  {flavour}\)\s+KS=\$KD/{key};\s+UPDATE=https://get\.nadochain\.com/static/{re.escape(name)};', sh, re.M)
+    for flavour, key, name in (("first", r"release\.jks", first), ("site", r"play\.jks", new)))
+        and f'/static/{first}"' in src("apps/nado-android/AndroidManifest.xml"))
 r = src(A + "Rearm.java")
 T.check("an installed update forgets the refusal and its backoff",
         "ACTION_MY_PACKAGE_REPLACED.equals(a) && Auto.old(" in r and '.remove("last_error").remove("retry_at")' in r)
