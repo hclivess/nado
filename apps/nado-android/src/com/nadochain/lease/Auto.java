@@ -97,6 +97,11 @@ public final class Auto {
     static boolean mayGetCertificate(Context c) {
         return c.getPackageManager().hasSystemFeature("android.hardware.hardware_keystore", 100);
     }
+    /** What a refused phone reads. INVARIANT (#263, a tester took the refusal for a broken app): one that can never join
+     *  hears that the app works and what does join; one that may only be waiting is never told that it cannot. */
+    static int why(Context c, boolean fresh) {
+        return mayGetCertificate(c) ? R.string.waitCert : fresh ? R.string.noAttestJoin : R.string.noAttest;
+    }
     /** Is the account's device this phone? Its certificate key, or the phone-id key the node binds from its height. */
     static boolean bound(JSONObject acc, Object[] s) { return Phone.isBound(acc.optString("devkey"), (String) s[1], (String) s[2]); }
     public static boolean fresh(JSONObject acc) { return acc.optLong("reg_epoch", -1) < 0 && acc.optString("devkey", "").isEmpty(); }

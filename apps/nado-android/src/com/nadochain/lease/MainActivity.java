@@ -70,7 +70,8 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     v.setEnabled(true);
                     if (u == null) Toast.makeText(this, getString(!Device.mainUser(this) ? R.string.mainProfile
-                            : last != null && last.fresh ? R.string.noAttestJoin : R.string.noAttest), Toast.LENGTH_LONG).show();
+                            : Auto.refusedHere(this) ? Auto.why(this, last != null && last.fresh)
+                            : R.string.errAttest), Toast.LENGTH_LONG).show();
                     else view(u);
                     if (last != null) show(last);   // the refusal stays on the screen after the toast is gone
                 });
@@ -273,13 +274,14 @@ public class MainActivity extends Activity {
         findViewById(R.id.freqBox).setVisibility(auto ? View.VISIBLE : View.GONE);
         if (auto && v.secs > 0) st.setText(getString(R.string.auto, Chain.human(this, v.secs)));
         else if (v.kind == Auto.PENDING) st.setText(getString(R.string.allowPending, v.eff));
-        else if (v.kind == Auto.ALLOW && v.fresh) st.setText(refused ? R.string.noAttestJoin : R.string.joinLine);
+        else if (v.kind == Auto.ALLOW && v.fresh) st.setText(refused ? Auto.why(this, true) : R.string.joinLine);
         // THE APP RENEWS A LAPSED LEASE ITSELF (operator's phone, 2026-12-17: "Ready to collect — open the wallet" sat
         // beside "A renewal is on its way", and Renew now was what brought it back). INVARIANT: with the renew key held,
         // a paused lease points at Renew now, never at the wallet.
         else if (auto && (v.secs == Lease.PAUSED || v.secs == 0)) st.setText(v.inFlight ? R.string.resuming : R.string.pausedAuto);
         else st.setText(Chain.line(this, v.secs));
-        String d = refused && !v.fresh ? getString(R.string.noAttest) : null;
+        String d = refused && !v.fresh ? getString(Auto.why(this, false))
+                : v.kind == Auto.ALLOW && v.fresh && !refused ? getString(R.string.joinNeeds) : null;   // read before the tap, not after
         if (auto) {
             if (v.inFlight) d = getString(R.string.renewInFlight);
             else if (v.fails > 0 && v.err != null) d = getString(R.string.retryLine, LeaseJob.clock(this, v.retryAt), Auto.say(this, v.err));
