@@ -28,6 +28,11 @@ WHAT YOU NEED
 
 Open source: github.com/hclivess/nado
 
+## The other languages
+
+`apps/nado-android/store/listing.json` holds both texts in the app's 17 languages, under Google's language codes. Change the
+English here and there together, then the other sixteen.
+
 ## Declarations to make in the Play Console
 
 - Financial features: the app concerns a cryptocurrency, and the phone's owner can earn tokens. Declare both.

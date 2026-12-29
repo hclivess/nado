@@ -49,4 +49,17 @@ import struct
 for pic, size in (("icon.png", (512, 512)), ("feature.png", (1024, 500))):
     with open(os.path.join(_harness.ROOT, "apps/nado-android/store", pic), "rb") as f: head = f.read(26)
     T.check(f"{pic} has the size Google asks for, without transparency", struct.unpack(">II", head[16:24]) == size and head[25] == 2, head[16:26])
+# The store page speaks every language the app does. Google cuts nothing: a text over its limit is refused. The document and the file
+# hold the same English, or a reviewer reads one thing and the store shows another.
+import json
+_store = json.load(open(os.path.join(ROOT, "apps/nado-android/store/listing.json"), encoding="utf-8"))
+_app = json.load(open(os.path.join(ROOT, "apps/nado-tray/i18n.json"), encoding="utf-8"))
+_doc = open(os.path.join(ROOT, "doc/google-play-listing.md"), encoding="utf-8").read()
+T.check("the store page has a text for every language of the app", sorted(k.split("-")[0] for k in _store) == sorted(_app), sorted(_store))
+for _l, _t in _store.items():
+    T.check(f"{_l}: within Google's limits, with the wallet's address and the source",
+            0 < len(_t["short"]) <= 80 and 0 < len(_t["full"]) <= 4000 and "get.nadochain.com" in _t["full"]
+            and "github.com/hclivess/nado" in _t["full"] and _t["full"].count("\n") == _store["en-US"]["full"].count("\n"),
+            (len(_t["short"]), len(_t["full"])))
+T.check("the document's English is the store's", _store["en-US"]["short"] in _doc and _store["en-US"]["full"] in _doc)
 T.done()
