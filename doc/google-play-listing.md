@@ -63,3 +63,8 @@ with the second key's once protocol.ANDROID_STORE_KEY_HEIGHT is live. apps/nado-
 2. Turn the console's automatic integrity protection off: it changes the app after the build was checked.
 3. Upload the .aab to a closed test. A new personal account needs 12 testers opted in for 14 days before production.
 4. Do not open the store version to new phones before the network accepts its key: a sign-up before that block is refused.
+
+## Pictures
+
+`apps/nado-android/store/icon.png` (512x512) and `feature.png` (1024x500) are drawn by `apps/nado-android/store_art.py` from the
+launcher icon; run it again after a change to `icon.py`. Phone screenshots are pictures of the real app.
