@@ -38,7 +38,9 @@ check("renderTrayApps(acc);" in panel and panel.index("renderTrayApps(acc);") < 
 check('const TRAY_BASE = "https://get.nadochain.com/static/"' in js,
       "the links name the public relay, where the binaries are served (not homeRelay(), which can be any node)")
 files = re.findall(r'\["(android|windows|linux|server)", (?:"\w+"|null), "([\w.-]+)"\]', js)
-check(sorted(f for _, f in files) == ["nado-lease.apk", "nado-tray-linux", "nado-tray.exe"], "one app, three platforms: " + repr(files))
+check(sorted(f for _, f in files) == ["nado-app.apk", "nado-tray-linux", "nado-tray.exe"], "one app, three platforms: " + repr(files))
+check('ANDROID_FIRST_APP = "nado-lease.apk"' in js and 'db.cls === "android-key" ? ANDROID_FIRST_APP' in js,
+      "an app signed with the first key still updates from its own file (#263)")
 fn = js[js.index("function renderTrayApps"):]; fn = fn[:fn.index("\n}\n")]
 al = js[js.index("function appBadges("):]; al = al[:al.index("\n}\n")]
 clk = js[js.index('document.addEventListener("click", (e) => {\n  const a = e.target.closest && e.target.closest("a[data-tray]")'):][:700]

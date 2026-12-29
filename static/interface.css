@@ -565,6 +565,9 @@ button.opt:hover:not(:disabled) { border-color: var(--accent); }
 .dl-badge small { font-size: 13px; color: #c3ccd6; white-space: nowrap; }
 .dl-badge b { white-space: nowrap; font-size: 19px; font-weight: 700; letter-spacing: .2px; }
 .dl-sum { margin-top: 6px; }
+/* one whole sentence as a link: it wraps on a phone (other links in the wallet stay on one line) */
+.dl-old { margin-top: 6px; }
+.dl-old a { white-space: normal; }
 .lease-notes { margin-top: 6px; text-align: left; display: flex; flex-direction: column; gap: 2px; line-height: 1.35; }
 #mining:has(#btnMine.collecting) #leaseLeftRow { display: none; }
 #mineDevice { padding: 8px 12px; border-radius: var(--radius); background: var(--bg-elev2); border: 1px solid var(--border); }

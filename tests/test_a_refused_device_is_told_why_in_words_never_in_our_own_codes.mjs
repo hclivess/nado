@@ -35,8 +35,8 @@ check("a phone that cannot join hears what works, and that checking again change
 check("a browser's own error keeps its name", lineFor({ ok: false, fmt: "", reason: "SecurityError: x" }, "en").includes("SecurityError"));
 
 // THE ANSWER IS ANOTHER DEVICE, SO ITS APP COMES FIRST: a refused phone was shown a ringed Android download above that line
-const order = (here, verdict) => { const h = new Function("TRAY_APPS", "trayPlatform", "phoneQualifies", "appHref", "osLogo", "escapeHtml", "i18", "TRAY_BASE",
-  grab("appBadges") + "; return appBadges();")([["windows", "W", "w"], ["linux", "L", "l"], ["android", "A", "a"]], () => here, () => verdict,
+const order = (here, verdict) => { const h = new Function("androidUpdateLink", "TRAY_APPS", "trayPlatform", "phoneQualifies", "appHref", "osLogo", "escapeHtml", "i18", "TRAY_BASE",
+  grab("appBadges") + "; return appBadges();")(() => "", [["windows", "W", "w"], ["linux", "L", "l"], ["android", "A", "a"]], () => here, () => verdict,
   (f) => f, () => "", String, (k, d) => d, "/"); return [[...h.matchAll(/data-tray="(\w+)"/g)].map((m) => m[1]).join(), /dl-badge mine"[^>]*data-tray="(\w+)"/.exec(h)?.[1] || ""].join("|"); };
 check("a refused phone is offered the computer's app first, none ringed", order("android", false) === "windows,linux,android|", order("android", false));
 for (const v of [null, true]) check(`a phone whose verdict is ${v} keeps Android first`, order("android", v) === "android,windows,linux|android", order("android", v));

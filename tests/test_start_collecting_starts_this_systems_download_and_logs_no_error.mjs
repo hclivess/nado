@@ -51,7 +51,7 @@ for (const [sys, file] of [["windows", "nado-tray.exe"], ["linux", "nado-tray-li
 }
 {
   const e = page("android"); e.api.goToApp("android");
-  check("android: the app's file starts and the phone's own card leads", e.downloads[0][1] === "https://dl/nado-lease.apk" && e.fixed === 1 && e.halted === 1 && e.logs.length === 0, e.downloads);
+  check("android: the app's file starts and the phone's own card leads", e.downloads[0][1] === "https://dl/nado-app.apk" && e.fixed === 1 && e.halted === 1 && e.logs.length === 0, e.downloads);
 }
 check("a Mac has no app: the page's own guidance stays", page(UA.mac).api.pcJoinsWithApp() === "");
 check("a connected Ledger vouches itself on Windows", page(UA.windows, { hwDevice: {}, attestVia: "ledger" }).api.pcJoinsWithApp() === "");
@@ -78,7 +78,7 @@ for (const sys of ["windows", "android"]) {
   e.state.wallet = { address: "b" };
   check(`${sys}: another account gets its first download`, e.api.offerAppDownload(sys) === true && e.downloads.length === 1, e.downloads);
 }
-check("only the once-only door starts a download", (src.match(/\bstartAppDownload\([\w.]+\);/g) || []).length === 1);
+check("only the once-only door starts a download", (src.match(/\bstartAppDownload\([\w., ]+\);/g) || []).length === 1);
 
 const dev = JSON.parse(readFileSync(join(ROOT, "static/i18n/device.json"), "utf8"));
 const mine = JSON.parse(readFileSync(join(ROOT, "static/i18n/mine.json"), "utf8"));

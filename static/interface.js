@@ -4280,7 +4280,12 @@ function renewerChangeFeeCap() {
 }
 async function renewOfferAllow() {
   const o = state.renewOffer;
-  if (o && o.updateApp) { offerAppDownload("android", true); return; }   // this link stays refused; the updated app opens a new one
+  if (o && o.updateApp) {                                    // this link stays refused; the updated app opens a new one
+    // an app this old carries the first key: a phone already registered updates it, any other starts with today's app (#263)
+    const db = state.latest && state.latest.devbind;
+    offerAppDownload("android", true, db && db.cls === "android-key" ? ANDROID_FIRST_APP : undefined);
+    return;
+  }
   if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o) || !renewOfferLive(o) || o.busy) return;
   o.busy = true;
   renewOfferBusy(i18("renew.stepPrep", "Preparing the key change…"));
@@ -5255,7 +5260,17 @@ const TRAY_BASE = "https://get.nadochain.com/static/";
 // ONE APP (operator 2026-12-13: "we should not have two apps … move the attestation part to the tray app"): the tray app
 // renews, proves a PC's TPM chip (the old helper), and runs headless on a server — so these are all the downloads there
 // are, each with its platform's drawn icon ("should have os icons included")
-const TRAY_APPS = [["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"], ["android", "Android", "nado-lease.apk"]];
+const TRAY_APPS = [["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"], ["android", "Android", "nado-app.apk"]];
+// TWO ANDROID BUILDS, ONE PACKAGE (#263): a phone installs an update only when it is signed with the key of the app it has, and
+// from P.ANDROID_STORE_KEY_HEIGHT a NEW phone signs up only through the second key's build. So the badge offers nado-app.apk,
+// and an app installed before that day updates from its own file. INVARIANT: never point the badge back at the first build (a
+// new phone would be refused), and never drop its link (a registered phone would lose its updates).
+const ANDROID_FIRST_APP = "nado-lease.apk", ANDROID_SECOND_SINCE = Date.UTC(2026, 11, 29, 12);
+function androidUpdateLink() {
+  const d = new Date(ANDROID_SECOND_SINCE).toLocaleDateString(document.documentElement.lang || undefined, { day: "numeric", month: "long", year: "numeric" });
+  return '<div class="dl-text dl-old"><a href="' + appHref(ANDROID_FIRST_APP) + '" data-tray="android" rel="noopener">'
+    + escapeHtml(i18("tray.older", "Installed the app before {d}? Update it here", { d })) + '</a></div>';
+}
 // A NEW BUILD IS A NEW URL (operator 2026-12-14: the fixed APK 1.0.1 was live, yet the phone crashed again with 1.0.0's
 // stack — the files are served with max-age=14400, so the browser handed back its own four-hour-old copy). Each link
 // carries ?build=<the build's sha256> read from nado-apps.sha256 (served no-cache, any origin), so no cache holds a stale
@@ -5287,6 +5302,7 @@ function appBadges(only) {
     // desktop download opens no window, so a newcomer who ran it saw nothing happen. Said wherever a computer's badge is.
     + (TRAY_APPS.some(([k]) => k !== "android" && (!only || only.includes(k)))
       ? '<div class="dl-text dl-where">' + escapeHtml(i18("tray.where", "On a computer NADO Tray opens no window: it runs in the system tray by the clock (click the ^ arrow there if the icon is hidden).")) + '</div>' : "")
+    + (here === "android" && (!only || only.includes("android")) ? androidUpdateLink() : "")
     + '<div class="dl-text dl-sum"><a href="' + TRAY_BASE + 'nado-apps.sha256" rel="noopener">' + escapeHtml(i18("remote.dlHash", "checksums")) + '</a></div>';
 }
 // a click on any app link copies this wallet's address: the app takes it from the clipboard on its first start
@@ -5300,11 +5316,11 @@ document.addEventListener("click", (e) => {
 });
 // START COLLECTING -> THE DOWNLOAD FOR THIS SYSTEM. The link is a real a[data-tray] in the page, so the click handler above
 // copies the address and remembers the download exactly as a tap on a badge does.
-function startAppDownload(sys) {
+function startAppDownload(sys, file) {
   const app = TRAY_APPS.find(([k]) => k === sys);
   if (!app) return;
   const a = document.createElement("a");
-  a.href = appHref(app[2]); a.setAttribute("data-tray", sys); a.rel = "noopener"; a.hidden = true;
+  a.href = appHref(file || app[2]); a.setAttribute("data-tray", sys); a.rel = "noopener"; a.hidden = true;
   document.body.appendChild(a); a.click(); a.remove();
 }
 // ONE PRESS, ONE FILE (a tester, 2026-12-24: "every time users click Register/Renew they are always presented with the option
@@ -5312,9 +5328,9 @@ function startAppDownload(sys) {
 // download links, and the owner decides. Returns whether a download started now.
 // `asked`: the press was on a button that says it downloads (an update), so the file starts every time.
 // INVARIANT: a press reaches the download through here, never startAppDownload() directly.
-function offerAppDownload(sys, asked) {
+function offerAppDownload(sys, asked, file) {
   if (inAppPage() || (!asked && appDownloaded())) return false;      // an in-app page: the browser first (inAppCard)
-  startAppDownload(sys);
+  startAppDownload(sys, file);
   return true;
 }
 function appDownloaded() { try { return !!state.wallet && localStorage.getItem(LS_APP_DL) === state.wallet.address; } catch (e) { return false; } }

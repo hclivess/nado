@@ -48,10 +48,12 @@ check("the Start button marks its press before it starts", /startPressed\(\)[\s\
 
 // ---- 2. the tray note: appBadges() for every platform set the wallet shows -----------------------------------------
 const badgesSrc = slice("function appBadges(only) {", "// a click on any app link copies");
-const TRAY_APPS = [["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"], ["android", "Android", "nado-lease.apk"]];
-const badges = new Function("TRAY_APPS", "trayPlatform", "appHref", "osLogo", "escapeHtml", "i18", "TRAY_BASE",
-  badgesSrc + "; return appBadges;")(TRAY_APPS, () => "windows", (f) => "/static/" + f, () => "", (s) => String(s),
+const TRAY_APPS = [["windows", "Windows", "nado-tray.exe"], ["linux", "Linux", "nado-tray-linux"], ["android", "Android", "nado-app.apk"]];
+const badgesOn = (sys) => new Function("phoneQualifies", "androidUpdateLink", "TRAY_APPS", "trayPlatform", "appHref", "osLogo", "escapeHtml", "i18", "TRAY_BASE",
+  badgesSrc + "; return appBadges;")(() => true, () => "[older]", TRAY_APPS, () => sys, (f) => "/static/" + f, () => "", (s) => String(s),
   (k, d) => (k === "tray.where" ? "[tray.where]" : d), "/static/");
+const badges = badgesOn("windows");
+check("a phone is offered today's app, and the update of the app it may already have", badgesOn("android")().includes("/static/nado-app.apk") && badgesOn("android")().includes("[older]") && !badges().includes("[older]"));
 check("every computer download says the app lives in the system tray", badges().includes("[tray.where]"));
 check("a Windows-only offer says it too", badges(["windows"]).includes("[tray.where]"));
 check("the phone-only offer does not (the Android app is an app, not a tray)", !badges(["android"]).includes("[tray.where]"));

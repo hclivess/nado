@@ -5,7 +5,8 @@
   "tray.server": "Server",
   "tray.again": "Not on this device yet? Get the app again:",
   "tray.dlFor": "Download for",
-  "tray.where": "On a computer NADO Tray opens no window: it runs in the system tray by the clock (click the ^ arrow there if the icon is hidden)."
+  "tray.where": "On a computer NADO Tray opens no window: it runs in the system tray by the clock (click the ^ arrow there if the icon is hidden).",
+  "tray.older": "Installed the app before {d}? Update it here"
  },
  "cs": {
   "tray.title": "Obnovujte samo — stáhněte aplikaci:",
@@ -13,7 +14,8 @@
   "tray.server": "Server",
   "tray.again": "Ještě ji v tomto zařízení nemáte? Stáhněte aplikaci znovu:",
   "tray.dlFor": "Stáhnout pro",
-  "tray.where": "Na počítači NADO Tray neotevírá okno: běží v oznamovací oblasti u hodin (pokud je ikona skrytá, klikněte tam na šipku ^)."
+  "tray.where": "Na počítači NADO Tray neotevírá okno: běží v oznamovací oblasti u hodin (pokud je ikona skrytá, klikněte tam na šipku ^).",
+  "tray.older": "Máte aplikaci z doby před {d}? Aktualizujte ji tady"
  },
  "es": {
   "tray.title": "Que se renueve solo — descarga la app:",
@@ -21,7 +23,8 @@
   "tray.server": "Servidor",
   "tray.again": "¿Aún no está en este dispositivo? Descarga la app de nuevo:",
   "tray.dlFor": "Descargar para",
-  "tray.where": "En un ordenador NADO Tray no abre ninguna ventana: funciona en la bandeja del sistema, junto al reloj (haz clic en la flecha ^ si el icono está oculto)."
+  "tray.where": "En un ordenador NADO Tray no abre ninguna ventana: funciona en la bandeja del sistema, junto al reloj (haz clic en la flecha ^ si el icono está oculto).",
+  "tray.older": "¿Instalaste la app antes del {d}? Actualízala aquí"
  },
  "pt": {
   "tray.title": "Renove sozinho — baixe o app:",
@@ -29,7 +32,8 @@
   "tray.server": "Servidor",
   "tray.again": "Ainda não está neste dispositivo? Descarregue a app de novo:",
   "tray.dlFor": "Baixar para",
-  "tray.where": "Num computador o NADO Tray não abre janela: funciona na bandeja do sistema, junto ao relógio (clique na seta ^ se o ícone estiver oculto)."
+  "tray.where": "Num computador o NADO Tray não abre janela: funciona na bandeja do sistema, junto ao relógio (clique na seta ^ se o ícone estiver oculto).",
+  "tray.older": "Instalou a app antes de {d}? Atualize-a aqui"
  },
  "fr": {
   "tray.title": "Renouvellement automatique — l’appli :",
@@ -37,7 +41,8 @@
   "tray.server": "Serveur",
   "tray.again": "Pas encore sur cet appareil ? Téléchargez l'app à nouveau :",
   "tray.dlFor": "Télécharger pour",
-  "tray.where": "Sur un ordinateur, NADO Tray n'ouvre aucune fenêtre : il tourne dans la zone de notification, près de l'horloge (cliquez sur la flèche ^ si l'icône est masquée)."
+  "tray.where": "Sur un ordinateur, NADO Tray n'ouvre aucune fenêtre : il tourne dans la zone de notification, près de l'horloge (cliquez sur la flèche ^ si l'icône est masquée).",
+  "tray.older": "App installée avant le {d} ? Mettez-la à jour ici"
  },
  "de": {
   "tray.title": "Verlängert sich selbst — hol dir die App:",
@@ -45,7 +50,8 @@
   "tray.server": "Server",
   "tray.again": "Noch nicht auf diesem Gerät? Hol dir die App noch einmal:",
   "tray.dlFor": "Download für",
-  "tray.where": "Auf einem Computer öffnet NADO Tray kein Fenster: Es läuft im Infobereich neben der Uhr (ist das Symbol ausgeblendet, klicken Sie dort auf den Pfeil ^)."
+  "tray.where": "Auf einem Computer öffnet NADO Tray kein Fenster: Es läuft im Infobereich neben der Uhr (ist das Symbol ausgeblendet, klicken Sie dort auf den Pfeil ^).",
+  "tray.older": "App vor dem {d} installiert? Hier aktualisieren"
  },
  "it": {
   "tray.title": "Si rinnova da solo — scarica l’app:",
@@ -53,7 +59,8 @@
   "tray.server": "Server",
   "tray.again": "Non è ancora su questo dispositivo? Scarica di nuovo l'app:",
   "tray.dlFor": "Scarica per",
-  "tray.where": "Su un computer NADO Tray non apre finestre: funziona nell'area di notifica accanto all'orologio (fai clic sulla freccia ^ se l'icona è nascosta)."
+  "tray.where": "Su un computer NADO Tray non apre finestre: funziona nell'area di notifica accanto all'orologio (fai clic sulla freccia ^ se l'icona è nascosta).",
+  "tray.older": "Hai installato l'app prima del {d}? Aggiornala qui"
  },
  "ru": {
   "tray.title": "Продление само по себе — приложение:",
@@ -61,7 +68,8 @@
   "tray.server": "Сервер",
   "tray.again": "Ещё нет на этом устройстве? Скачайте приложение снова:",
   "tray.dlFor": "Скачать для",
-  "tray.where": "На компьютере NADO Tray не открывает окно: он работает в области уведомлений рядом с часами (если значок скрыт, нажмите там стрелку ^)."
+  "tray.where": "На компьютере NADO Tray не открывает окно: он работает в области уведомлений рядом с часами (если значок скрыт, нажмите там стрелку ^).",
+  "tray.older": "Приложение установлено до {d}? Обновите его здесь"
  },
  "zh": {
   "tray.title": "自动续期——下载应用：",
@@ -69,7 +77,8 @@
   "tray.server": "服务器",
   "tray.again": "这台设备上还没有？再次获取应用：",
   "tray.dlFor": "下载适用于",
-  "tray.where": "在电脑上，NADO Tray 不会打开窗口：它在时钟旁的系统托盘中运行（如果图标被隐藏，请点击那里的 ^ 箭头）。"
+  "tray.where": "在电脑上，NADO Tray 不会打开窗口：它在时钟旁的系统托盘中运行（如果图标被隐藏，请点击那里的 ^ 箭头）。",
+  "tray.older": "在 {d} 之前安装的应用？在此更新"
  },
  "ja": {
   "tray.title": "自動で更新 — アプリを入手：",
@@ -77,7 +86,8 @@
   "tray.server": "サーバー",
   "tray.again": "まだこの端末にありませんか？もう一度アプリを入手：",
   "tray.dlFor": "ダウンロード",
-  "tray.where": "パソコンでは NADO Tray はウィンドウを開きません。時計の横のシステムトレイで動作します（アイコンが隠れている場合は ^ 矢印をクリック）。"
+  "tray.where": "パソコンでは NADO Tray はウィンドウを開きません。時計の横のシステムトレイで動作します（アイコンが隠れている場合は ^ 矢印をクリック）。",
+  "tray.older": "{d} より前にアプリをインストールしましたか？こちらから更新"
  },
  "ko": {
   "tray.title": "알아서 갱신 — 앱 받기:",
@@ -85,7 +95,8 @@
   "tray.server": "서버",
   "tray.again": "아직 이 기기에 없나요? 앱을 다시 받으세요:",
   "tray.dlFor": "다운로드",
-  "tray.where": "컴퓨터에서 NADO Tray는 창을 열지 않습니다. 시계 옆 시스템 트레이에서 실행됩니다(아이콘이 숨겨져 있으면 그곳의 ^ 화살표를 클릭하세요)."
+  "tray.where": "컴퓨터에서 NADO Tray는 창을 열지 않습니다. 시계 옆 시스템 트레이에서 실행됩니다(아이콘이 숨겨져 있으면 그곳의 ^ 화살표를 클릭하세요).",
+  "tray.older": "{d} 이전에 앱을 설치했나요? 여기서 업데이트하세요"
  },
  "ar": {
   "tray.title": "يتجدد تلقائيًا — احصل على التطبيق:",
@@ -93,7 +104,8 @@
   "tray.server": "خادم",
   "tray.again": "ليس على هذا الجهاز بعد؟ نزّل التطبيق مرة أخرى:",
   "tray.dlFor": "تنزيل لـ",
-  "tray.where": "على الحاسوب لا يفتح NADO Tray أي نافذة: يعمل في علبة النظام بجوار الساعة (انقر على السهم ^ هناك إن كانت الأيقونة مخفية)."
+  "tray.where": "على الحاسوب لا يفتح NADO Tray أي نافذة: يعمل في علبة النظام بجوار الساعة (انقر على السهم ^ هناك إن كانت الأيقونة مخفية).",
+  "tray.older": "هل ثبّتّ التطبيق قبل {d}؟ حدّثه من هنا"
  },
  "hi": {
   "tray.title": "अपने आप नवीनीकरण — ऐप पाएँ:",
@@ -101,7 +113,8 @@
   "tray.server": "सर्वर",
   "tray.again": "इस डिवाइस पर अभी तक नहीं है? ऐप फिर से पाएं:",
   "tray.dlFor": "डाउनलोड करें",
-  "tray.where": "कंप्यूटर पर NADO Tray कोई विंडो नहीं खोलता: यह घड़ी के पास सिस्टम ट्रे में चलता है (आइकन छिपा हो तो वहाँ ^ तीर पर क्लिक करें)।"
+  "tray.where": "कंप्यूटर पर NADO Tray कोई विंडो नहीं खोलता: यह घड़ी के पास सिस्टम ट्रे में चलता है (आइकन छिपा हो तो वहाँ ^ तीर पर क्लिक करें)।",
+  "tray.older": "{d} से पहले ऐप इंस्टॉल किया था? यहां अपडेट करें"
  },
  "tr": {
   "tray.title": "Kendiliğinden yenilensin — uygulamayı al:",
@@ -109,7 +122,8 @@
   "tray.server": "Sunucu",
   "tray.again": "Bu cihazda henüz yok mu? Uygulamayı yeniden indir:",
   "tray.dlFor": "İndir",
-  "tray.where": "Bilgisayarda NADO Tray pencere açmaz: saatin yanındaki sistem tepsisinde çalışır (simge gizliyse oradaki ^ okuna tıklayın)."
+  "tray.where": "Bilgisayarda NADO Tray pencere açmaz: saatin yanındaki sistem tepsisinde çalışır (simge gizliyse oradaki ^ okuna tıklayın).",
+  "tray.older": "Uygulamayı {d} tarihinden önce mi yüklediniz? Buradan güncelleyin"
  },
  "id": {
   "tray.title": "Diperpanjang otomatis — unduh aplikasinya:",
@@ -117,7 +131,8 @@
   "tray.server": "Server",
   "tray.again": "Belum ada di perangkat ini? Unduh aplikasinya lagi:",
   "tray.dlFor": "Unduh untuk",
-  "tray.where": "Di komputer, NADO Tray tidak membuka jendela: ia berjalan di baki sistem di samping jam (klik panah ^ di sana jika ikonnya tersembunyi)."
+  "tray.where": "Di komputer, NADO Tray tidak membuka jendela: ia berjalan di baki sistem di samping jam (klik panah ^ di sana jika ikonnya tersembunyi).",
+  "tray.older": "Memasang aplikasi sebelum {d}? Perbarui di sini"
  },
  "vi": {
   "tray.title": "Tự gia hạn — tải ứng dụng:",
@@ -125,7 +140,8 @@
   "tray.server": "Máy chủ",
   "tray.again": "Chưa có trên thiết bị này? Tải lại ứng dụng:",
   "tray.dlFor": "Tải về cho",
-  "tray.where": "Trên máy tính, NADO Tray không mở cửa sổ: nó chạy ở khay hệ thống cạnh đồng hồ (nhấp mũi tên ^ ở đó nếu biểu tượng bị ẩn)."
+  "tray.where": "Trên máy tính, NADO Tray không mở cửa sổ: nó chạy ở khay hệ thống cạnh đồng hồ (nhấp mũi tên ^ ở đó nếu biểu tượng bị ẩn).",
+  "tray.older": "Đã cài ứng dụng trước {d}? Cập nhật tại đây"
  },
  "pl": {
   "tray.title": "Odnawia się samo — pobierz aplikację:",
@@ -133,6 +149,7 @@
   "tray.server": "Serwer",
   "tray.again": "Nie masz jej jeszcze na tym urządzeniu? Pobierz aplikację ponownie:",
   "tray.dlFor": "Pobierz na",
-  "tray.where": "Na komputerze NADO Tray nie otwiera okna: działa w zasobniku systemowym obok zegara (kliknij tam strzałkę ^, jeśli ikona jest ukryta)."
+  "tray.where": "Na komputerze NADO Tray nie otwiera okna: działa w zasobniku systemowym obok zegara (kliknij tam strzałkę ^, jeśli ikona jest ukryta).",
+  "tray.older": "Aplikacja zainstalowana przed {d}? Zaktualizuj ją tutaj"
  }
 }
