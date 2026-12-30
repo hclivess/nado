@@ -199,7 +199,7 @@ class TableDuel extends DuelGame {
       });
       this.renderLobby(sto);
       renderScore($("scoreList"), this.boardFrom(sto), dapp.me,
-        T("noFinished", "No settled tables yet — win the first one."), true);
+        T("noFinished", "No settled tables yet — win the first one."));   // no prize column: only the replay-verified daily board is paid (one person can play both seats here)
       this.renderDailyBoard(sto).catch(() => {});
     }
     await resolveAliases([dapp.me].concat(this.last && this.last.seats ? this.last.seats : []).filter(Boolean));

@@ -54,11 +54,8 @@ FAUCET_REWARDS = os.path.join(ROOT, "scripts", "operator", "_faucet_rewards.py")
 FRONTEND = {}
 NO_FRONTEND = {"reserve", "faucet", "airdrop", "stormhold"}        # airdrop: the wallet's AIRDROP_CID, wired below; stormhold: retired (#274), only the base of pool/scrapline
 
-# scripts/operator/_faucet_rewards.py carries its own CID table, keyed by a stable row index. Resolving the game from the
-# row's `kind` works for every "<game>-daily" row; the banked/duel rows need this map. Fail loudly rather
-# than guess: a wrong row here pays a board's rewards out of the wrong contract.
-FAUCET_ROW_GAME = {0: "eightbox", 1: "scrapline", 3: "sixfold", 4: "twentyfold",
-                   6: "reelwork", 7: "minelayer", 9: "trailpaws"}
+# scripts/operator/_faucet_rewards.py carries its own CID table; each row's `kind` is "<game>-daily" and names the game.
+# Any other kind stops the redeploy: a wrong row pays a board's rewards out of the wrong contract.
 
 BATCH = 5                 # deploys per wave — comfortably inside the ~20-block expiry at ~1 tx/block
 LAND_TIMEOUT = 300        # seconds to wait for one wave before treating the stragglers as expired
@@ -187,10 +184,10 @@ def wire(targets):
             if not m:
                 continue
             idx, old, kind = int(m.group(2)), m.group(3), m.group(5)
-            game = kind[:-6] if kind.endswith("-daily") else FAUCET_ROW_GAME.get(idx)
+            game = kind[:-6] if kind.endswith("-daily") else None
             if game is None:
                 sys.exit(f"_faucet_rewards.py row {idx} ({kind!r}): cannot resolve the game — "
-                         f"add it to FAUCET_ROW_GAME rather than let it point at a stale contract")
+                         f"only replay-verified <game>-daily boards are paid")
             if game not in targets:
                 sys.exit(f"_faucet_rewards.py row {idx}: unknown game {game!r}")
             if old != targets[game]:

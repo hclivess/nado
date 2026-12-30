@@ -68,10 +68,10 @@ double-firing timer cannot double-pay or drain the bank.
 
 ## 3. Enrolling a game
 
-Add the game to `scripts/operator/_faucet_rewards.py`'s `GAMES` list with its cid and leaderboard `kind`
-(`duel` — 2-seat winner tally · `table` — N-seat winner seat 1..4 · `banked` — settled won seats ·
-`battleship` — fewest shots to sink the fleet · a replay-verified `*-daily` kind, e.g. `battleship-daily` or
-`hexholm-daily`, which also needs its oracle in `DAILY_VERIFY`), turn on the scoreboard prize column in the game's
+Add the game to `scripts/operator/_faucet_rewards.py`'s `GAMES` list with its cid and a replay-verified
+`<game>-daily` kind (e.g. `battleship-daily` or `hexholm-daily`), which also needs its oracle in `DAILY_VERIFY`. Only a
+replay-verified board may be paid: one person can sit on both seats of a free duel, so a tally of won duels proves nothing.
+Then turn on the scoreboard prize column in the game's
 client (`renderScore(..., prize=true)`), and set `faucet:true` on its hub tile. That's the whole
 enrollment — the prize note on the scoreboard (`sdk.prizeNote`) tells players the top K win daily.
 

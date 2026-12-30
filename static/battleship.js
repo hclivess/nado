@@ -424,7 +424,7 @@ function renderScoreboard(sto) {
     .sort((a, b) => a.score - b.score);               // fewest shots first (best)
   renderTopScores(el, rows, dapp.me,
     window.t("bs.noScores", "No sunk-fleet wins yet — win by sinking all 17 to make the board."),
-    window.t("bs.scoreCol", "Best game (shots)"), true);
+    window.t("bs.scoreCol", "Best game (shots)"));   // no prize column: this board is not a paid one (tests/test_faucet_badges.py)
 }
 
 // ---- FREE DAILY SALVO (provable, faucet-rewarded) ------------------------------------------------

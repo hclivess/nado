@@ -53,6 +53,29 @@ check("nothing claims airdrop play without being enrolled for payouts",
 check("the badge counts match exactly", len(badged) == len(enrolled),
       f"{len(badged)} badged vs {len(enrolled)} enrolled")
 
+# One person can sit on both seats of a free duel, so only a replay-verified board may be paid (2026-12-30).
+verified = set(re.findall(r'"([a-z0-9]+-daily)":', src))
+check("every paid board is replay-verified, never a tally of duels one person can play against themselves",
+      all(kind in verified for _, kind in enrolled.values()), str(enrolled))
+# A page that shows the prize column promises NADO: the duel pages turn it on with `prize: true` in their config.
+paid = {name for name, _ in enrolled.values()}
+promising = [f[:-3] for f in sorted(os.listdir(os.path.join(ROOT, "static"))) if f.endswith(".js")
+             and re.search(r"\bprize: true\b", open(os.path.join(ROOT, "static", f), encoding="utf8").read())]
+check("no page of an unpaid game shows a prize column", all(g in paid for g in promising), str(promising))
+
+for f in ("pvpgame.js", "hexholm.js"):
+    js = open(os.path.join(ROOT, "static", f), encoding="utf8").read()
+    call = re.search(r"renderScore\((.*?)\);", js, re.S)
+    check(f"{f}: the win/loss table promises no prize (only the daily board is paid)",
+          call is not None and not call.group(1).rstrip().endswith("true"))
+
+sl = open(os.path.join(ROOT, "static", "scrapline.js"), encoding="utf8").read()
+check("scrapline.js: its daily board promises no prize while the game is not enrolled",
+      "scrapline" in paid or '"Stages"), true)' not in sl)
+bs = open(os.path.join(ROOT, "static", "battleship.js"), encoding="utf8").read()
+check("battleship.js: the prize stands on the daily board and not on the best-game list",
+      '"Points"), true)' in bs and '"Best game (shots)"), true)' not in bs)
+
 print()
 print("ALL FAUCET-BADGE CHECKS PASSED" if not _fails else f"{len(_fails)} FAILURE(S): {_fails}")
 sys.exit(1 if _fails else 0)

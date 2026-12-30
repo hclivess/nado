@@ -149,7 +149,7 @@ export class PvpGame {
         }
       }
       this.renderLobby(sto);
-      renderScore($("scoreList"), this.boardFrom(sto), this.dapp.me, T("noFinished", "No finished games yet — open the first challenge."), true);   // prize=true: show the daily faucet airdrop (top winners paid automatically)
+      renderScore($("scoreList"), this.boardFrom(sto), this.dapp.me, T("noFinished", "No finished games yet — open the first challenge."));   // no prize column: only the replay-verified daily board is paid (one person can play both seats here)
       const gm = this.last || {};
       await resolveAliases([this.dapp.me, gm.p1, gm.p2].filter(Boolean));
     }

@@ -26,16 +26,12 @@ BUDGET = 1_000_000_000                          # 0.1 NADO per game per day (tun
 
 # idx → (cid, kind); mirrors faucet.js FAUCET_GAMES + the live game cids
 GAMES = [
-    (0, "28da34f204923d91f6486edfa4504427", "duel"),      # eightbox (dice until 2026-12-22, same contract id)
-    (1, "d624fe09b631773a607ddfaecb9e5191", "duel"),      # scrapline
+    # INVARIANT: only boards whose claims are replay-verified are paid. A tally of won free duels is not: one person can
+    # sit on both seats, so the seven skill duels (idx 0, 1, 3, 4, 6, 7, 9) left the list on 2026-12-30.
+    # Their numbers stay unused; the others keep theirs.
     # idx 2 was stormhold; the game left the lobby on 2026-12-27 (#274). The number stays unused: the others keep theirs
-    (3, "92d2e33c094528aa4cf13fd531e1bba8", "duel"),      # sixfold (farkle until 2026-12-22, same contract id)
-    (4, "7d3d1f539b9dc228c359a52efc460c49", "duel"),      # twentyfold (blackjack until 2026-12-22, same contract id)
     (5, "1751614b80de7257db8821c611fc5d40", "battleship-daily"),  # battleship Daily Salvo (free hunt-&-sink, replay-verified)
-    (6, "13b82a08e3278cc56f50c14b092804d4", "duel"),      # reelwork (slots until 2026-12-22, same contract id)
-    (7, "31691dd8ff6ed950aab4440278d38351", "duel"),      # minelayer (mines until 2026-12-22, same contract id)
     (8, "00cc28b5073fe6f26ced661dc5347c6e", "hexholm-daily"),  # hexholm daily island (free airdrop play, replay-verified)
-    (9, "3d9b9eeb0c7116f1461bc2b6cadcfe7a", "duel"),      # trailpaws (hamster until 2026-12-22, same contract id)
     (10, "bd455ca1756f1fdfb37675b3abb0e6c5", "connect4-daily"),   # connect four Daily Drop (free solo-vs-bot, replay-verified)
     (11, "c3e4ec9b40aa6784fcfeac6aa26eb75f", "reversi-daily"),    # reversi Daily Flip (free solo-vs-bot, replay-verified)
     (12, "532ca2459a8685d614e9a2af5754bb7f", "tictactoe-daily"),  # tic-tac-toe Daily Three (free solo-vs-bot, replay-verified)
@@ -62,13 +58,7 @@ def faucet_balance(): return int(j(EX + "/exec/bridge?ns=default&provisional=1")
 
 def leaderboard(cid, kind):
     sto = view(cid); score = {}
-    if kind == "duel":
-        sd, wr, p1, p2 = sto.get("sd", {}), sto.get("wr", {}), sto.get("p1", {}), sto.get("p2", {})
-        for g in wr:
-            if not sd.get(g): continue
-            w = wr[g]; winner = p1.get(g) if w == 1 else p2.get(g) if w == 2 else None
-            if winner: score[winner] = score.get(winner, 0) + 1
-    elif kind in DAILY_VERIFY:
+    if kind in DAILY_VERIFY:
         # the PROVABLE free-play boards (doc/faucet.md + static/provable.js): rank YESTERDAY'S completed
         # UTC day; every claim is replay-VERIFIED by the node oracle before it can rank — a forged or
         # copied claim never pays. (The staked games still rank on their own page; prizes reward the

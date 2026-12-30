@@ -84,7 +84,7 @@ function rebuildEngine(gm) {
 }
 
 const duel = new DuelGame(dapp, {
-  prefix: "pool", icon: "🎱", marks: ["🎱", "🔴"], freeOk: true, prize: true,
+  prefix: "pool", icon: "🎱", marks: ["🎱", "🔴"], freeOk: true,
   appendMaps: ["rv"],
   rebuild: rebuildEngine,
   // pool alternates, but a potter keeps shooting — the engine owns whose turn it is

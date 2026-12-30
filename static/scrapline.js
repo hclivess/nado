@@ -24,7 +24,7 @@ let sel = null;                                            // selected offer cho
 const TAGC = ["tg-blade", "tg-bolt", "tg-spark", "tg-ember", "tg-plate", "tg-mend", "tg-core"];
 
 const duel = new DuelGame(dapp, {
-  prefix: "scrap", icon: "⚙", marks: ["⚙", "🔩"], prize: true,
+  prefix: "scrap", icon: "⚙", marks: ["⚙", "🔩"],
   appendMaps: ["rv", "eday", "eaddr", "escore", "en", "ea0", "ea1", "ea2", "ea3", "ea4", "ea5", "ea6", "ea7", "ah", "av"],
   onStorage(sto) { renderSoloBoard(sto); },
   rebuild(gm) {
@@ -443,7 +443,7 @@ async function renderSoloBoard(sto) {
     const rows = await verifyEntries(entries, (en) => E.verifyClaim(day, en.n, en.words, anch, en.addr));
     renderTopScores(el, rows, dapp.me,
       T("noSoloScores", "No verified scores today — finish a daily run and post yours."),
-      T("stagesHead", "Stages"), true);
+      T("stagesHead", "Stages"));   // no prize column: this board is not a paid one (tests/test_faucet_badges.py)
   } finally { _boardBusy = false; }
 }
 
@@ -468,7 +468,7 @@ const modes = installModes(dapp, {
       cards: ["practice"], keep: ["activeGame"] },
     { key: "solo", icon: "\uD83E\uDD16", label: window.t("scrap.modeSolo", "Solo gauntlet"),
       badge: window.t("sdk.free", "free"),
-      hint: window.t("scrap.modeSoloHint2", "The daily run: fight an endless line of wrecks, post your score and race the board for faucet prizes."),
+      hint: window.t("scrap.modeSoloHint2", "The daily run: fight an endless line of wrecks, post your score and race for the top of the board."),
       cards: ["solo"] },
   ],
 });
