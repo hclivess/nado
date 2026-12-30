@@ -80,8 +80,8 @@ check("the creator launches the whole supply", ok(call(CREATOR, "launch", [PID, 
       and cell(D.KIND, PID) == D.CURVE and cell(D.CT, PID) == SUPPLY and cell(D.GRAD, PID) == SUPPLY // 5 and cell(D.VN, PID) == D.VN0
       and st.asset_balance(AID, cid) == SUPPLY * U)
 L0 = st.cursor
-check("a dust order (under the 1 % fee's unit) is refused", not ok(call(A, "buy", [PID, 1, 50], value=50 * U)))
-check("an order id >= 2^32 is refused", not ok(call(A, "buy", [PID, 1 << 32, 1000], value=1000 * U)))
+check("a dust order (under the 1 % fee's unit) is refused", not ok(call(A, "buy", [PID, 1, 50, 0], value=50 * U)))
+check("an order id >= 2^32 is refused", not ok(call(A, "buy", [PID, 1 << 32, 1000, 0], value=1000 * U)))
 check("the curve is never traded through the pool methods", not ok(call(A, "obuy", [PID, 8001, 1000, 0], value=1000 * U)))
 
 
@@ -115,7 +115,7 @@ oid = [100]
 def place(who, side, units):
     oid[0] += 1
     o = oid[0]
-    r = call(who, "buy" if side == 1 else "sell", [PID, o, units], value=units * U, asset=0 if side == 1 else AID)
+    r = call(who, "buy" if side == 1 else "sell", [PID, o, units, 0], value=units * U, asset=0 if side == 1 else AID)
     if ok(r):
         orders[o] = (who, side, net(units))
     return o, r
@@ -216,7 +216,7 @@ check("…and at least every coin it owes", st.asset_balance(AID, cid) >= ot and
 
 # ---- graduation -----------------------------------------------------------------------------------------------------
 check("pool seeding is refused on a curve", ok(call(A, "fundn", [9001, PID, 2000], value=2000 * U)) and
-      not ok(call(A, "join", [9001, PID])) and ok(call(A, "refund", [9001, PID, AID])))
+      not ok(call(A, "join", [9001, PID, 0])) and ok(call(A, "refund", [9001, PID, AID])))
 big = []
 k = 0
 while cell(D.KIND, PID) == D.CURVE and k < 40:
@@ -237,9 +237,9 @@ check("the graduated pool trades in batches like any pool", ok(call(E, "obuy", [
 st.cursor += 1
 check("…its batch clears into the pool and pays", ok(call(E, "claim", [8002, AID])) and cell(D.RN, PID) > rn)
 check("…and nobody can seed, join or withdraw it",
-      ok(call(E, "fundn", [9002, PID, 2000], value=2000 * U)) and not ok(call(E, "join", [9002, PID]))
+      ok(call(E, "fundn", [9002, PID, 2000], value=2000 * U)) and not ok(call(E, "join", [9002, PID, 0]))
       and not ok(call(E, "exit", [9002, PID, 1, AID])) and ok(call(E, "refund", [9002, PID, AID])))
-check("no more curve orders after graduation", not ok(call(A, "buy", [PID, 99999, 1000], value=1000 * U)))
+check("no more curve orders after graduation", not ok(call(A, "buy", [PID, 99999, 1000, 0], value=1000 * U)))
 on, ot = owed()
 check("after graduation the contract still holds every NADO and coin it owes",
       st.bridge.get(cid, 0) >= on and st.asset_balance(AID, cid) >= ot, (st.bridge.get(cid, 0), on, st.asset_balance(AID, cid), ot))
@@ -253,7 +253,7 @@ check("a small coin launches with a small scale (VN = 1 NADO: graduation at a ~4
 st.cursor += 20
 for i in range(8):
     st.cursor += 1
-    call(A, "buy", [P2, 50_000 + i, 150], value=150 * U)
+    call(A, "buy", [P2, 50_000 + i, 150, 0], value=150 * U)
     if cell(D.KIND, P2) == D.GRADUATED:
         break
 st.cursor += 1
@@ -268,16 +268,16 @@ AID3, P3 = int(asset_id(CREATOR, 9)), 778
 call(CREATOR, "prelaunch", [P3], value=D.CREATE_FEE * U)
 call(CREATOR, "launch", [P3, 10_000, D.VN_MIN], value=10_000 * U, asset=AID3)
 st.cursor += 20
-call(A, "buy", [P3, 60_000, 200], value=200 * U)
+call(A, "buy", [P3, 60_000, 200, 0], value=200 * U)
 st.cursor += 1
 call(E, "settle", [P3])
 sold = 10_000 - cell(D.CT, P3)
 before = st.asset_balance(AID3, CREATOR)
 check("a sell of more coins than the curve sold is refused, and the seller keeps them",
-      not ok(call(CREATOR, "sell", [P3, 60_001, 5_000_000], value=5_000_000 * U, asset=AID3))
-      and not ok(call(CREATOR, "sell", [P3, 60_002, sold + 200], value=(sold + 200) * U, asset=AID3))
+      not ok(call(CREATOR, "sell", [P3, 60_001, 5_000_000, 0], value=5_000_000 * U, asset=AID3))
+      and not ok(call(CREATOR, "sell", [P3, 60_002, sold + 200, 0], value=(sold + 200) * U, asset=AID3))
       and st.asset_balance(AID3, CREATOR) == before)
-check("... while selling back all it sold is taken", ok(call(CREATOR, "sell", [P3, 60_003, sold], value=sold * U, asset=AID3)))
+check("... while selling back all it sold is taken", ok(call(CREATOR, "sell", [P3, 60_003, sold, 0], value=sold * U, asset=AID3)))
 st.cursor += 1
 check("... and that batch clears, never paying past the NADO raised", ok(call(E, "settle", [P3])) and 0 <= cell(D.CN, P3) < 200, cell(D.CN, P3))
 st.apply_blob({"op": "asset_create", "seed": 10, "name": "Dust", "sym": "DUST", "dec": 8, "supply": 1_000 * U, "mintable": False}, CREATOR, "tx")
@@ -285,7 +285,7 @@ AID4, P4 = int(asset_id(CREATOR, 10)), 779
 call(CREATOR, "prelaunch", [P4], value=D.CREATE_FEE * U)
 call(CREATOR, "launch", [P4, 1_000, D.VN_MIN], value=1_000 * U, asset=AID4)
 st.cursor += 20
-call(A, "buy", [P4, 60_100, 1_000_000], value=1_000_000 * U)
+call(A, "buy", [P4, 60_100, 1_000_000, 0], value=1_000_000 * U)
 st.cursor += 1
 check("a buy that takes nearly every coin still clears and graduates", ok(call(E, "settle", [P4])) and cell(D.KIND, P4) == D.GRADUATED
       and cell(D.RT, P4) >= 1 and ok(call(A, "claim", [60_100, AID4])), (cell(D.KIND, P4), cell(D.RT, P4)))

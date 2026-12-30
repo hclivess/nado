@@ -99,10 +99,23 @@ def pools(storage, assets, cursor=None):
     return out
 
 
-def quote(storage, pid, side, units):
-    """What ONE order of `units` gets if it is alone in its batch — the contract's exact clearing (batches net buys and
-    sells first, so a real fill can only be the same or better on the side with fewer orders). side: 'buy' spends NADO
-    for the coin, 'sell' spends the coin for NADO. Returns {out_units, fee_units} or raises ValueError."""
+def curve_clear(x, cn, ct, bn, bt):
+    """dex.py _cquote in integers: a curve batch of bn NADO and bt coins against x = VN + CN and CT. Returns
+    (coins to the buyers, NADO to the sellers)."""
+    s = bt * x // ct
+    if bn >= s:
+        d = bn - s
+        return bt + ct * d // (x + d), s
+    b = bn * ct // x
+    d = bt - b
+    return b, min(x * d // (ct + d), cn) + bn
+
+
+def quote(storage, pid, side, units, cursor=None):
+    """What an order of `units` gets with the orders the pool's storage already shows: alone in its block's batch, or
+    beside the orders of a launch's opening batch (open for WINDOW blocks, so its orders share one price). This is the
+    contract's exact clearing, and what an order's minOut is set from. side: 'buy' spends NADO for the coin, 'sell'
+    spends the coin for NADO. Returns {out_units, fee_units} or raises ValueError."""
     pid, units = str(int(pid)), int(units)
     if units <= 0:
         raise ValueError("amount must be > 0")
@@ -113,10 +126,16 @@ def quote(storage, pid, side, units):
     f = lambda k: int(_m(storage, k).get(pid) or 0)
     if f("kind") == D.CURVE:
         fee = units // D.ORDER_FEE                          # dex.py: 1 % of every order, in its own coin
-        net, x, ct = units - fee, f("vn") + f("cn"), f("ct")
+        net, cn, ct, b = units - fee, f("cn"), f("ct"), str(f("open"))
         if net <= 0 or ct <= 0:
             return {"out_units": 0, "fee_units": fee}
-        return {"out_units": (ct * net) // (x + net) if side == "buy" else (x * net) // (ct + net), "fee_units": fee}
+        bn, bt = (int(_m(storage, k).get(b) or 0) for k in ("bnin", "btin"))
+        if (bn or bt) and not (cursor is not None and 0 <= int(cursor) - f("lblk") < D.WINDOW):
+            to, no = curve_clear(f("vn") + cn, cn, ct, bn, bt)      # a closed batch clears before the next order trades
+            cn, ct, bn, bt = cn + bn - no, ct + bt - to, 0, 0
+        bn, bt = (bn + net, bt) if side == "buy" else (bn, bt + net)
+        to, no = curve_clear(f("vn") + cn, cn, ct, bn, bt)
+        return {"out_units": net * to // bn if side == "buy" else net * no // bt, "fee_units": fee}
     rin, rout = (f("rn"), f("rt")) if side == "buy" else (f("rt"), f("rn"))
     if rin <= 0 or rout <= 0:
         raise ValueError("pool has no liquidity")

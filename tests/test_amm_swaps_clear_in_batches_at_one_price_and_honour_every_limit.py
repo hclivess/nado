@@ -104,7 +104,7 @@ def fresh(rn, rt):
     call(LP, "open", [1, aid])
     call(LP, "fundn", [1, 1, rn], rn * U)
     call(LP, "fundt", [1, 1, rt], rt * U, aid)
-    assert "ok" in call(LP, "join", [1, 1])
+    assert "ok" in call(LP, "join", [1, 1, 0])
     return st, cid, aid, call
 
 
@@ -233,11 +233,11 @@ st, cid, aid, call = fresh(20_000, 20_000)
 order(call, aid, TRADERS[0], 1, 1, 1_000, 0)
 call(LP, "fundn", [1, 1, 500], 500 * U)
 call(LP, "fundt", [1, 1, 5_000], 5_000 * U, aid)
-same = call(LP, "join", [1, 1]).endswith("-> ok")
+same = call(LP, "join", [1, 1, 0]).endswith("-> ok")
 ex_same = call(LP, "exit", [1, 1, 10, aid]).endswith("-> ok")
 st.cursor += 1
 rn0, rt0 = cell(st, cid, D.RN, 1), cell(st, cid, D.RT, 1)
-nxt = call(LP, "join", [1, 1]).endswith("-> ok")
+nxt = call(LP, "join", [1, 1, 0]).endswith("-> ok")
 _, _, t = claim(st, call, aid, TRADERS[0], 1)
 x2, y2, bo, no = (lambda b: (b.add(20_000, 20_000, 1, 1_000, 0), b.clear(20_000, 20_000))[1])(Batch())
 check("join and exit wait out the block's batch; the next block's join clears it first and its order claims what the "

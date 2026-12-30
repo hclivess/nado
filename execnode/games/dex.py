@@ -267,10 +267,11 @@ def build():
         m.apay(m.arg(2), m.caller(), ptu)
         m.ret(pn + pt)
 
-    # join(posId) — consume the position's pending sides and mint shares.
+    # join(posId, poolId, minShares) — consume the position's pending sides and mint shares.
     #   seed (SUP==0): both sides in full, shares = native units; the deposit IS the opening price.
     #   after:         the NATIVE side sets the mint and the token side must COVER its proportional part;
-    #                  unused token stays pending (refundable) rather than being silently absorbed.
+    #                  what the minted shares do not need stays pending (refundable) on BOTH sides.
+    # minShares: the least shares this join accepts — the pool's price may move between signing and landing.
     with c.method("join") as m:
         m.require(m.arg(0) < ID_MAX)                   # C2 (2026-09-23)
         m.require(m.arg(1) < ID_MAX)
@@ -284,22 +285,21 @@ def build():
         # REGISTER BUDGET: a named temp (m.set) is pinned for the WHOLE method and only ~7 registers exist
         # (r7 is DIVMOD's). ARGS are leaves — they re-materialize into a transient register on each use and
         # pin nothing — so the pool id rides in as an arg (checked against the position) instead of being
-        # held, and the token side is read from storage at each use. Only pn/sup/sh/ut are pinned.
+        # held, and the token side is read from storage at each use. Only sh/ut/un are pinned.
         pos = m.arg(0)
         pid = m.arg(1)
         m.require(m.slot(POW, pos).get() == m.caller())
         m.require(m.slot(PPOOL, pos).get() == pid)     # the position's own pool, not a caller-chosen one
         m.require(m.slot(PPN, pos).get() > 0)
         m.require(m.slot(PPT, pos).get() > 0)
-        sup = m.set(m.slot(SUP, pid).get(), "sup")
-
-        m.jnz(sup != 0, "prop")
+        m.jnz(m.slot(SUP, pid).get() != 0, "prop")
         # a curve is never seeded by hand, and a graduated pool (reserves, no shares) never RE-seeded: its locked
         # liquidity would be overwritten. Seeding needs an empty, ordinary pool.
         m.require(m.slot(KIND, pid).get() == 0)
         m.require(m.slot(RN, pid).get() == 0)
         m.require(m.slot(PPN, pos).get() + 1 > MIN_SEED)   # seeding needs real size on BOTH sides (MIN_SEED)
         m.require(m.slot(PPT, pos).get() + 1 > MIN_SEED)
+        m.require(m.slot(PPN, pos).get() + 1 > m.arg(2))
         m.slot(RN, pid).set(m.slot(PPN, pos).get())
         m.slot(RT, pid).set(m.slot(PPT, pos).get())
         m.slot(SUP, pid).set(m.slot(PPN, pos).get())
@@ -313,20 +313,25 @@ def build():
         m.require(m.slot(RT, pid).get() > 0)
         m.require(m.slot(RN, pid).get() < BOUND)
         m.require(m.slot(RT, pid).get() < BOUND)
-        m.require(sup < BOUND)
-        sh = m.set(m.muldiv(m.slot(PPN, pos).get(), sup, m.slot(RN, pid).get()), "sh")
+        m.require(m.slot(SUP, pid).get() < BOUND)
+        sh = m.set(m.muldiv(m.slot(PPN, pos).get(), m.slot(SUP, pid).get(), m.slot(RN, pid).get()), "sh")
         m.require(sh > 0)
-        ut = m.set(m.muldiv(sh, m.slot(RT, pid).get(), sup), "ut")   # token needed for those shares
+        ut = m.set(m.muldiv(sh, m.slot(RT, pid).get(), m.slot(SUP, pid).get()), "ut")   # token needed for those shares
         m.require(ut > 0)
         m.require(ut < m.slot(PPT, pos).get() + 1)     # you must have staged at least that much
-        m.require(m.slot(RN, pid).get() + m.slot(PPN, pos).get() < BOUND)   # re-checked where they GROW
+        m.require(sh + 1 > m.arg(2))                   # the price moved past the caller's limit
+        # INVARIANT: the pool takes the NADO its shares are worth (rounded up), never the whole deposit. In a pool with
+        # few shares one share is worth a lot, and what the rounding dropped went to the shares already there: seed a
+        # pool, withdraw all but one share, and the next deposit was theirs (2026-12-30).
+        un = m.set((sh * m.slot(RN, pid).get() + m.slot(SUP, pid).get() - 1) // m.slot(SUP, pid).get(), "un")   # <= PPN, since sh <= PPN·sup/RN
+        m.require(m.slot(RN, pid).get() + un < BOUND)  # re-checked where they GROW
         m.require(m.slot(RT, pid).get() + ut < BOUND)
-        m.require(sup + sh < BOUND)
-        m.slot(RN, pid).set(m.slot(RN, pid).get() + m.slot(PPN, pos).get())
+        m.require(m.slot(SUP, pid).get() + sh < BOUND)
+        m.slot(RN, pid).set(m.slot(RN, pid).get() + un)
         m.slot(RT, pid).set(m.slot(RT, pid).get() + ut)
-        m.slot(SUP, pid).set(sup + sh)
+        m.slot(SUP, pid).set(m.slot(SUP, pid).get() + sh)
         m.slot(PSH, pos).set(m.slot(PSH, pos).get() + sh)
-        m.slot(PPN, pos).set(m.const(0))               # native fully consumed
+        m.slot(PPN, pos).set(m.slot(PPN, pos).get() - un)   # what the shares did not need stays refundable
         m.slot(PPT, pos).set(m.slot(PPT, pos).get() - ut)   # unused token stays refundable
         m.ret(sh)
 
@@ -418,44 +423,51 @@ def build():
         (cursor - LBLK wraps past the field's top for a lower cursor — a carried chain — and reads closed.)"""
         return m.cursor() - m.slot(LBLK, pid).get() < WINDOW
 
-    def _clear(m, b, tag):
-        """Clear batch `b` (pinned by the caller — the ONLY register this holds): net buys and sells at the curve's
-        spot price, trade the remainder through the curve, record both sides' totals, graduate the curve if it has
-        sold down to GRAD. REGISTER BUDGET: ~7 registers and r7 is DIVMOD's, so every intermediate is PARKED in the
-        batch's scratch slots (BX: x at clearing; BD: the netted delta) and re-read, never pinned."""
+    def _cquote(m, bx, tag):
+        """The clearing of curve batch bx() WITHOUT changing the curve: buys and sells netted at the curve's spot, the
+        remainder through the curve, into BTOUT (coins to the buyers) and BNOUT (NADO to the sellers). _clear commits
+        exactly this and an order's limit is judged against exactly this, so there is one set of clearing rules.
+        REGISTER BUDGET: ~7 registers and r7 is DIVMOD's, so every intermediate is PARKED in the batch's scratch slots
+        (BX: x at clearing; BD: the netted delta) and re-read, never pinned.
+        INVARIANT: nothing here may revert. Every later buy, sell, settle and claim of this curve clears its closed batch
+        first, so a clearing that can revert locks them all. The divisors are above zero by construction (VN >= VN_MIN,
+        CT > 0 on a running curve), words are 256-bit, and a limit on what comes out is a CAP, never a require: a
+        `require(CT + dS < BOUND)` stood here until 2026-12-30 and could lock a coin with a supply next to 2^31."""
         def P(f):
-            return m.slot(f, m.slot(BPOOL, b).get())   # the curve's field f (pid re-read: a leaf chain, not a pin)
+            return m.slot(f, m.slot(BPOOL, bx()).get())
         def Bt(f):
-            return m.slot(f, b)
-        m.require(Bt(BDONE).get() == 0)
+            return m.slot(f, bx())
         Bt(BX).set(P(VN).get() + P(CN).get())                                   # x = VN + CN < 2^29
         Bt(BNOUT).set(m.muldiv(Bt(BTIN).get(), Bt(BX).get(), P(CT).get()))      # S at spot (CT >= GRAD > 0)
         m.jnz(Bt(BNIN).get() < Bt(BNOUT).get(), f"{tag}_netsell")
         # NET BUY: sellers get S at spot (BNOUT); dB = B - that buys from the curve; buyers get S plus the curve's coins
         Bt(BD).set(Bt(BNIN).get() - Bt(BNOUT).get())
-        m.require(Bt(BX).get() + Bt(BD).get() < BOUND)
-        Bt(BTOUT).set(m.muldiv(P(CT).get(), Bt(BD).get(), Bt(BX).get() + Bt(BD).get()))      # dy
-        m.require(Bt(BTOUT).get() < P(CT).get())
-        P(CN).set(P(CN).get() + Bt(BD).get())
-        P(CT).set(P(CT).get() - Bt(BTOUT).get())
-        Bt(BTOUT).set(Bt(BTOUT).get() + Bt(BTIN).get())
-        m.jmp(f"{tag}_cleared")
+        Bt(BTOUT).set(Bt(BTIN).get() + m.muldiv(P(CT).get(), Bt(BD).get(), Bt(BX).get() + Bt(BD).get()))   # S + dy, dy < CT
+        m.jmp(f"{tag}_q")
         m.label(f"{tag}_netsell")
         # NET SELL: buyers get their NADO's worth at spot (btok < S); dS = S - btok sells to the curve; sellers get the
         # buyers' NADO plus the curve's — never past the NADO it actually raised
         Bt(BTOUT).set(m.muldiv(Bt(BNIN).get(), P(CT).get(), Bt(BX).get()))       # btok
         Bt(BD).set(Bt(BTIN).get() - Bt(BTOUT).get())                            # dS
-        m.require(P(CT).get() + Bt(BD).get() < BOUND)
         Bt(BNOUT).set(m.muldiv(Bt(BX).get(), Bt(BD).get(), P(CT).get() + Bt(BD).get()))      # dx
-        # solvency: sellers share at most the NADO the curve raised. INVARIANT: a CAP, never a require. Every later buy,
-        # sell, settle and claim of this curve clears this batch first, so a clearing that can revert locks them all.
-        m.jnz(Bt(BNOUT).get() < P(CN).get() + 1, f"{tag}_solvent")
+        m.jnz(Bt(BNOUT).get() < P(CN).get() + 1, f"{tag}_solvent")              # solvency: see INVARIANT above
         Bt(BNOUT).set(P(CN).get())
         m.label(f"{tag}_solvent")
-        P(CT).set(P(CT).get() + Bt(BD).get())
-        P(CN).set(P(CN).get() - Bt(BNOUT).get())
         Bt(BNOUT).set(Bt(BNOUT).get() + Bt(BNIN).get())
-        m.label(f"{tag}_cleared")
+        m.label(f"{tag}_q")
+
+    def _clear(m, b, tag):
+        """Clear batch `b` (pinned by the caller — the ONLY register this holds) at _cquote's outputs and graduate the
+        curve if it has sold down to GRAD."""
+        def P(f):
+            return m.slot(f, m.slot(BPOOL, b).get())   # the curve's field f (pid re-read: a leaf chain, not a pin)
+        def Bt(f):
+            return m.slot(f, b)
+        m.require(Bt(BDONE).get() == 0)
+        _cquote(m, lambda: b, tag)
+        # what came in less what goes out, on both sides, whichever way the batch netted (the additions come first)
+        P(CN).set(P(CN).get() + Bt(BNIN).get() - Bt(BNOUT).get())
+        P(CT).set(P(CT).get() + Bt(BTIN).get() - Bt(BTOUT).get())
         Bt(BDONE).set(m.const(1))
         P(OPEN).set(m.const(0))
         # GRADUATION: sold down to GRAD — the curve becomes a share-less pool at its own price; the coins that price
@@ -510,6 +522,29 @@ def build():
         m.slot(OOWN, o).set(m.caller())
         m.slot(OBAT, o).set(m.slot(OPEN, pid).get())
         m.slot(OSIDE, o).set(m.const(side))
+
+    def _climits(m, side, tag):
+        """A curve order's price limit (minOut, arg 3), judged on the amount that trades (OAMT, after the 1 % fee) against
+        the batch as it stands with this order in it. In an ordinary block the side's tightest limit is kept and every
+        later order of the block must honour it too, as on the AMM (_plimits). INVARIANT: never in the opening batch.
+        That one stays open for WINDOW blocks, so a kept limit there would let the first buyer of a launch ask for
+        exactly the opening price and shut everybody else out until they own the best of it."""
+        bx = lambda: m.slot(OPEN, m.arg(0)).get()
+        fin, fout, fa, fm = (BNIN, BTOUT, BLBA, BLBM) if side == 1 else (BTIN, BNOUT, BLSA, BLSM)
+        amt = lambda: m.slot(OAMT, m.arg(1)).get()
+        m.require(m.arg(3) < BOUND)
+        _cquote(m, bx, f"{tag}q")
+        m.require(m.arg(3) * m.slot(fin, bx()).get() < amt() * m.slot(fout, bx()).get() + 1)
+        m.jnz(m.slot(BKEY, bx()).get() == m.slot(LBLK, m.arg(0)).get(), f"{tag}_nokeep")
+        m.jnz(m.slot(fa, bx()).get() == 0, f"{tag}_set")
+        m.jnz(m.arg(3) * m.slot(fa, bx()).get() < m.slot(fm, bx()).get() * amt() + 1, f"{tag}_keep")
+        m.label(f"{tag}_set")
+        m.slot(fa, bx()).set(amt())
+        m.slot(fm, bx()).set(m.arg(3))
+        m.label(f"{tag}_keep")
+        m.require(m.slot(BLBM, bx()).get() * m.slot(BNIN, bx()).get() < m.slot(BLBA, bx()).get() * m.slot(BTOUT, bx()).get() + 1)
+        m.require(m.slot(BLSM, bx()).get() * m.slot(BTIN, bx()).get() < m.slot(BLSA, bx()).get() * m.slot(BNOUT, bx()).get() + 1)
+        m.label(f"{tag}_nokeep")
 
     # ---- AMM orders (the clearing helpers are at the top of build) ---------------------------------------------
     def _porder(m, side, tag):
@@ -590,7 +625,7 @@ def build():
         m.label("none")
         m.ret(m.const(0))
 
-    # buy(pid, order, units)[NADO]
+    # buy(pid, order, units, minOut)[NADO] — minOut: the least coins (units) this order accepts (_climits)
     with c.method("buy") as m:
         m.require(m.in_asset() == 0)
         u = m.arg(2)                                   # a leaf, not a pin: the clearing in _order needs the registers
@@ -602,9 +637,10 @@ def build():
         m.slot(OAMT, m.arg(1)).set(u - u // ORDER_FEE)
         m.require(m.slot(CN, m.arg(0)).get() + m.slot(BNIN, m.slot(OPEN, m.arg(0)).get()).get() + m.slot(OAMT, m.arg(1)).get() < RAISE_CAP)
         m.slot(BNIN, m.slot(OPEN, m.arg(0)).get()).set(m.slot(BNIN, m.slot(OPEN, m.arg(0)).get()).get() + m.slot(OAMT, m.arg(1)).get())
+        _climits(m, 1, "bl")
         m.ret(m.slot(OAMT, m.arg(1)).get())
 
-    # sell(pid, order, units)[asset]
+    # sell(pid, order, units, minOut)[asset] — minOut: the least NADO (units) this order accepts (_climits)
     with c.method("sell") as m:
         m.require(m.in_asset() == m.slot(AST, m.arg(0)).get())
         u = m.arg(2)                                   # a leaf (see buy)
@@ -613,13 +649,14 @@ def build():
         m.require(m.value() == u * UNIT)
         _order(m, 2, "s")
         m.slot(OAMT, m.arg(1)).set(u - u // ORDER_FEE)
-        fee = m.set((u // ORDER_FEE) * UNIT, "fee")
-        m.aburn(m.slot(AST, m.arg(0)).get(), fee)      # the coin's 1 % is burned
+        # the coin's 1 % is burned (not pinned: _climits below needs the register)
+        m.aburn(m.slot(AST, m.arg(0)).get(), (u // ORDER_FEE) * UNIT)
         # sells back are bounded by what the curve has sold (supply - CT), which keeps S < 4·CT (ARITHMETIC)
         # INVARIANT: against the launched supply (GRAD is its fifth, rounded down), never a constant. Coins can exist that
         # the curve never sold, and more of them than this make the clearing's arithmetic revert.
         m.require(m.slot(BTIN, m.slot(OPEN, m.arg(0)).get()).get() + m.slot(OAMT, m.arg(1)).get() + m.slot(CT, m.arg(0)).get() < m.slot(GRAD, m.arg(0)).get() * 5 + 5)
         m.slot(BTIN, m.slot(OPEN, m.arg(0)).get()).set(m.slot(BTIN, m.slot(OPEN, m.arg(0)).get()).get() + m.slot(OAMT, m.arg(1)).get())
+        _climits(m, 2, "sl")
         m.ret(m.slot(OAMT, m.arg(1)).get())
 
     # settle(pid) — clear the curve's closed batch (anyone may; buy, sell and claim do it themselves)
@@ -687,15 +724,15 @@ ABI = {
     "open":   {"args": ["poolId", "assetId"]},
     "fundn":  {"args": ["posId", "poolId", "units"], "value": True},
     "fundt":  {"args": ["posId", "poolId", "units"], "value": True},
-    "join":   {"args": ["posId", "poolId"]},
+    "join":   {"args": ["posId", "poolId", "minShares"]},
     "refund": {"args": ["posId", "poolId", "assetId"]},
     "exit":   {"args": ["posId", "poolId", "shares", "assetId"]},
     "obuy":   {"args": ["poolId", "orderId", "units", "minOut"], "value": True},
     "osell":  {"args": ["poolId", "orderId", "units", "minOut"], "value": True},
     "prelaunch": {"args": ["poolId"], "value": True},
     "launch": {"args": ["poolId", "units", "virtualNado"], "value": True},
-    "buy":    {"args": ["poolId", "orderId", "units"], "value": True},
-    "sell":   {"args": ["poolId", "orderId", "units"], "value": True},
+    "buy":    {"args": ["poolId", "orderId", "units", "minOut"], "value": True},
+    "sell":   {"args": ["poolId", "orderId", "units", "minOut"], "value": True},
     "settle": {"args": ["poolId"]},
     "claim":  {"args": ["orderId", "assetId"]},
     "order":  {"args": ["orderId"]},
@@ -708,11 +745,14 @@ ABI = {
                        "kind": {"field": KIND, "index": "pools"}, "cn": {"field": CN, "index": "pools"},
                        "ct": {"field": CT, "index": "pools"}, "vn": {"field": VN, "index": "pools"},
                        "grad": {"field": GRAD, "index": "pools"}, "lblk": {"field": LBLK, "index": "pools"},
-                       "open": {"field": OPEN, "index": "pools"}, "creator": {"field": CREATOR, "index": "pools"}},
+                       "open": {"field": OPEN, "index": "pools"}, "creator": {"field": CREATOR, "index": "pools"},
+                       # what the open batches hold, keyed by batch id: an order's quote needs them (its limit is judged
+                       # against the whole batch, and the opening batch stays open for WINDOW blocks)
+                       "bnin": {"field": BNIN, "index": "batches"}, "btin": {"field": BTIN, "index": "batches"}},
               # NOTE the exact key names decode_view requires: "indexes" (plural) keyed by the index NAME
               # each map references, and "cnt" (not "count") for the counter slot. This shipped as
               # "index": {"pools": {"count": ...}} — read as the SIMPLE single-index schema, whose enum()
               # found no "cnt" key, returned 0, and made EVERY map decode empty. The pools existed on
               # chain the whole time; the frontend just could never see one.
-              "indexes": {"pools": {"cnt": 0, "list": LIST}}},
+              "indexes": {"pools": {"cnt": 0, "list": LIST}, "batches": {"cnt": 0, "list": LIST, "via": OPEN}}},
 }

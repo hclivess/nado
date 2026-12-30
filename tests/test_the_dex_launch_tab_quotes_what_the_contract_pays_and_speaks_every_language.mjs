@@ -22,7 +22,7 @@ const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++
 const js = readFileSync(join(ROOT, "static", "dex.js"), "utf8"), html = readFileSync(join(ROOT, "static", "dex.html"), "utf8");
 
 // 1. the page's quote, taken from the page's own source, against the contract's payout
-const src = js.slice(js.indexOf("function lpQuote("), js.indexOf("async function lpAsset("));
+const src = js.slice(js.indexOf("function lpClear("), js.indexOf("async function lpAsset("));
 const LP_FEE = 100n;
 const lpQuote = new Function("LP_FEE", src + "; return lpQuote;")(LP_FEE);
 const home = mkdtempSync(join(tmpdir(), "nado-test-lptab-"));
@@ -33,8 +33,12 @@ os.environ["NADO_EXEC_STATE"] = os.path.join(os.environ["HOME"], "s.json"); os.e
 sys.path.insert(0, ${JSON.stringify(ROOT)})
 from execnode.state import ExecState, asset_id
 from execnode.games import dex as D
+from execnode import amm_api
 U = D.UNIT; out = []
-for case, (side, units) in enumerate([(1, 100), (1, 7_777), (1, 250_000), (2, 3_333), (2, 90_000)]):
+# the third value is how many units others have already put into a batch nobody has cleared: beside this order in the opening
+# batch, or in a closed batch that clears first
+for case, (side, units, before, opening) in enumerate([(1, 100, 0, 0), (1, 7_777, 0, 0), (1, 250_000, 0, 0), (2, 3_333, 0, 0), (2, 90_000, 0, 0),
+                                                       (1, 7_777, 90_000, 1), (1, 50_000, 40_000, 0), (2, 9_000, 1_500, 0)]):
     st = ExecState(os.path.join(os.environ["HOME"], f"s{case}.json")); st.cursor = 1000
     me, other = "m" * 48, "o" * 48
     for w in (me, other): st.bridge[w] = 10 ** 18
@@ -46,26 +50,33 @@ for case, (side, units) in enumerate([(1, 100), (1, 7_777), (1, 250_000), (2, 3_
         return st.apply_blob({"op": "call", "contract": cid, "method": m, "args": a, "value": v, "asset": asset}, s, "tx")
     call(me, "prelaunch", [5], D.CREATE_FEE * U); call(me, "launch", [5, 1_000_000, D.VN0], 1_000_000 * U, aid)
     if side == 2:                     # someone first buys, so there is a curve to sell back to
-        st.cursor += 11; call(other, "buy", [5, 1, 200_000], 200_000 * U); st.cursor += 1; call(other, "claim", [1, aid])
+        st.cursor += 11; call(other, "buy", [5, 1, 200_000, 0], 200_000 * U); st.cursor += 1; call(other, "claim", [1, aid])
         st.apply_blob({"op": "asset_transfer", "asset": str(aid), "to": me, "amount": 100_000 * U}, other, "tx")
-    st.cursor += 11
+    if not opening: st.cursor += 11
+    if before: assert call(other, "buy", [5, 2, before, 0], before * U).endswith("-> ok")
+    if before and not opening: st.cursor += 1
     slots = lambda f, k: int(((st.contracts[cid].get("storage") or {}).get("slots") or {}).get(str(f * (1 << 32) + k), 0))
-    state = {"cn": slots(D.CN, 5), "ct": slots(D.CT, 5), "vn": slots(D.VN, 5)}
+    state = {"cn": slots(D.CN, 5), "ct": slots(D.CT, 5), "vn": slots(D.VN, 5), "bn": 0, "bt": 0}
+    if slots(D.OPEN, 5): state.update(bn=slots(D.BNIN, slots(D.OPEN, 5)), bt=slots(D.BTIN, slots(D.OPEN, 5)))
+    api = int(amm_api.quote(st.decode_view(st.contracts[cid]), 5, "buy" if side == 1 else "sell", units, st.cursor)["out_units"])
     n0, t0 = st.bridge[me], st.asset_balance(aid, me)
-    r = call(me, "buy" if side == 1 else "sell", [5, 9, units], units * U, 0 if side == 1 else aid)
-    st.cursor += 1
+    r = call(me, "buy" if side == 1 else "sell", [5, 9, units, 0], units * U, 0 if side == 1 else aid)
+    assert r.endswith("-> ok"), r
+    st.cursor += 11 if opening else 1
     call(me, "claim", [9, aid])
     got = (st.asset_balance(aid, me) - t0) // U if side == 1 else (st.bridge[me] - n0 + (0 if side == 1 else 0)) // U
-    out.append({"side": side, "units": units, "state": state, "got": got})
+    out.append({"side": side, "units": units, "state": state, "got": got, "api": api, "opening": opening})
 print(json.dumps(out))
 `;
 let rows = [];
 try { rows = JSON.parse(execFileSync("python3", ["-c", py], { cwd: home, encoding: "utf8", timeout: 300000 }).trim().split("\n").pop()); }
 catch (e) { ok(false, "the contract run failed: " + String(e.message || e).slice(0, 400)); }
 finally { rmSync(home, { recursive: true, force: true }); }
+ok(rows.length === 8 && rows.slice(5).every((r) => r.state.bn > 0), "three of the eight orders join or follow a batch that is still open");
 for (const r of rows) {
-  const c = { cn: BigInt(r.state.cn), ct: BigInt(r.state.ct), vn: BigInt(r.state.vn) };
-  const q = lpQuote(c, r.side, BigInt(r.units));
+  const c = { cn: BigInt(r.state.cn), ct: BigInt(r.state.ct), vn: BigInt(r.state.vn), bn: BigInt(r.state.bn), bt: BigInt(r.state.bt) };
+  const q = lpQuote(c, r.side, BigInt(r.units), !!r.opening);
+  ok(q === BigInt(r.api), `the exec node quotes the same ${q} (${r.api})`);
   ok(q === BigInt(r.got), `${r.side === 1 ? "a buy" : "a sell"} of ${r.units} units: the page quotes ${q}, the contract pays ${r.got}`);
 }
 

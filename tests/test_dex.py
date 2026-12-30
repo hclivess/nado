@@ -87,7 +87,7 @@ def main():
         _call(st, cid, ALICE, "fundt", [11, 1, t0], value=t0 * UNIT, asset=aid)
         check("pending sides staged", _cell(st, cid, dex.PPN, 11) == n0 and _cell(st, cid, dex.PPT, 11) == t0)
 
-        _call(st, cid, ALICE, "join", [11, 1])
+        _call(st, cid, ALICE, "join", [11, 1, 0])
         rn, rt, sup = _cell(st, cid, dex.RN, 1), _cell(st, cid, dex.RT, 1), _cell(st, cid, dex.SUP, 1)
         check("seed sets both reserves", rn == n0 and rt == t0)
         check("seed mints shares = native units", sup == n0 and _cell(st, cid, dex.PSH, 11) == n0)

@@ -460,11 +460,9 @@ function renderSwap() {
   const fmtOut = (u) => dir === "n2t" ? tokFromUnits(u, p.asset) : fromUnits(u);
   // A comma decimal ("0,5") or any junk used to throw here — BEFORE the dataset below was written — so
   // the button kept signing the PREVIOUS amount while the box showed something else (audit).
-  const slipRaw = String((($("slip") || {}).value) || "1").replace(",", ".");
-  const slipNum = Number(slipRaw);
-  const slipPct = Number.isFinite(slipNum) ? Math.min(50, Math.max(0, slipNum)) : 1;
+  const slipPct = slipPctNow();
   // minOut = the quote reduced by the tolerance, rounded DOWN (the contract compares UNITs as integers).
-  const minOut = out * BigInt(Math.max(0, Math.round((100 - slipPct) * 100))) / 10000n;
+  const minOut = lessSlip(out, slipPct);
   $("quote").textContent = out > 0n
     ? `${fmtOut(out)} ${dir === "n2t" ? sym : "NADO"}   (${LT("swAtWorst", "at worst {v}", { v: fmtOut(minOut) })})`
     : "—";
@@ -559,11 +557,11 @@ async function lqGo() {                                 // the form's one button
   if (plan.step === "n") dapp.call("fundn", [id, p.id, Number(plan.units)], plan.units * UNIT, LT("lqCallN", "Staging NADO…"), meta);
   // opts.asset makes this an ASSET-denominated call (value = amount, asset = which token).
   else if (plan.step === "t") dapp.call("fundt", [id, p.id, Number(plan.units)], plan.units * UNIT, LT("lqCallT", "Depositing token…"), meta, { asset: p.asset });
-  else if (!await joinPool(p, sym, id, meta)) return;
+  else if (!await joinPool(p, pos, sym, id, meta)) return;
   if (dapp.me) lqSent(pos, plan.step);                 // from here until the chain shows it, the button says so and sends nothing twice
 }
 
-async function joinPool(p, sym, id, meta) {
+async function joinPool(p, pos, sym, id, meta) {
   const live = p.sup > 0n && p.rn > 0n;
   // value-free calls sign without a wallet dialog, so the page itself states what this does before it goes
   if (!await uiConfirm({ title: LT("lqAdd", "Add liquidity"),
@@ -571,7 +569,11 @@ async function joinPool(p, sym, id, meta) {
                : LT("lqAddFirst", "You are the first to supply {s} / NADO, so your two deposits SET its opening price. Check both amounts — a wrong ratio is free money for the first trader.", { s: sym }),
     rows: live ? [{ k: LT("lqPoolPrice", "Pool price"), v: `1 NADO = ${fmtPrice(midPrice(p))} ${sym}` }] : [],
     confirmText: LT("lqAdd", "Add liquidity") })) return false;
-  dapp.call("join", [id, p.id], null, LT("lqCallJoin", "Adding your liquidity…"), meta);
+  // the least shares this deposit accepts: what the pool gives it now less the slippage. A first deposit gets exactly its
+  // NADO units, so a stranger who seeds the pool in between cannot take it in at a price nobody saw.
+  const byN = live ? pos.pn * p.sup / p.rn : pos.pn, byT = live ? pos.pt * p.sup / p.rt : pos.pn;
+  const least = live ? lessSlip(byN < byT ? byN : byT, slipPctNow()) : pos.pn;
+  dapp.call("join", [id, p.id, Number(least)], null, LT("lqCallJoin", "Adding your liquidity…"), meta);
   return true;
 }
 
@@ -728,7 +730,7 @@ const lpWrite = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } 
 const curveOf = (sto, id) => {
   const f = (k) => BigInt((_m(sto, k) || {})[id] || 0);
   return Object.assign(poolOf(sto, id), { cn: f("cn"), ct: f("ct"), vn: f("vn"), grad: f("grad"), lblk: Number(f("lblk")),
-    open: f("open"), creator: String((_m(sto, "creator") || {})[id] || "") });
+    open: f("open"), bn: BigInt((_m(sto, "bnin") || {})[String(f("open"))] || 0), bt: BigInt((_m(sto, "btin") || {})[String(f("open"))] || 0), creator: String((_m(sto, "creator") || {})[id] || "") });
 };
 const curveIds = (sto) => Object.keys(_m(sto, "kind") || {}).filter((id) => Number((_m(sto, "kind") || {})[id]) > 0);
 // the curve's spot price, NADO per coin unit (both sides counted in 1e8-raw units, as the contract does)
@@ -738,13 +740,27 @@ const lpPrice = (c) => lpSpot(c) / pScale(c.asset);
 const lpSupply = (c) => c.grad * 5n;                         // launch supply (GRAD = supply // 5) — display only
 const lpSold = (c) => (c.kind === 2 ? 100 : Math.max(0, Math.min(100, Number(lpSupply(c) - c.ct) * 100 / Number(lpSupply(c) || 1n) * 1.25)));
 const lpInWindow = (c) => dapp.cursor != null && c.kind === 1 && dapp.cursor - c.lblk < LP_WINDOW && dapp.cursor >= c.lblk;
-// what an order alone would get — the exact curve formula of dex.py _clear, net of the 1 % fee
-function lpQuote(c, side, units) {
+// dex.py _cquote: a batch of bn NADO and bt coins through the curve → [coins to the buyers, NADO to the sellers]
+function lpClear(vn, cn, ct, bn, bt) {
+  const x = vn + cn, s = bt * x / ct;
+  if (bn >= s) { const d = bn - s; return [bt + ct * d / (x + d), s]; }
+  const b = bn * ct / x, d = bt - b, dx = x * d / (ct + d);
+  return [b, (dx < cn ? dx : cn) + bn];
+}
+// What an order gets, net of the 1 % fee, with the orders the chain already shows: beside the others in a launch's opening
+// batch, alone in its block's batch afterwards (a closed batch clears first). INVARIANT: exactly the contract's clearing and
+// exec node's amm_api.quote; the order's limit is this less the slippage, so drift here is an order refused or filled worse.
+function lpQuote(c, side, units, inWindow) {
   const net = units - units / LP_FEE;
   if (net <= 0n || c.ct <= 0n) return 0n;
-  const x = c.vn + c.cn;
-  return side === 1 ? (c.ct * net) / (x + net) : (x * net) / (c.ct + net);
+  let cn = c.cn, ct = c.ct, bn = c.bn || 0n, bt = c.bt || 0n;
+  if ((bn || bt) && !inWindow) { const [to, no] = lpClear(c.vn, cn, ct, bn, bt); cn += bn - no; ct += bt - to; bn = bt = 0n; }
+  if (side === 1) bn += net; else bt += net;
+  const [to, no] = lpClear(c.vn, cn, ct, bn, bt);
+  return side === 1 ? net * to / bn : net * no / bt;
 }
+const slipPctNow = () => { const v = parseFloat(String(($("slip") || {}).value).replace(",", ".")); return Number.isFinite(v) ? Math.min(50, Math.max(0, v)) : 1; };
+const lessSlip = (out, pct) => out * BigInt(Math.max(0, Math.round((100 - pct) * 100))) / 10000n;
 async function lpAsset(aid) {                                // the coin's ledger row (issuer, supply, mintable, uri)
   const k = akey(aid);
   if (lpAssets[k] && Date.now() - lpAssets[k].at < 30000) return lpAssets[k].a;
@@ -945,10 +961,15 @@ function renderLpCoin() {
   const amtEl = $("lpAmt");
   if (amtEl) amtEl.placeholder = side === 1 ? LT("inNado", "NADO to spend") : LT("inCoin", "{s} to sell", { s: sym });
   const u = side === 1 ? toUnits((amtEl && amtEl.value || "").trim()) : tokToUnits(amtEl && amtEl.value, c.asset);
-  const q = c.kind === 1 && u > 0n ? lpQuote(c, side, u) : 0n;
   set("lpUsd", esc(u > 0n ? usdLine(side === 1 ? Number(fromUnits(u)) : Number(tokFromUnits(u, c.asset)) * (lpSpot(c) ? lpPrice(c) : 0)) : ""));
-  set("lpQuote", u > 0n ? esc(LT("quote", "Alone in its batch this order gets ≈ {q}. Everyone in the same batch gets the same price; 1 % fee ({f}).",
-    { q: side === 1 ? tokFromUnits(q, c.asset) + " " + sym : fromUnits(q) + " NADO", f: side === 1 ? LT("feeSealed", "sealed NADO") : LT("feeBurned", "burned coins") })) : "");
+  const open = lpInWindow(c), q = c.kind === 1 && u > 0n ? lpQuote(c, side, u, open) : 0n;
+  // the opening batch takes orders for LP_WINDOW blocks and keeps no order's limit (dex.py _climits), so the page promises a
+  // least amount only where the contract keeps it
+  const fmtOut = (v) => (side === 1 ? tokFromUnits(v, c.asset) + " " + sym : fromUnits(v) + " NADO");
+  const qv = { q: fmtOut(q), m: fmtOut(lessSlip(q, slipPctNow())), f: side === 1 ? LT("feeSealed", "sealed NADO") : LT("feeBurned", "burned coins") };
+  set("lpQuote", u <= 0n ? "" : esc(open
+    ? LT("lpQuoteOpen", "With the orders so far you get ≈ {q}. The opening batch gives everyone one price, so each new order moves it; 1 % fee ({f}).", qv)
+    : LT("lpQuoteLeast", "You get ≈ {q}, and at least {m}: if the price moves further, the order does not trade and you keep what you put in. 1 % fee ({f}).", qv)));
   set("lpMine", mine.length ? mine.map((o) => `<div class="row small"><span>${esc(o.side === 1 ? LT("buy", "Buy") : LT("sell", "Sell"))} ·
       ${esc(o.side === 1 ? fromUnits(BigInt(o.units)) + " NADO" : tokFromUnits(BigInt(o.units), c.asset) + " " + sym)} · ${esc(LT("block", "block {b}", { b: o.at }))}</span>
       ${orderAsked(o, dapp.cursor) ? `<span class="dim">${esc(LT("swCollecting", "collecting…"))}</span>` : `<button class="ghost" data-claim="${o.oid}">${esc(LT("claim", "Claim"))}</button>`}</div>`).join("")
@@ -964,10 +985,14 @@ async function lpOrder() {
   const u = side === 1 ? toUnits(($("lpAmt").value || "").trim()) : tokToUnits($("lpAmt").value, c.asset);
   if (u < LP_FEE) return alertBar(LT("tooSmall", "An order is at least {n}.", { n: side === 1 ? fromUnits(LP_FEE) + " NADO" : tokFromUnits(LP_FEE, c.asset) + " " + sym }));
   if (u >= 1n << 31n) return alertBar(LT("tooBig", "That order is too large for one batch — split it."));
+  // INVARIANT: every order names the least it accepts, and it is the least the page has shown (set("lpQuote")). Until 2026-12-30
+  // a launch order had none, so another order in its block could move its price as far as it liked.
+  const q = lpQuote(c, side, u, lpInWindow(c)), least = lessSlip(q, slipPctNow());
+  if (q <= 0n) return alertBar(LT("lpNothing", "At this price that order would get nothing. Enter a larger amount."));
   const oid = randId();
   const os = lpRead(LS_LPO, []); os.push({ oid, pid: c.id, side, units: String(u), at: dapp.cursor, asset: c.asset, me: dapp.me }); lpWrite(LS_LPO, os);
-  if (side === 1) dapp.call("buy", [c.id, oid, Number(u)], u * UNIT, LT("callBuy", "buy {s} with {n} NADO", { s: sym, n: fromUnits(u) }), { phase: "lpbuy", id: oid });
-  else dapp.call("sell", [c.id, oid, Number(u)], u * UNIT, LT("callSell", "sell {n} {s}", { s: sym, n: tokFromUnits(u, c.asset) }), { phase: "lpsell", id: oid }, { asset: c.asset });
+  if (side === 1) dapp.call("buy", [c.id, oid, Number(u), Number(least)], u * UNIT, LT("callBuy", "buy {s} with {n} NADO", { s: sym, n: fromUnits(u) }), { phase: "lpbuy", id: oid });
+  else dapp.call("sell", [c.id, oid, Number(u), Number(least)], u * UNIT, LT("callSell", "sell {n} {s}", { s: sym, n: tokFromUnits(u, c.asset) }), { phase: "lpsell", id: oid }, { asset: c.asset });
 }
 
 function lpClaim(oid, c) {

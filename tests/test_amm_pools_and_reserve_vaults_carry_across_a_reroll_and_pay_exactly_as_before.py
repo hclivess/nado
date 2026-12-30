@@ -97,7 +97,7 @@ dc = deploy(old, D, ISS, "dex")
 call(old, dc, ISS, "open", [1, A1])
 call(old, dc, LP, "fundn", [10, 1, 5000], 5000 * U)
 call(old, dc, LP, "fundt", [10, 1, 20000], 20000 * U, A1)
-r = call(old, dc, LP, "join", [10, 1])
+r = call(old, dc, LP, "join", [10, 1, 0])
 c0 = old.cursor
 call(old, dc, TR, "obuy", [1, 700, 100, 0], 100 * U)          # swaps are batched: an order, claimed next block
 old.cursor += 1

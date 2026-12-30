@@ -75,7 +75,7 @@ def scenario(nbuys=14):
                            call(OWNER, "open", [POOL, TOK]),
                            call(OWNER, "fundn", [1, POOL, 2_000], 2_000 * U),
                            call(OWNER, "fundt", [1, POOL, 4_000], 4_000 * U, TOK),
-                           call(OWNER, "join", [1, POOL])]))
+                           call(OWNER, "join", [1, POOL, 0])]))
     # swaps are orders in the block's batch (execnode/games/dex.py SWAPS), claimed from the next block
     blocks.append((h + 2, [call(BUYER, "obuy", [POOL, 21, 100, 1], 100 * U),
                            call(SELLER, "osell", [POOL, 22, 300, 1], 300 * U, TOK),
@@ -87,16 +87,16 @@ def scenario(nbuys=14):
                            call(OWNER, "exit", [1, POOL, 500, TOK]),
                            call(OWNER, "prelaunch", [CURVE], D.CREATE_FEE * U),
                            call(OWNER, "launch", [CURVE, 10_000, 1_000], 10_000 * U, COIN)]))
-    blocks.append((h + 4, [call(BUYER, "buy", [CURVE, 1, 150], 150 * U),
-                           call(SELLER, "buy", [CURVE, 2, 150], 150 * U)]))
+    blocks.append((h + 4, [call(BUYER, "buy", [CURVE, 1, 150, 0], 150 * U),
+                           call(SELLER, "buy", [CURVE, 2, 150, 0], 150 * U)]))
     w = h + 3 + D.WINDOW + 1                                                           # the opening window is over
     blocks.append((w, [call(BUYER, "claim", [1, COIN]),                                # clears the opening batch
                        call(SELLER, "claim", [2, COIN])]))
-    blocks.append((w + 1, [call(SELLER, "sell", [CURVE, 3, 400], 400 * U, COIN)]))
+    blocks.append((w + 1, [call(SELLER, "sell", [CURVE, 3, 400, 0], 400 * U, COIN)]))
     blocks.append((w + 2, [call(SELLER, "claim", [3, COIN])]))
     hh, o = w + 3, 10
     for _ in range(nbuys):                                                              # buys until it graduates
-        blocks.append((hh, [call(BUYER, "buy", [CURVE, o, 700], 700 * U)]))
+        blocks.append((hh, [call(BUYER, "buy", [CURVE, o, 700, 0], 700 * U)]))
         blocks.append((hh + 1, [call(BUYER, "claim", [o, COIN])]))
         hh, o = hh + 2, o + 1
     blocks.append((hh, [call(SELLER, "obuy", [CURVE, 30, 20, 1], 20 * U)]))         # trade on the graduated pool

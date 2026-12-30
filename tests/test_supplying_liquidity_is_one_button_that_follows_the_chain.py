@@ -86,7 +86,7 @@ def press(who, pid, n, t):
     elif s["step"] == "t":
         call(who, "fundt", [pid, 1, s["units"]], s["units"] * U, AID)
     elif s["step"] == "join":
-        call(who, "join", [pid, 1])
+        call(who, "join", [pid, 1, s["sh"]])
     return s
 
 

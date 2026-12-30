@@ -2780,7 +2780,7 @@ async def h_otc_mcp(request):
         side = a.get("side")
         in_dec, out_dec = (10, row["decimals"]) if side == "buy" else (row["decimals"], 10)
         units = amm_api.to_units(a.get("amount", ""), in_dec)
-        r = amm_api.quote(st.decode_view(c), row["id"], side, units)
+        r = amm_api.quote(st.decode_view(c), row["id"], side, units, st.cursor)
         return {"pool": row["id"], "side": side, "in": amm_api.units_str(units, in_dec), "in_units": units,
                 "out": amm_api.units_str(r["out_units"], out_dec), "out_units": r["out_units"], "fee_units": r["fee_units"]}
 
@@ -2868,7 +2868,7 @@ async def h_amm_pool(request):
 
 async def h_amm_quote(request):
     """?pool=&side=buy|sell&amount=<decimal> (NADO for a buy, the coin for a sell) or &units=<pool units>: what one
-    order alone in its batch receives, in units and decimals — the contract's exact formula (amm_api.quote)."""
+    order receives with the orders already in, in units and decimals — the contract's exact formula (amm_api.quote)."""
     st, c, err = _amm(request)
     if err is not None:
         return err
@@ -2880,7 +2880,7 @@ async def h_amm_quote(request):
             raise ValueError("no such pool")
         in_dec, out_dec = (10, row["decimals"]) if side == "buy" else (row["decimals"], 10)
         units = int(q["units"]) if q.get("units") else amm_api.to_units(q.get("amount", ""), in_dec)
-        r = amm_api.quote(st.decode_view(c), pid, side, units)
+        r = amm_api.quote(st.decode_view(c), pid, side, units, st.cursor)
     except (ValueError, KeyError) as e:
         return web.json_response({"error": str(e) or "pool, side and amount are required"}, status=400)
     return web.json_response({"cursor": st.cursor, "pool": pid, "side": side, "in_units": units,

@@ -40,7 +40,7 @@ written for the zkVM in zkpy, beside `execnode/games/dex.py`.
 | graduation to a pool whose liquidity can never be pulled | no | **yes** |
 | launch feed; image and description per coin | no — an asset has only a 128-char `uri` | **yes** |
 | a creator's share of trading fees | no — `dex.py` gives 100 % of its 30 bps to liquidity providers | **no, by design** (§2a) |
-| first-block sniping, priority, sandwiching | n/a — no curve | **impossible by design**: one uniform price per window (§2a) |
+| first-block sniping, priority, sandwiching | n/a — no curve | one uniform price per window, and every order names the least it accepts (§2a) |
 
 ## 2. How it works on NADO
 
@@ -56,7 +56,7 @@ the page shows a coin as a **fair launch** only when the ledger says `mintable =
 ([`assets.md`](assets.md) §2).
 
 **Trade on the curve.** Constant product over *virtual* reserves: price starts low and rises as the curve sells. `buy`
-pays NADO, `sell` pays the coin; both take a limit (`minOut`) and a deadline, like `dex.py`'s swaps — and both clear in
+pays NADO, `sell` pays the coin; both take a limit (`minOut`), like the pool swaps (since 2026-12-30; before that a launch order had no limit) — and both clear in
 **batches at one price** (the opening window, then each block; §2a).
 
 **Graduate.** When the curve has sold its sellable portion, it graduates — permissionlessly and deterministically,
@@ -80,7 +80,7 @@ these follows from a principle the chain already lives by:
 | creator earns a cut of every trade | **no creator cut.** The creator earns what any early holder earns: they buy in the opening window at the same price as everyone else | no rake by convention; a launch is a market, not a royalty. (ROADMAP §2 would allow an explicit, capped creator share; this design does not use it — a holder's stake aligns the creator with the coin, a fee aligns them with churn) |
 | trade fee to the platform | a small trade fee, **burned in NADO** — every launch's volume is a dividend to every NADO holder, paid by not diluting them | "the default sink is burn" (ROADMAP §2) |
 | first block goes to whoever pays the most priority / grinds the earliest position | **an opening batch:** every buy placed in the first window (a few blocks) clears at **one uniform price** | leaderless assembly: no producer orders a block, and in-block order is by txid (`ops/block_ops.py`) — which is grindable, so first-in-block must be worth nothing; Track C's per-block batch auction, applied here |
-| sandwiches and front-running during the curve's life | **every block a batch:** all of a block's buys and sells on a curve net against each other and clear at that block's single price | no priority-fee auction, no MEV lane (ROADMAP §2 item 5) — a uniform price per block leaves nothing to sandwich |
+| sandwiches and front-running during the curve's life | **every block a batch:** all of a block's buys and sells on a curve net against each other and clear at that block's single price | no priority-fee auction, no MEV lane (ROADMAP §2 item 5) — one price per block, and each order's own limit, which the batch may not cross. One price alone was not enough: orders in the blocks before and after could still move the price around someone else's. The opening batch keeps no limits: it has one price for everybody |
 | per-wallet caps against bots | **none** — fairness comes from the uniform price, not from counting identities | per-identity rules are linear in identities and void (the sybil lessons of 2026-09) |
 | free or near-free spam launches | a **creation fee, burned** — and the asset op itself is a paid transaction | no free repeatable transaction (2026-09-27) |
 | the team can pause, delist, feature | **no admin, no pause, no curation.** The feed ranks by on-chain facts only (volume, holders, progress to graduation); hiding a coin is the viewer's own setting | no authority — "if a design needs a privileged address to work, it is the wrong design" (ROADMAP §12) |

@@ -1925,7 +1925,10 @@ class ExecState:
             if idx.get("range"):                           # keys ARE 0..cnt-1 (indexed registries, e.g. faucet)
                 return list(range(cnt))
             lf = idx.get("list")
-            return [sv((lf << 32) + i) for i in range(cnt)] if lf is not None else []
+            keys = [sv((lf << 32) + i) for i in range(cnt)] if lf is not None else []
+            # "via": the keys are what THAT field holds for each listed key (a curve's open batch, dex.py), so a view can
+            # show the live rows of a table that only ever grows without listing the whole table
+            return [k for k in (sv((idx["via"] << 32) + i) for i in keys) if k] if "via" in idx else keys
         indexes = view.get("indexes")
         default_keys = enum(view["index"]) if "index" in view else []
         key_cache = {name: enum(idx) for name, idx in (indexes or {}).items()}

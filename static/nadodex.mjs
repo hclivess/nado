@@ -281,12 +281,10 @@ export class NadoDex {
     if (units <= 0n) throw new Error("amount is below one pool unit (0.01 NADO / 10^8 raw of the coin)");
     const orderId = randId();
     const asset = side === "sell" ? p.asset : null;
-    let txid;
-    if (p.kind === "curve") txid = await this.dexCall(side === "buy" ? "buy" : "sell", [Number(pool), orderId, Number(units)], units * UNIT, asset);
-    else {
-      const lim = minOut != null ? BigInt(minOut) : BigInt(q.out_units) * BigInt(10000 - slippageBps) / 10000n;
-      txid = await this.dexCall(side === "buy" ? "obuy" : "osell", [Number(pool), orderId, Number(units), Number(lim)], units * UNIT, asset);
-    }
+    // INVARIANT: a launch curve's order carries its limit too; without one another order in its block could take the price anywhere
+    const lim = minOut != null ? BigInt(minOut) : BigInt(q.out_units) * BigInt(10000 - slippageBps) / 10000n;
+    const method = p.kind === "curve" ? side : side === "buy" ? "obuy" : "osell";
+    const txid = await this.dexCall(method, [Number(pool), orderId, Number(units), Number(lim)], units * UNIT, asset);
     return { orderId, txid, quote: q };
   }
   async claimSwap(orderId) {
@@ -297,7 +295,7 @@ export class NadoDex {
   }
   openPool(poolId, assetId) { return this.dexCall("open", [Number(poolId), BigInt(assetId)]); }
   // add liquidity in the contract's three steps — stage NADO, stage the coin, join — each waited for on chain
-  async addLiquidity({ pool, nado, coin, position = null }) {
+  async addLiquidity({ pool, nado, coin, position = null, slippageBps = 100 }) {
     const p = await this.pool(pool), pos = position || randId();
     const nu = nadoToRaw(nado) / UNIT, tu = decToRaw(coin, p.decimals) / UNIT;
     if (nu <= 0n || tu <= 0n) throw new Error("both sides must be at least one pool unit");
@@ -305,7 +303,13 @@ export class NadoDex {
     await this.waitFor(async () => { const x = await this.position(pos); return x && BigInt(x.pending_nado_units) >= nu; });
     await this.dexCall("fundt", [pos, Number(pool), Number(tu)], tu * UNIT, p.asset);
     await this.waitFor(async () => { const x = await this.position(pos); return x && BigInt(x.pending_coin_units) >= tu; });
-    const txid = await this.dexCall("join", [pos, Number(pool)]);
+    // the least shares accepted: a first deposit gets its NADO units exactly, a later one the pool's ratio less the slippage
+    const x = await this.position(pos), now = await this.pool(pool);
+    const pn = BigInt(x.pending_nado_units), pt = BigInt(x.pending_coin_units);
+    const sup = BigInt(now.shares || 0), rn = BigInt(now.reserve_nado_units || 0), rt = BigInt(now.reserve_coin_units || 0);
+    let least = pn;
+    if (sup > 0n) { const a = pn * sup / rn, b = pt * sup / rt; least = (a < b ? a : b) * BigInt(10000 - slippageBps) / 10000n; }
+    const txid = await this.dexCall("join", [pos, Number(pool), Number(least)]);
     return { position: pos, txid };
   }
   async removeLiquidity(position, shares = null) {
