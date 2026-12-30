@@ -16,6 +16,7 @@ import pkgutil                                                         # noqa: E
 
 os.environ["NADO_ALLOW_PYTHON_KERNELS"] = "1"
 from execnode import games                                             # noqa: E402
+from execnode.games import _sealed                                       # noqa: E402
 from execnode.state import ExecState                                   # noqa: E402
 
 T = _harness.Report()
@@ -38,13 +39,17 @@ def play(name, mod, steps):
     st.apply_blob({"op": "deploy", "runtime": "zkvm", "code": code, "nonce": "n"}, A, "d")
     cid, out = st.contract_id(A, code, "n"), []
     for i, (who, method, value) in enumerate(steps):
+        if method == "wait":            # value blocks go by
+            st.cursor += value
+            out.append("")
+            continue
         args = [GAME] + [argument(mod, a) for a in mod.ABI[method]["args"][1:]]
         out.append(str(st.apply_blob({"op": "call", "contract": cid, "method": method, "args": args,
                                       **({"value": value} if value else {})}, who, "t%d" % i)))
     return st, out
 
 
-covered = []
+covered, two_step = [], []
 for info in pkgutil.iter_modules(games.__path__):
     if info.name.startswith("_") or info.name in ("deploy", "redeploy"):
         continue
@@ -55,8 +60,17 @@ for info in pkgutil.iter_modules(games.__path__):
     covered.append(info.name)
     st, out = play(info.name, mod, [(A, "open", STAKE), (B, "join", STAKE)])
     T.check(f"{info.name}: an open table takes the second stake", out[1].endswith("-> ok") and st.bridge[B] == HAVE - STAKE, out)
-    st, out = play(info.name, mod, [(A, "open", STAKE), (A, "cancel", 0), (B, "join", STAKE)])
-    T.check(f"{info.name}: cancelling returns the opener's stake", out[1].endswith("-> ok") and st.bridge[A] == HAVE, out)
-    T.check(f"{info.name}: a join after the cancel is refused and costs nothing", "revert" in out[2] and st.bridge[B] == HAVE, out)
+    # A sealed duel's opener takes the table back in two calls, CLOSE_CLOCK blocks apart (_sealed.py). INVARIANT: which
+    # games do so is read from what the first call did, and a first call that moves no stake must be one of those.
+    st, out = play(info.name, mod, [(A, "open", STAKE), (A, "cancel", 0)])
+    steps = [(A, "cancel", 0)]
+    if out[1].endswith("-> ok") and st.bridge[A] != HAVE:
+        two_step.append(info.name)
+        steps = [(A, "cancel", 0), (A, "wait", _sealed.CLOSE_CLOCK + 1), (A, "cancel", 0)]
+    st, out = play(info.name, mod, [(A, "open", STAKE)] + steps + [(B, "join", STAKE)])
+    T.check(f"{info.name}: cancelling returns the opener's stake", out[-2].endswith("-> ok") and st.bridge[A] == HAVE, out)
+    T.check(f"{info.name}: a join after the cancel is refused and costs nothing", "revert" in out[-1] and st.bridge[B] == HAVE, out)
+T.check("only the sealed duels close in two calls", two_step == sorted(
+    ["crossweave", "eightbox", "flipside", "reelwork", "sixfold", "trailpaws", "twentyfold", "wheelwright"]), two_step)
 T.check("every game with a seat to take was found", len(covered) >= 10 and "battleship" in covered, covered)
 T.done()

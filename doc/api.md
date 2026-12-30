@@ -246,7 +246,8 @@ the `exec_sign` redirect; the key never touches the dApp):
 4. **Reveal** — the opener sends `call reveal {gameId, x}`. The contract checks the seal, scores the run and pays the pot to
    the better score in the same call; equal scores return both stakes.
 5. **Or time out** — `REVEAL_CLOCK` = 14400 blocks after the join, `call timeout {gameId}` pays the challenger. Before
-   anyone joins, the opener can `cancel` and gets the stake back.
+   anyone joins, the opener can `cancel`: one call closes the table, a second one more than 60 blocks later returns the
+   stake. A run that lands in between still counts.
 6. **Cash out** — `bridge_withdraw {amount}` → claim on L1 with `/exec/withdrawal_proof` (the wallet does this automatically from `/exec/withdrawals` once the record is settled; a game page asks the wallet's background signer with `{bridge_claim: {nonce}}`).
 
 There is **no game-specific read API**: the dApp derives game / lobby / scoreboard from the contract's storage maps

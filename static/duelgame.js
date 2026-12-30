@@ -291,6 +291,7 @@ export class DuelGame {
         const g = this.gameHead(sto, f.game);
         return f.phase === "open" ? g.exists
           : f.phase === "join" ? g.nn === 2
+          : f.phase === "close" ? g.dl > 0 || g.settled || !g.exists      // sealedduel.js: the first of the two cancels
           : f.phase === "move" ? g.mc > (f.ply || 0)
           : (g.settled || !g.exists);
       });
@@ -321,9 +322,10 @@ export class DuelGame {
     }
     return scoreSort(stats);
   }
+  closing() { return false; }                             // sealedduel.js: a table its opener is taking back
   renderLobby(sto) {
     const el = $("lobbyList"), T = this.T; if (!el) return;
-    const games = Object.keys(_m(sto, "nn")).map((g) => this.gameHead(sto, g)).filter((g) => g.exists && !g.settled);
+    const games = Object.keys(_m(sto, "nn")).map((g) => this.gameHead(sto, g)).filter((g) => g.exists && !g.settled && !this.closing(g));
     games.sort((a, b) => (a.nn - b.nn) || (b.id - a.id));
     const shown = games.slice(0, 24);
     el.innerHTML = shown.length ? shown.map((g) => {

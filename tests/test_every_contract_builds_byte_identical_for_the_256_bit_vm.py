@@ -58,9 +58,11 @@ PINS = {
     # 2026-12-24: a clearing is capped instead of refused, so an open batch can always be cleared (_clear, sell); upgraded in place
     # 2026-12-30: every launch order carries the least it accepts, and a pool deposit names its least shares and keeps the rest pending
     "dex": "32a015205548acb383b8f2d1b83d07d2",
+    # The eight sealed duels (sixfold, twentyfold, crossweave, eightbox, trailpaws, flipside, wheelwright, reelwork),
+    # 2026-12-30: an opener takes a table back in two calls, so a run already sent still meets the seal (_sealed.py).
     # sixfold, 2026-12-22 (#249): replaced farkle IN PLACE on farkle's cid (farkle's storage was empty; its last pin was
     # 4562a23cf9e87e02a60c454082717f76). Rules: tests/test_a_sealed_duel_scores_both_runs_by_the_rules_and_pays_every_ending.py.
-    "sixfold": "2e7233c4614cba395d7298b244df26f5",
+    "sixfold": "6f4ca5010f2ca2b8cb7c0a6ba6258d7c",
     # faucet, re-pinned DELIBERATELY on 2026-12-07 (old pin a7727680bfb43efbb27029d72519b9da — MEASURED first: the code the
     # exec node held for cid "faucet" hashed to it): pay-per-post pays from the faucet (#218, operator "replace it with
     # faucet, one point of management", "upgrade contract in place") — post_reward / post_paid added, fund / reward /
@@ -83,12 +85,12 @@ PINS = {
     # last pins were 32d05d1dfbd681480245e3200aaebc39, 7ffea58e17b6f151e13db6220441ea2d, cdcda66bf748e5f2b73164b115407526.
     # Rules: tests/test_the_sealed_duel_pages_and_contracts_score_every_run_alike.py. eightbox also
     # returns the one bank dice still held (_lib.return_bank).
-    "twentyfold": "9ea9b66fd8934bfc926672a4ffafb360",
-    "crossweave": "d2a869579bdd7e759dbcd9e2d504de99",
-    "eightbox": "d3326fda2c8b76ca69c9a604f527de75",
+    "twentyfold": "ab4189ed7b38a9ae9f94ac0014617f1a",
+    "crossweave": "a062e2c3e28f9842d143042709e476ba",
+    "eightbox": "ed61cb80b778a720432657fe1b396fb7",
     # trailpaws, 2026-12-22 (#249): replaced hamster IN PLACE on its cid (nothing was owed there); hamster's last pin was
     # e45d4f0af73898daa68605778a3d790a. Rules: the same sealed-duel test.
-    "trailpaws": "75501a7fc7a990f47c035bbb3cddbd03",
+    "trailpaws": "753545316d860feb6d761a11f0de189b",
     # 2026-12-30: a collection offer buys only what was in the collection when it was made, and a sale keeps the royalty
     # rate it was put up under
     "nft": "eaea0447782a907cd3788dc8944aa305",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
@@ -124,8 +126,8 @@ PINS = {
     # flipside, wheelwright, reelwork, 2026-12-22 (#249): replaced coinflip, roulette and slots IN PLACE on their cids,
     # each once no game was in flight there. The old sources (and trailpaws' hamster) were deleted 2026-12-25 (#260).
     # Rules: the same sealed-duel test.
-    "flipside": "312ecb010dde665aa03319fd8135ba25", "wheelwright": "85e9e015f52013a9b8c50919edfd8102",
-    "reelwork": "5b2e1026bca0eded7c44bffc72b7b4fd",
+    "flipside": "ae3f820eed8d380e08dbe69adee748a0", "wheelwright": "8535b718ced1bd91f41636044050bbee",
+    "reelwork": "c45b854a17ff6bf7f7a16d00d4a34d2e",
     "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "121012ec5d226034316535474420c0be",
     "tictactoe": "0fbe9e40de2dcf02d242879525e55a54",
 }

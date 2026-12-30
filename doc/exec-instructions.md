@@ -295,7 +295,7 @@ before either stakes. The methods come from the shared sealed duel (`execnode/ga
 | `join` | `gameId, run` | `= stake` | the challenger's run, scored at once; the stake must equal the opener's; sets the reveal deadline |
 | `reveal` | `gameId, x` | `0` | reverts unless it matches the seal; scores the opener's run and pays the pot to the better score (a tie returns both stakes) |
 | `timeout` | `gameId` | `0` | 14400 blocks after the join without a reveal: the challenger takes the pot |
-| `cancel` | `gameId` | `0` | the opener, before a join: the stake comes back |
+| `cancel` | `gameId` | `0` | the opener, before a join, twice: the first call closes the table to runs landing more than 60 blocks later, the second returns the stake after them |
 
 Every method reverts on a bad precondition (wrong stake, a run the rules refuse, wrong seal, already settled), and a revert
 refunds the call's `value`; together with the "payouts ≤ contract balance" rule (§3) no NADO is minted or lost.

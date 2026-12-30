@@ -141,10 +141,30 @@ for stake in (0, 5_000_000_000):
     ck(f"a sealed run the rules refuse cannot win: only the timeout is left (stake {stake})",
        not t.call(A, "reveal", g, x) and t.call(B, "timeout", g, cursor=10**6) and t.held == 0)
 
+    # a challenger's run is readable before it lands: an opener who could take the stake back at once would stay only
+    # for the runs their seal beats
+    N = S.CLOSE_CLOCK
     t = Table()
     t.call(A, "open", g, 5, value=stake)
-    ck(f"before anyone joins the opener takes the stake back, nobody else can (stake {stake})",
-       not t.call(B, "cancel", g) and t.call(A, "cancel", g) and t.held == 0 and not t.call(B, "join", g, lo_run, value=stake))
+    ck(f"before anyone joins the opener, nobody else, takes the stake back in two calls (stake {stake})",
+       not t.call(B, "cancel", g) and t.call(A, "cancel", g) and t.held == stake and not t.f(S.SD, g)
+       and not t.call(B, "cancel", g, cursor=101 + N) and not t.call(A, "cancel", g, cursor=100 + N)
+       and t.call(A, "cancel", g, cursor=101 + N) and t.held == 0 and t.got.get(A, 0) == stake
+       and not t.call(A, "cancel", g, cursor=200 + N) and not t.call(B, "join", g, lo_run, value=stake))
+
+    t = Table()
+    x, c = seal(g, lo_run)
+    t.call(A, "open", g, c, value=stake)
+    ck(f"an opener who closes the table on seeing a better run still meets it (stake {stake})",
+       t.call(A, "cancel", g) and t.call(B, "join", g, hi_run, value=stake, cursor=100 + N)
+       and not t.call(A, "cancel", g, cursor=10**6) and t.call(A, "reveal", g, x, cursor=101 + N)
+       and t.held == 0 and t.got.get(B, 0) == 2 * stake)
+
+    t = Table()
+    t.call(A, "open", g, 5, value=stake)
+    t.call(A, "cancel", g)
+    ck(f"a run that lands after a table closed is refused, so its stake never leaves (stake {stake})",
+       not t.call(B, "join", g, hi_run, value=stake, cursor=101 + N) and t.held == stake)
 
 t = Table()
 t.call(A, "open", 8, 5, value=10)

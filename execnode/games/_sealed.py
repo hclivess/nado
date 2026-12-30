@@ -8,7 +8,8 @@ successor (sixfold.py) is the first game on it; a new one supplies a score fragm
     join(g, run)[stake]      the challenger's run in the clear; the contract scores it on the spot
     reveal(g, x)             the opener opens the seal; the contract scores it and pays in the same call
     timeout(g)               no reveal REVEAL_CLOCK blocks after the join: the challenger takes the pot (anyone may call)
-    cancel(g)                the opener, before a join: the stake comes back
+    cancel(g)                the opener, before a join, in two calls: the first closes the table to runs sent later than
+                             CLOSE_CLOCK blocks from it, the second takes the stake back once those blocks are over
 
 WHY ONE SEAL IS ENOUGH: the opener is bound before the challenger exists, so they learn nothing they could use, and the
 challenger sees a hash, not a score. INVARIANT: nothing readable on chain before the join may say how good the sealed
@@ -16,6 +17,9 @@ run is — a "score to beat" field would let a challenger take only the seats th
 INVARIANT: every run is scored by the contract. A run its rules refuse reverts: a challenger's stake is refunded with
 the call, and an opener who sealed one can never reveal it and loses the pot at the timeout. So the page must score a
 run with the same rules BEFORE it seals it (static/sealedduel.js does).
+INVARIANT: a cancel never overtakes a run on its way. The challenger's run is readable in the transaction pool before it
+lands, so an opener who could cancel at once would stay only for the runs their seal beats. A closing table still takes a
+join for CLOSE_CLOCK blocks, which is longer than a sent join needs to land, and the stake moves only after them.
 INVARIANT: every ending pays: reveal pays the better score (a tie returns both stakes), timeout pays the challenger,
 cancel the opener. A stake of zero is allowed (a friendly game) and every payout is then zero.
 
@@ -30,6 +34,7 @@ NN, ST, PT, P1, P2, SD, WR, DL, LIST = 1, 2, 3, 4, 5, 6, 7, 9, 10
 C1, S1, S2, X1, X2 = 30, 31, 32, 33, 34
 RV, RULES_OPEN = _p.RV, _p.RULES_OPEN
 REVEAL_CLOCK = 14400          # about a day: the opener has to come back once
+CLOSE_CLOCK = 60              # about six minutes from the first cancel to the stake: see the invariant above
 SCRATCH = 90                  # one field, constant keys: a score fragment's variables. Left at zero by every success.
 
 
@@ -70,6 +75,16 @@ def src(tag, run_bits, score):
         nez r5
         notb r5
         require r5
+        slot r4 {DL} r0             ; a closing table takes a run until its last block, never after
+        sload r5 r4
+        jnz r5 @closing
+        jmp @seat
+    closing:
+        ctx r6 cursor
+        lt r5 r6
+        notb r5
+        require r5
+    seat:
         ctx r2 value
         slot r4 {ST} r0
         sload r5 r4
@@ -204,7 +219,44 @@ def src(tag, run_bits, score):
         movi r5 2
         sstore r4 r5
         ret r0"""
-    return {"open": open_, "join": join, "reveal": reveal, "timeout": timeout, "cancel": _t.SRC["cancel"]}
+    cancel = f"""
+        slot r4 {NN} r0
+        sload r5 r4
+        movi r6 1
+        eq r5 r6
+        require r5
+        ctx r1 caller
+        slot r4 {P1} r0
+        sload r5 r4
+        eq r5 r1
+        require r5
+        slot r4 {SD} r0
+        sload r5 r4
+        nez r5
+        notb r5
+        require r5
+        slot r4 {DL} r0
+        sload r5 r4
+        ctx r6 cursor
+        jnz r5 @second
+        movi r5 {CLOSE_CLOCK}       ; the first call: the table closes, no coin moves
+        add r5 r6
+        sstore r4 r5
+        ret r0
+    second:
+        lt r5 r6
+        require r5                  ; a run on its way may still land
+        slot r4 {PT} r0
+        sload r5 r4
+        pay r1 r5
+        slot r4 {SD} r0
+        movi r5 1
+        sstore r4 r5
+        slot r4 {PT} r0
+        movi r5 0
+        sstore r4 r5
+        ret r0"""
+    return {"open": open_, "join": join, "reveal": reveal, "timeout": timeout, "cancel": cancel}
 
 
 ABI = {

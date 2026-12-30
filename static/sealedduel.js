@@ -35,8 +35,8 @@ export class SealedDuel extends DuelGame {
     this.LS_SEAL = this.LS_G + "_seals";                // g -> x (decimal). Never swept by age: see the header.
     this.LS_PLAN = this.LS_G + "_plans";                // g -> plan; "draft" -> the table number being planned
     const T = this.T;
-    this.cfg.done = { reveal: T("doneReveal", "Your run is open — the pot is paid."), timeout: T("doneTimeout", "The pot is yours.") };
-    this.cfg.sent = { reveal: T("cfReveal", "Opening your run — confirming…"), timeout: T("cfTimeout", "Claiming the pot — confirming…") };
+    this.cfg.done = { reveal: T("doneReveal", "Your run is open — the pot is paid."), timeout: T("doneTimeout", "The pot is yours."), close: T("doneClose", "The table is closing. Your stake is ready to take back in a few minutes.") };
+    this.cfg.sent = { reveal: T("cfReveal", "Opening your run — confirming…"), timeout: T("cfTimeout", "Claiming the pot — confirming…"), close: T("cfClose", "Closing the table — confirming…") };
     this.draft = null;                                  // table number planned for a NEW table (nothing on chain yet)
     this.solo = null;                                   // {g, day, done, shown} — a board of one's own, nothing on chain
     this.LS_DAYS = this.LS_G + "_days";                 // day number -> {s: best score, b: the computer's, seen}
@@ -145,6 +145,7 @@ export class SealedDuel extends DuelGame {
     const sto = await dapp.storage({ append: this.MAPS }), gm = sto ? this.gameHead(sto, g) : null;
     if (!gm || !gm.exists) return alertBar(dapp.whereIs(T("gameWord", "game"), g));
     if (gm.nn >= 2 || gm.settled) return alertBar(T("fullOrFinished", "That game is full or finished."));
+    if (this.closing(gm)) return alertBar(T("stClosing", "This table is closing. Pick another one or open your own."));
     const run = this.readyRun(g);
     if (run == null) return alertBar(T("planBroken", "One row breaks the rules. Fix it first."));
     await dapp.refresh();
@@ -168,6 +169,15 @@ export class SealedDuel extends DuelGame {
     this.render();
   }
   // both players of a finished table derive the same next number, so they meet there: whoever comes second joins it
+  // the opener takes a table back in two steps (_sealed.py cancel): the first closes it, the second returns the stake once
+  // a run already on its way has had its blocks to land. INVARIANT: never one step — the run is readable before it lands.
+  closing(gm) { return !this.cfg.closesAtOnce && !!gm && gm.exists && gm.nn === 1 && !gm.settled && gm.dl > 0; }
+  cancel() {
+    const g = this.active, dapp = this.dapp, gm = this.last;
+    if (this.cfg.closesAtOnce || this.closing(gm)) return super.cancel();
+    if (dapp.busy("close", "game", g)) return notify(confirmingLabel());
+    dapp.call("cancel", [g], null, "close game #" + g, { game: g, phase: "close" });
+  }
   async rematch() {
     const id = rematchId(this.active) || 1, sto = await this.dapp.storage({ append: this.MAPS });
     const there = sto && this.gameHead(sto, id).exists, stake = this.last && this.last.stake;
@@ -214,7 +224,7 @@ export class SealedDuel extends DuelGame {
     const me = gm ? this.myIdx(gm) : null, local = this.lsLoad()[g] || {}, onchain = !this.solo && !this.draft;
     const open = !!gm && gm.nn === 1 && !gm.settled, live = !!gm && gm.nn === 2 && !gm.settled, done = !!gm && gm.settled;
     const late = live && dapp.cursor != null && dapp.cursor > gm.dl;
-    const solo = this.solo, planning = !!solo || !!this.draft || (open && me !== 0 && !dapp.busy("join", "game", g));
+    const solo = this.solo, closing = this.closing(gm), planning = !!solo || !!this.draft || (open && !closing && me !== 0 && !dapp.busy("join", "game", g));
     const mine = gm && me === 0 ? this.mySeal(gm) : null, x = mine || (onchain && !gm ? this.seal(g) : null);
     const show = (id, on) => $(id).classList.toggle("hidden", !on);
     const score = (r) => this.cfg.rules.score(g, r);
@@ -233,6 +243,9 @@ export class SealedDuel extends DuelGame {
     $("gStatus").textContent = this.draft ? T("stPlan", "Plan your run. Everything you will get is on the table already.")
       : !gm ? dapp.whereIs(T("gameWord", "game"), g, local.ts)
       : done ? (gm.wr === 3 ? T("stTie", "A tie — both stakes went back.") : won ? T("stWon", "You won the pot!") : me != null && gm.wr ? T("stLost", "The other run was better this time.") : gm.wr ? T("stEnded", "Finished — the pot is paid.") : T("stCancelled", "Cancelled — the stake went back."))
+      : closing ? (me !== 0 ? T("stClosing", "This table is closing. Pick another one or open your own.")
+        : dapp.cursor != null && dapp.cursor > gm.dl ? T("stClosed", "The table is closed. Take your stake back.")
+        : T("stClosingMine", "The table is closing. Your stake is ready in {t}; a run already on its way still counts.", { t: blocksToTime(Math.max(0, gm.dl - (dapp.cursor || 0))) }))
       : open ? (me === 0 ? T("stOpenMine", "Your run is sealed. Invite someone to beat it.") : T("stJoin", "Same deal, your turn: plan a better run and take the seat."))
       : me === 0 ? (late ? T("stLate", "The day is over: the pot goes to the challenger once claimed. Until then you can still open your run.")
                          : T("stReveal", "Your challenger has played. Open your run within {t}.", { t: blocksToTime(Math.max(0, gm.dl - (dapp.cursor || 0))) }))
@@ -280,14 +293,14 @@ export class SealedDuel extends DuelGame {
     show("sealLost", !!gm && me === 0 && !mine && !done);
 
     show("btnReveal", live && me === 0 && !!mine); show("btnTimeout", late && me != null);
-    show("btnCancel", open && me === 0); show("btnRematch", done && me != null && gm.nn === 2);
+    show("btnCancel", open && me === 0 && (!closing || (dapp.cursor != null && dapp.cursor > gm.dl))); show("btnRematch", done && me != null && gm.nn === 2);
     show("btnClose", !solo); show("tableRow", !solo);
     for (const [id, ph] of [["btnReveal", "reveal"], ["btnTimeout", "timeout"], ["btnCancel", "cancel"]]) {
-      const b = $(id), busy = !!dapp.busy(ph, "game", g);
+      const b = $(id), busy = !!dapp.busy(ph, "game", g) || (ph === "cancel" && !!dapp.busy("close", "game", g));
       if (!b.dataset.lbl0) b.dataset.lbl0 = b.textContent;
-      b.disabled = busy; b.textContent = busy ? confirmingLabel() : T(id, b.dataset.lbl0);
+      b.disabled = busy; b.textContent = busy ? confirmingLabel() : id === "btnCancel" && closing ? T("btnTakeBack", "Take the stake back") : T(id, b.dataset.lbl0);
     }
-    show("inviteBox", onchain && (open || !gm));
+    show("inviteBox", onchain && ((open && !closing) || !gm));
     $("shareLink").value = base() + "/?game=" + g;
   }
   // how it went, in stars, and what to do with it next

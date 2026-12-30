@@ -115,6 +115,8 @@ T.check("sixfold: a duel awaiting its reveal and one awaiting a rival both block
         len(why) == 2 and msg is not None and "in flight" in msg, (why, msg))
 code, out = carry_cli(st)
 T.check("sixfold: tools/carry.py on the saved state refuses too, naming the game", code != 0 and "game 5" in out, (code, out[-600:]))
+call(st, sx, A, "cancel", [6])           # closes the table; the stake comes back with the second call
+st.cursor += SX._sealed.CLOSE_CLOCK + 1
 call(st, sx, A, "cancel", [6])
 r = call(st, sx, A, "reveal", [5, 9 << SX.RUN_BITS])
 sx_rec, msg = try_carry(st, sx)

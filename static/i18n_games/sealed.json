@@ -166,7 +166,13 @@
   "sealed.btnImprove": "حسّنها",
   "sealed.btnShowBest": "اعرض جولة الحاسوب",
   "sealed.btnChallenge": "تحدَّ أحدًا بهذه الجولة",
-  "sealed.howTo": "طريقة اللعب"
+  "sealed.howTo": "طريقة اللعب",
+  "sealed.btnTakeBack": "استعادة الرهان",
+  "sealed.stClosing": "هذه الطاولة قيد الإغلاق. اختر طاولة أخرى أو افتح طاولتك.",
+  "sealed.stClosed": "أُغلقت الطاولة. استعد رهانك.",
+  "sealed.stClosingMine": "الطاولة قيد الإغلاق. سيكون رهانك جاهزًا خلال {t}؛ واللعبة التي أُرسلت بالفعل لا تزال تُحتسب.",
+  "sealed.doneClose": "الطاولة قيد الإغلاق. يمكنك استعادة رهانك خلال بضع دقائق.",
+  "sealed.cfClose": "جارٍ إغلاق الطاولة — قيد التأكيد…"
  },
  "cs": {
   "sealed.acceptDraw": "🤝 Přijmout remízu — vrátit oba vklady",
@@ -335,7 +341,13 @@
   "sealed.btnImprove": "Vylepšit",
   "sealed.btnShowBest": "Ukázat hru počítače",
   "sealed.btnChallenge": "Vyzvat někoho touto hrou",
-  "sealed.howTo": "Jak se hraje"
+  "sealed.howTo": "Jak se hraje",
+  "sealed.btnTakeBack": "Vzít si vklad zpět",
+  "sealed.stClosing": "Tento stůl se zavírá. Vyber jiný nebo otevři vlastní.",
+  "sealed.stClosed": "Stůl je zavřený. Vezmi si vklad zpět.",
+  "sealed.stClosingMine": "Stůl se zavírá. Vklad bude připravený za {t}; tah, který už je na cestě, ještě platí.",
+  "sealed.doneClose": "Stůl se zavírá. Za pár minut si můžeš vzít vklad zpět.",
+  "sealed.cfClose": "Zavírám stůl — potvrzuje se…"
  },
  "de": {
   "sealed.acceptDraw": "🤝 Remis annehmen — beide Einsätze zurück",
@@ -504,7 +516,13 @@
   "sealed.btnImprove": "Verbessern",
   "sealed.btnShowBest": "Lauf des Computers zeigen",
   "sealed.btnChallenge": "Jemanden mit diesem Lauf herausfordern",
-  "sealed.howTo": "So wird gespielt"
+  "sealed.howTo": "So wird gespielt",
+  "sealed.btnTakeBack": "Einsatz zurückholen",
+  "sealed.stClosing": "Dieser Tisch schließt. Wähle einen anderen oder eröffne einen eigenen.",
+  "sealed.stClosed": "Der Tisch ist geschlossen. Hol dir deinen Einsatz zurück.",
+  "sealed.stClosingMine": "Der Tisch schließt. Dein Einsatz ist in {t} bereit; ein Lauf, der schon unterwegs ist, zählt noch.",
+  "sealed.doneClose": "Der Tisch schließt. In wenigen Minuten kannst du deinen Einsatz zurückholen.",
+  "sealed.cfClose": "Tisch wird geschlossen — Bestätigung läuft…"
  },
  "en": {
   "sealed.acceptDraw": "🤝 Accept draw — refund both stakes",
@@ -673,7 +691,13 @@
   "sealed.btnImprove": "Improve it",
   "sealed.btnShowBest": "Show the computer's run",
   "sealed.btnChallenge": "Challenge someone with this run",
-  "sealed.howTo": "How to play"
+  "sealed.howTo": "How to play",
+  "sealed.btnTakeBack": "Take the stake back",
+  "sealed.stClosing": "This table is closing. Pick another one or open your own.",
+  "sealed.stClosed": "The table is closed. Take your stake back.",
+  "sealed.stClosingMine": "The table is closing. Your stake is ready in {t}; a run already on its way still counts.",
+  "sealed.doneClose": "The table is closing. Your stake is ready to take back in a few minutes.",
+  "sealed.cfClose": "Closing the table — confirming…"
  },
  "es": {
   "sealed.acceptDraw": "🤝 Aceptar tablas — devolver ambas apuestas",
@@ -842,7 +866,13 @@
   "sealed.btnImprove": "Mejorarla",
   "sealed.btnShowBest": "Ver la partida del ordenador",
   "sealed.btnChallenge": "Retar a alguien con esta partida",
-  "sealed.howTo": "Cómo se juega"
+  "sealed.howTo": "Cómo se juega",
+  "sealed.btnTakeBack": "Recuperar la apuesta",
+  "sealed.stClosing": "Esta mesa se está cerrando. Elige otra o abre la tuya.",
+  "sealed.stClosed": "La mesa está cerrada. Recupera tu apuesta.",
+  "sealed.stClosingMine": "La mesa se está cerrando. Tu apuesta estará lista en {t}; una jugada que ya está en camino todavía cuenta.",
+  "sealed.doneClose": "La mesa se está cerrando. Podrás recuperar tu apuesta en unos minutos.",
+  "sealed.cfClose": "Cerrando la mesa — confirmando…"
  },
  "fr": {
   "sealed.acceptDraw": "🤝 Accepter la nulle — remboursement des deux mises",
@@ -1011,7 +1041,13 @@
   "sealed.btnImprove": "Améliorer",
   "sealed.btnShowBest": "Voir la partie de l'ordinateur",
   "sealed.btnChallenge": "Défier quelqu'un avec cette partie",
-  "sealed.howTo": "Comment jouer"
+  "sealed.howTo": "Comment jouer",
+  "sealed.btnTakeBack": "Reprendre la mise",
+  "sealed.stClosing": "Cette table se ferme. Choisis-en une autre ou ouvre la tienne.",
+  "sealed.stClosed": "La table est fermée. Reprends ta mise.",
+  "sealed.stClosingMine": "La table se ferme. Ta mise sera prête dans {t} ; une partie déjà envoyée compte encore.",
+  "sealed.doneClose": "La table se ferme. Tu pourras reprendre ta mise dans quelques minutes.",
+  "sealed.cfClose": "Fermeture de la table — confirmation…"
  },
  "hi": {
   "sealed.acceptDraw": "🤝 ड्रॉ स्वीकारें — दोनों दांव वापस",
@@ -1180,7 +1216,13 @@
   "sealed.btnImprove": "बेहतर करें",
   "sealed.btnShowBest": "कंप्यूटर का खेल देखें",
   "sealed.btnChallenge": "इस खेल से किसी को चुनौती दें",
-  "sealed.howTo": "कैसे खेलें"
+  "sealed.howTo": "कैसे खेलें",
+  "sealed.btnTakeBack": "दांव वापस लें",
+  "sealed.stClosing": "यह टेबल बंद हो रही है। दूसरी चुनें या अपनी खोलें।",
+  "sealed.stClosed": "टेबल बंद हो गई है। अपना दांव वापस लें।",
+  "sealed.stClosingMine": "टेबल बंद हो रही है। आपका दांव {t} में तैयार होगा; जो खेल भेजा जा चुका है वह अब भी गिना जाएगा।",
+  "sealed.doneClose": "टेबल बंद हो रही है। कुछ मिनटों में आप अपना दांव वापस ले सकते हैं।",
+  "sealed.cfClose": "टेबल बंद की जा रही है — पुष्टि हो रही है…"
  },
  "id": {
   "sealed.acceptDraw": "🤝 Terima seri — refund kedua taruhan",
@@ -1349,7 +1391,13 @@
   "sealed.btnImprove": "Perbaiki",
   "sealed.btnShowBest": "Lihat permainan komputer",
   "sealed.btnChallenge": "Tantang seseorang dengan permainan ini",
-  "sealed.howTo": "Cara bermain"
+  "sealed.howTo": "Cara bermain",
+  "sealed.btnTakeBack": "Ambil kembali taruhan",
+  "sealed.stClosing": "Meja ini sedang ditutup. Pilih meja lain atau buka mejamu sendiri.",
+  "sealed.stClosed": "Meja sudah ditutup. Ambil kembali taruhanmu.",
+  "sealed.stClosingMine": "Meja sedang ditutup. Taruhanmu siap dalam {t}; permainan yang sudah dikirim tetap dihitung.",
+  "sealed.doneClose": "Meja sedang ditutup. Taruhanmu bisa diambil kembali dalam beberapa menit.",
+  "sealed.cfClose": "Menutup meja — mengonfirmasi…"
  },
  "it": {
   "sealed.acceptDraw": "🤝 Accetta la patta — rimborso di entrambe le puntate",
@@ -1518,7 +1566,13 @@
   "sealed.btnImprove": "Miglioralo",
   "sealed.btnShowBest": "Mostra la partita del computer",
   "sealed.btnChallenge": "Sfida qualcuno con questa partita",
-  "sealed.howTo": "Come si gioca"
+  "sealed.howTo": "Come si gioca",
+  "sealed.btnTakeBack": "Riprendi la puntata",
+  "sealed.stClosing": "Questo tavolo si sta chiudendo. Scegline un altro o apri il tuo.",
+  "sealed.stClosed": "Il tavolo è chiuso. Riprendi la tua puntata.",
+  "sealed.stClosingMine": "Il tavolo si sta chiudendo. La tua puntata sarà pronta tra {t}; una giocata già in arrivo vale ancora.",
+  "sealed.doneClose": "Il tavolo si sta chiudendo. Potrai riprendere la puntata tra pochi minuti.",
+  "sealed.cfClose": "Chiusura del tavolo — conferma in corso…"
  },
  "ja": {
   "sealed.acceptDraw": "🤝 引き分けを受諾 — 双方の賭け金を返金",
@@ -1687,7 +1741,13 @@
   "sealed.btnImprove": "もっと伸ばす",
   "sealed.btnShowBest": "コンピューターの手順を見る",
   "sealed.btnChallenge": "この結果で誰かに挑戦する",
-  "sealed.howTo": "遊び方"
+  "sealed.howTo": "遊び方",
+  "sealed.btnTakeBack": "賭け金を取り戻す",
+  "sealed.stClosing": "このテーブルは終了処理中です。別のテーブルを選ぶか、自分で開いてください。",
+  "sealed.stClosed": "テーブルは終了しました。賭け金を取り戻してください。",
+  "sealed.stClosingMine": "テーブルを終了しています。賭け金は {t} 後に受け取れます。すでに送信されたプレイは有効です。",
+  "sealed.doneClose": "テーブルを終了しています。数分後に賭け金を取り戻せます。",
+  "sealed.cfClose": "テーブルを終了中 — 確認しています…"
  },
  "ko": {
   "sealed.acceptDraw": "🤝 무승부 수락 — 양쪽 판돈 환불",
@@ -1856,7 +1916,13 @@
   "sealed.btnImprove": "더 올리기",
   "sealed.btnShowBest": "컴퓨터의 플레이 보기",
   "sealed.btnChallenge": "이 플레이로 도전장 보내기",
-  "sealed.howTo": "게임 방법"
+  "sealed.howTo": "게임 방법",
+  "sealed.btnTakeBack": "판돈 돌려받기",
+  "sealed.stClosing": "이 테이블은 닫히는 중입니다. 다른 테이블을 고르거나 직접 여세요.",
+  "sealed.stClosed": "테이블이 닫혔습니다. 판돈을 돌려받으세요.",
+  "sealed.stClosingMine": "테이블을 닫는 중입니다. 판돈은 {t} 후에 준비되며, 이미 보낸 플레이는 그대로 인정됩니다.",
+  "sealed.doneClose": "테이블을 닫는 중입니다. 몇 분 뒤 판돈을 돌려받을 수 있습니다.",
+  "sealed.cfClose": "테이블 닫는 중 — 확인 중…"
  },
  "pl": {
   "sealed.acceptDraw": "🤝 Przyjmij remis — zwrot obu stawek",
@@ -2025,7 +2091,13 @@
   "sealed.btnImprove": "Popraw wynik",
   "sealed.btnShowBest": "Pokaż grę komputera",
   "sealed.btnChallenge": "Rzuć komuś wyzwanie tą grą",
-  "sealed.howTo": "Jak grać"
+  "sealed.howTo": "Jak grać",
+  "sealed.btnTakeBack": "Odbierz stawkę",
+  "sealed.stClosing": "Ten stół jest zamykany. Wybierz inny albo otwórz własny.",
+  "sealed.stClosed": "Stół jest zamknięty. Odbierz swoją stawkę.",
+  "sealed.stClosingMine": "Stół jest zamykany. Twoja stawka będzie gotowa za {t}; gra, która jest już w drodze, nadal się liczy.",
+  "sealed.doneClose": "Stół jest zamykany. Za kilka minut możesz odebrać swoją stawkę.",
+  "sealed.cfClose": "Zamykanie stołu — potwierdzanie…"
  },
  "pt": {
   "sealed.acceptDraw": "🤝 Aceitar empate — devolver as duas apostas",
@@ -2194,7 +2266,13 @@
   "sealed.btnImprove": "Melhorar",
   "sealed.btnShowBest": "Ver a partida do computador",
   "sealed.btnChallenge": "Desafiar alguém com esta partida",
-  "sealed.howTo": "Como jogar"
+  "sealed.howTo": "Como jogar",
+  "sealed.btnTakeBack": "Recuperar a aposta",
+  "sealed.stClosing": "Esta mesa está a fechar. Escolhe outra ou abre a tua.",
+  "sealed.stClosed": "A mesa está fechada. Recupera a tua aposta.",
+  "sealed.stClosingMine": "A mesa está a fechar. A tua aposta fica pronta em {t}; uma jogada já a caminho ainda conta.",
+  "sealed.doneClose": "A mesa está a fechar. Podes recuperar a aposta dentro de alguns minutos.",
+  "sealed.cfClose": "A fechar a mesa — a confirmar…"
  },
  "ru": {
   "sealed.acceptDraw": "🤝 Принять ничью — вернуть обе ставки",
@@ -2363,7 +2441,13 @@
   "sealed.btnImprove": "Улучшить",
   "sealed.btnShowBest": "Показать игру компьютера",
   "sealed.btnChallenge": "Бросить вызов с этой игрой",
-  "sealed.howTo": "Как играть"
+  "sealed.howTo": "Как играть",
+  "sealed.btnTakeBack": "Забрать ставку",
+  "sealed.stClosing": "Этот стол закрывается. Выбери другой или открой свой.",
+  "sealed.stClosed": "Стол закрыт. Забери свою ставку.",
+  "sealed.stClosingMine": "Стол закрывается. Ставка будет готова через {t}; игра, которая уже отправлена, ещё засчитывается.",
+  "sealed.doneClose": "Стол закрывается. Через несколько минут ставку можно будет забрать.",
+  "sealed.cfClose": "Закрываем стол — подтверждение…"
  },
  "tr": {
   "sealed.acceptDraw": "🤝 Beraberliği kabul et — iki bahis de iade edilir",
@@ -2532,7 +2616,13 @@
   "sealed.btnImprove": "Geliştir",
   "sealed.btnShowBest": "Bilgisayarın oyununu göster",
   "sealed.btnChallenge": "Bu oyunla birine meydan oku",
-  "sealed.howTo": "Nasıl oynanır"
+  "sealed.howTo": "Nasıl oynanır",
+  "sealed.btnTakeBack": "Bahsi geri al",
+  "sealed.stClosing": "Bu masa kapanıyor. Başka birini seç ya da kendi masanı aç.",
+  "sealed.stClosed": "Masa kapandı. Bahsini geri al.",
+  "sealed.stClosingMine": "Masa kapanıyor. Bahsin {t} içinde hazır olacak; yola çıkmış bir oyun yine de sayılır.",
+  "sealed.doneClose": "Masa kapanıyor. Bahsini birkaç dakika içinde geri alabilirsin.",
+  "sealed.cfClose": "Masa kapatılıyor — onaylanıyor…"
  },
  "vi": {
   "sealed.acceptDraw": "🤝 Chấp nhận hòa — hoàn cả hai khoản cược",
@@ -2701,7 +2791,13 @@
   "sealed.btnImprove": "Cải thiện",
   "sealed.btnShowBest": "Xem lượt chơi của máy tính",
   "sealed.btnChallenge": "Thách đấu ai đó bằng lượt chơi này",
-  "sealed.howTo": "Cách chơi"
+  "sealed.howTo": "Cách chơi",
+  "sealed.btnTakeBack": "Lấy lại tiền cược",
+  "sealed.stClosing": "Bàn này đang đóng. Hãy chọn bàn khác hoặc tự mở bàn.",
+  "sealed.stClosed": "Bàn đã đóng. Hãy lấy lại tiền cược của bạn.",
+  "sealed.stClosingMine": "Bàn đang đóng. Tiền cược của bạn sẽ sẵn sàng sau {t}; lượt chơi đã gửi vẫn được tính.",
+  "sealed.doneClose": "Bàn đang đóng. Bạn có thể lấy lại tiền cược sau vài phút.",
+  "sealed.cfClose": "Đang đóng bàn — đang xác nhận…"
  },
  "zh": {
   "sealed.acceptDraw": "🤝 接受和局 — 退还双方押注",
@@ -2870,6 +2966,12 @@
   "sealed.btnImprove": "再提高",
   "sealed.btnShowBest": "看电脑的走法",
   "sealed.btnChallenge": "用这一局向别人挑战",
-  "sealed.howTo": "玩法"
+  "sealed.howTo": "玩法",
+  "sealed.btnTakeBack": "取回赌注",
+  "sealed.stClosing": "这张桌子正在关闭。请选择另一张或自己开一张。",
+  "sealed.stClosed": "桌子已关闭。请取回你的赌注。",
+  "sealed.stClosingMine": "桌子正在关闭。你的赌注将在 {t} 后可取回；已经发出的一局仍然有效。",
+  "sealed.doneClose": "桌子正在关闭。几分钟后即可取回你的赌注。",
+  "sealed.cfClose": "正在关闭桌子 — 确认中…"
  }
 }

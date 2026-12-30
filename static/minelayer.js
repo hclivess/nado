@@ -41,7 +41,7 @@ const field = (answers, layout, picked, waiting) => [...Array(R.CELLS).keys()].m
 
 class Minelayer extends SealedDuel {
   constructor(dapp, cfg) {
-    super(dapp, Object.assign({ appendMaps: ["c1", "c2", "b1", "b2", "x1", "x2", "rv", "a1", "a2", "q"],
+    super(dapp, Object.assign({ closesAtOnce: true, appendMaps: ["c1", "c2", "b1", "b2", "x1", "x2", "rv", "a1", "a2", "q"],
       rules: { TAG: R.TAG, RUN_BITS: R.CELLS }, emptyPlan: () => ({ l: [], p: [] }) }, cfg));
     this.picks = [];                                    // cells chosen for the next step; dropped when the table moves on
     this.pickKey = "";
