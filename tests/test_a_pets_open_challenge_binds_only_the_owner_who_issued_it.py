@@ -63,18 +63,18 @@ def table():
         return [P.ref_stat(g, P.ref_tier(g), i) for i in range(10)]
     bid = next(b for b in range(1, 100000) if not P.ref_battle_open(b, eff(PET), eff(RIVAL))[0])
     a_wins, dies, *_ = P.ref_battle_open(bid, eff(PET), eff(RIVAL))
-    r = call(st, cid, A, "challenge", [bid, PET, RIVAL, 0], STAKE)
+    r = call(st, cid, A, "challenge", [bid, PET, RIVAL, P.ref_battle_expect(a_wins, dies)], STAKE)
     assert "ok" in r, r
     return st, cid, bid, P.ref_battle_expect(a_wins, dies)
 
 
 def through_a_sale(st, cid):
     assert "ok" in call(st, cid, A, "list", [PET, PRICE])
-    assert "ok" in call(st, cid, B, "buy", [PET], PRICE)
+    assert "ok" in call(st, cid, B, "buy", [PET, 0], PRICE)
 
 
 def through_an_offer(st, cid):
-    assert "ok" in call(st, cid, B, "offer", [77, PET], PRICE)
+    assert "ok" in call(st, cid, B, "offer", [77, PET, 0], PRICE)
     assert "ok" in call(st, cid, A, "accept_offer", [77])
 
 

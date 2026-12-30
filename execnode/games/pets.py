@@ -82,6 +82,9 @@ WA, WB, WS, WP, WH, WN, WW, WD = 50, 51, 52, 53, 54, 55, 56, 57
 #   48 wm — mode (1 = commit-reveal) · 49 wrd — reveal deadline (accept cursor + REVEAL_WINDOW)
 #   58 wc1 / 59 wc2 — the challenger's / accepter's commitment HASH(secret)
 WX1, WX2, WR1, WR2, WM, WRD = 44, 45, 46, 47, 48, 49
+# INVARIANT (2026-12-30): GC counts the gear ever taken OFF a pet, OGC is that count + 1 as the bidder saw it. A sale goes
+# through only at the count the buyer named: worn gear goes with the pet, so a seller who strips it first sells nothing.
+GC, OGC = 67, 68
 WC1, WC2 = 58, 59
 WO = 65                        # the account that issued the challenge and paid its stake (0 = issued before 2026-12-25)
 WK = 66                       # the building a pet works at (2026-12-27; 0 = staffed before that, see _one_job; IDLE = none)
@@ -281,6 +284,10 @@ MINT = "\n".join(
      "movi r2 0", "lt r2 r0", "require r2",
      f"movi r2 {_2_32}", "mov r5 r0", "lt r5 r2", "require r5"]
     + _sl(OW) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]
+    # INVARIANT: an id is adopted ONCE. A released or merged pet has no owner but keeps its gene, training and gear, and a
+    # second egg under its id could never hatch.
+    + _sl(BH) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]
+    + _sl(GN) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]
     # burn tally += fee (the NADO stays on the contract with no spend path — burned, publicly tallied)
     + [f"movi r4 {BURN_SLOT}", "sload r5 r4", "add r5 r1", "sstore r4 r5"]          # the tier's price
     + ["ctx r5 caller"] + _sl(OW) + ["sstore r4 r5"]
@@ -405,6 +412,7 @@ UNLIST = "\n".join(
 BUY = "\n".join(
     _sl(MP) + ["sload r3 r4", "require r3"]                                      # it IS for sale
     + ["ctx r5 value", "eq r5 r3", "require r5"]                                 # exact ask
+    + _sl(GC) + ["sload r5 r4", "eq r5 r1", "require r5"]                        # the gear the buyer saw (see GC)
     + _alive_pid("r0")
     + _sl(EX) + ["sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]                                                                       # C4: not mid-battle
     + ["ctx r5 caller"] + _sl(OW) + ["sload r6 r4", "eq r6 r5", "notb r6", "require r6"]
@@ -413,15 +421,17 @@ BUY = "\n".join(
     + _sl(MP) + ["movi r5 0", "sstore r4 r5", "ret r0"])
 
 OFFER = "\n".join(
-    ["movi r2 0", "lt r2 r0", "require r2",
-     f"movi r2 {_2_32}", "mov r5 r0", "lt r5 r2", "require r5"]
+    ["movi r7 0", "lt r7 r0", "require r7",
+     f"movi r7 {_2_32}", "mov r5 r0", "lt r5 r7", "require r5"]
     + _sl(OS) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]               # fresh offer id
-    + ["ctx r3 value", "movi r2 0", "lt r2 r3", "require r2"]
+    + ["ctx r3 value", "movi r7 0", "lt r7 r3", "require r7"]
     + [f"slot r4 {OW} r1", "sload r5 r4", "require r5"]                          # the pet exists
     + _alive_pid("r1")
     + ["ctx r5 caller", f"slot r4 {OW} r1", "sload r6 r4", "eq r6 r5", "notb r6", "require r6"]
+    + [f"slot r4 {GC} r1", "sload r5 r4", "eq r5 r2", "require r5"]              # r2 = the gear count the bidder saw
     + ["ctx r5 caller"] + _sl(OB) + ["sstore r4 r5"]
     + _sl(OP_) + ["sstore r4 r1"] + _sl(OV) + ["sstore r4 r3"]
+    + [f"slot r4 {GC} r1", "sload r5 r4", "movi r3 1", "add r5 r3"] + _sl(OGC) + ["sstore r4 r5"]
     + _sl(OS) + ["movi r5 1", "sstore r4 r5"]
     + [f"movi r4 {OCNT_SLOT}", "sload r5 r4", f"slot r6 {OLIST} r5", "sstore r6 r0",
        "movi r3 1", "add r5 r3", "sstore r4 r5", "ret r0"])
@@ -429,6 +439,8 @@ OFFER = "\n".join(
 ACCEPT_OFFER = "\n".join(
     _sl(OS) + ["sload r5 r4", "movi r6 1", "eq r5 r6", "require r5"]
     + _sl(OP_) + ["sload r1 r4"]                                                 # r1 = the offered pet
+    + [f"slot r4 {GC} r1", "sload r5 r4", "movi r6 1", "add r5 r6"]              # no gear came off since the offer (see GC);
+    + _sl(OGC) + ["sload r6 r4", "eq r5 r6", "require r5"]                       # an offer without a count can be withdrawn
     + ["ctx r5 caller", f"slot r4 {OW} r1", "sload r6 r4", "eq r6 r5", "require r6"]
     + _alive_pid("r1")
     + [f"slot r4 {EX} r1", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]   # C4: keyed r1, the pet
@@ -518,7 +530,7 @@ def _combine():
     L += [f"slot r4 {OW} r0", "sload r6 r4", "mov r3 r5", "eq r6 r3", "require r6"]   # own keep
     L += [f"slot r4 {OW} r1", "sload r6 r4", "mov r3 r5", "eq r6 r3", "require r6"]   # own consume
     L += [f"slot r4 {GN} r0", "sload r5 r4", "require r5"]                        # keep hatched
-    L += [f"slot r4 {GN} r1", "sload r5 r4", "require r5"]                        # consume hatched
+    L += [f"slot r4 {GN} r1", "sload r5 r4", "nez r5", "require r5"]                        # consume hatched
     L += _alive_pid("r0")                                                        # keep alive
     L += [f"slot r4 {EX} r0", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]   # keep rested
     L += [f"slot r4 {EX} r1", "sload r5 r4", "ctx r6 cursor", "lt r6 r5", "notb r6", "require r6"]   # consume rested
@@ -556,12 +568,16 @@ RELEASE = "\n".join(
 
 # challenge(bid, myPet, theirPet, commit)[stake]: issue an OPEN battle (wm == 2, #249). The seed is H(bid): the
 # duel, the winner and the loser's fate are public the moment the challenge lands, so the defender accepts (or not)
-# knowing the result. `commit` is ignored (kept so the ABI and older pages still call it).
+# knowing the result. `commit` is the
+# result the challenger was shown; accept must name the same one (a challenge without it can only be withdrawn).
 # INVARIANT: every battle issued from this code is wm == 2 with both sides marked revealed (secrets 0), because
 # resolve_battle then reads q = H(0 + 0 + bid) + bid*8 — no hidden secret and no block hash decides a new battle.
 # (wm == 1 commit-reveal battles issued before #249 settle under their own rules below.)
 CHALLENGE = "\n".join(
-    _sl(WM) + ["movi r5 2", "sstore r4 r5"]                                      # (reverted with the call)
+    # r3 = the result the challenger saw (1 + they win + 2 * the loser dies). INVARIANT: accept settles only that result, so
+    # a standing challenge is never a free bet for whoever can train a pet until the fight turns.
+    ["mov r5 r3", "nez r5", "require r5"] + _sl(WC1) + ["sstore r4 r3"]
+    + _sl(WM) + ["movi r5 2", "sstore r4 r5"]                                    # (reverted with the call)
     + _sl(WR1) + ["movi r5 1", "sstore r4 r5"] + _sl(WR2) + ["movi r5 1", "sstore r4 r5"]
     + ["movi r3 0", "lt r3 r0", "require r3",
        f"movi r3 {_2_32}", "mov r5 r0", "lt r5 r3", "require r5"]
@@ -827,6 +843,7 @@ def _accept():
     + _sl(WRD) + ["ctx r5 cursor", f"movi r6 {REVEAL_WINDOW}", "add r5 r6", "sstore r4 r5"]
     + ["jmp @acc_legacy"]
     + ["acc_open:", "mov r5 r1", "nez r5", "require r5"] + _sl(WC2) + ["sstore r4 r1"]   # the previewed result
+    + _sl(WC1) + ["sload r5 r4", "eq r5 r1", "require r5"]                       # ... is the one the challenger staked on
     + ["acc_legacy:"]
     + _sl(WN) + ["sload r5 r4", "movi r6 1", "eq r5 r6", "require r5"]
     + _sl(WB) + ["sload r1 r4"] + _sl(WA) + ["sload r2 r4"]
@@ -1038,6 +1055,8 @@ def _accrue(tag="ac"):
     L += _sl(BSI) + ["ctx r5 cursor", "sstore r4 r5"]
     L += _sl(BP) + ["sload r1 r4", f"slot r4 {OW} r1", "sload r1 r4"]       # r1 = the worker's owner (0 = no worker)
     L += _sl(BO) + ["sload r5 r4", "eq r1 r5", "mul r3 r1"]                 # not the building's owner -> nothing accrues
+    # INVARIANT: an egg earns nothing. Its tier is 0, and the rarity bonus below (tier - 1) would wrap to a huge number.
+    L += _sl(BP) + ["sload r1 r4", f"slot r4 {GN} r1", "sload r1 r4", "nez r1", "mul r3 r1"]
     # rate = level * (10 + operator's trade stat) * rarity
     L += _sl(BP) + ["sload r1 r4"]                                          # r1 = operator pid
     L += _sl(BT) + ["sload r5 r4", f"movi r4 {_sc(0)}", "sstore r4 r5"]     # scratch0 = trade index
@@ -1146,7 +1165,7 @@ BUILD = "\n".join(
     + _sl(BO) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]              # fresh building id
     + [f"movi r5 {NJOBS}", "mov r6 r1", "lt r6 r5", "require r6"]               # a real trade
     + ["ctx r5 value", f"movi r6 {BUILD_FEE}", "eq r5 r6", "require r5"]
-    + _owned_alive("r2")
+    + _owned_alive("r2") + [f"slot r4 {GN} r2", "sload r5 r4", "nez r5", "require r5"]             # hatched: an egg does no work
     + _trade("r2", "r5") + ["mov r6 r1", "eq r5 r6", "require r5"]              # the builder's trade matches
     + [f"movi r4 {BURN_SLOT}", "sload r5 r4", f"movi r6 {BUILD_FEE}", "add r5 r6", "sstore r4 r5"]
     + ["ctx r5 caller"] + _sl(BO) + ["sstore r4 r5"]
@@ -1163,7 +1182,7 @@ def _upgrade_b():
     return "\n".join(
     _sl(BO) + ["sload r5 r4", "ctx r6 caller", "eq r5 r6", "require r5"]
     + _sl(BL) + ["sload r5 r4", f"movi r6 {MAX_LEVEL}", "lt r5 r6", "require r5"]
-    + _owned_alive("r1")
+    + _owned_alive("r1") + [f"slot r4 {GN} r1", "sload r5 r4", "nez r5", "require r5"]             # hatched: an egg does no work
     + _trade("r1", "r5") + _sl(BT) + ["sload r6 r4", "eq r5 r6", "require r5"]
     # price is BUILD_FEE per level of the NEW level, so each step up costs more than the last
     + _sl(BL) + ["sload r5 r4", "movi r6 1", "add r5 r6", f"movi r6 {BUILD_FEE}", "mul r5 r6",
@@ -1190,7 +1209,7 @@ def _staff():
     return "\n".join(
     _sl(BO) + ["sload r5 r4", "ctx r6 caller", "eq r5 r6", "require r5"]
     + ["mov r5 r1", "nez r5", "notb r5", "jnz r5 @st_checked"]                  # pid 0 -> nothing to check
-    + _owned_alive("r1")
+    + _owned_alive("r1") + [f"slot r4 {GN} r1", "sload r5 r4", "nez r5", "require r5"]             # hatched: an egg does no work
     + _trade("r1", "r5") + _sl(BT) + ["sload r6 r4", "eq r5 r6", "require r5"]  # trade must match
     # _accrue needs r1 for its own bookkeeping and works on r0, so both ids are parked in scratch across the payouts
     + ["st_checked:", f"movi r4 {_sc(1)}", "sstore r4 r1", f"movi r4 {_sc(2)}", "sstore r4 r0"]
@@ -1273,6 +1292,9 @@ UNEQUIP = "\n".join(
          "mov r6 r7",
          f"movi r4 {GB_BASE}", "add r4 r5", f"movi r5 {_2_32}", "mul r4 r5", "add r4 r1",
          "sload r5 r4", "sub r5 r6", "sstore r4 r5"])]
+    # INVARIANT: gear coming off ends the pet's listing and every open bid on it (see GC).
+    + [f"slot r4 {GC} r1", "sload r5 r4", "movi r6 1", "add r5 r6", "sstore r4 r5",
+       f"slot r4 {MP} r1", "movi r5 0", "sstore r4 r5"]
     + ["ret r0"])
 
 # scrap(itemId): inventory management with a floor — a bag full of junk converts to essence rather than
@@ -1392,8 +1414,8 @@ ABI = {
     "name": {"args": ["petId", "name"]},
     "list": {"args": ["petId", "price"]},
     "unlist": {"args": ["petId"]},
-    "buy": {"args": ["petId"], "value": True},
-    "offer": {"args": ["offerId", "petId"], "value": True},
+    "buy": {"args": ["petId", "gearOff"], "value": True},
+    "offer": {"args": ["offerId", "petId", "gearOff"], "value": True},
     "accept_offer": {"args": ["offerId"]},
     "cancel_offer": {"args": ["offerId"]},
     "train": {"args": ["petId", "statIdx"], "value": True},
@@ -1432,10 +1454,10 @@ ABI = {
                  "fu": {"field": FU, "index": "pets"}, "tf": {"field": TF, "index": "pets"},
                  "ex": {"field": EX, "index": "pets"}, "nm": {"field": NM, "index": "pets"},
                  "th": {"field": TH, "index": "pets"}, "ti": {"field": TI, "index": "pets"},
-                 "tr": {"field": TR, "index": "pets"}, "mp": {"field": MP, "index": "pets"},
+                 "tr": {"field": TR, "index": "pets"}, "gc": {"field": GC, "index": "pets"}, "mp": {"field": MP, "index": "pets"},
                  "wins": {"field": WINS, "index": "pets"}, "loss": {"field": LOSS, "index": "pets"},
                  "ob": {"field": OB, "index": "offers"}, "op": {"field": OP_, "index": "offers"},
-                 "ov": {"field": OV, "index": "offers"}, "os": {"field": OS, "index": "offers"},
+                 "ov": {"field": OV, "index": "offers"}, "os": {"field": OS, "index": "offers"}, "ogc": {"field": OGC, "index": "offers"},
                  "bo": {"field": BO, "index": "bases"}, "bt": {"field": BT, "index": "bases"},
                  "bl": {"field": BL, "index": "bases"}, "bp": {"field": BP, "index": "bases"},
                  "wk": {"field": WK, "index": "pets"},   # the building the pet works at (see _one_job)

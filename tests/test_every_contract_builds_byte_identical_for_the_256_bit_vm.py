@@ -109,7 +109,9 @@ PINS = {
     # fodder feeds only a living pet, only a living pet of the building's owner works, worn gear goes with the pet.
     # pets, re-pinned DELIBERATELY on 2026-12-27 (old pin 1a620dc9f63db5b9423f3703df6748bd): one pet, one workplace — a pet
     # records the building it works at (field 66) and staffing it elsewhere moves it; upgraded in place.
-    "pets": "9f284cdaf3c7206f6471a0d1de7dc0ae",
+    # pets, re-pinned DELIBERATELY on 2026-12-30 (old pin 9f284cdaf3c7206f6471a0d1de7dc0ae): a sale names the gear count its
+    # buyer saw, a challenge settles only the result it was made on, an egg does no work, an id is adopted once.
+    "pets": "1fe479239dcb8ca471093c03a6b90d45",
     # pool, re-pinned DELIBERATELY on 2026-12-22 (old pin 457ab138b08da1c5f69971a95c1077bb): #249 — open() marks the frame
     # rv = 2, whose rack is the table id's; a frame without the mark keeps its join block's rack. In-place upgrade of d5eabb6f...
     "pool": "112473a20d07738f69687c9148814af1", "reserve": "eab74c5320347bc2e5134e90eac510f3",

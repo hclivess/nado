@@ -442,7 +442,8 @@
   "pets.trainRecord": "سجّل التقدّم",
   "pets.challengeClosed": "لم يعد {label} ملكًا لصاحب التحدي، لذا أُغلق هذا التحدي والحيوان في أمان منه. ويعود الرهان إلى صاحب التحدي.",
   "pets.gearGoes": "العتاد الذي يرتديه هذا الحيوان ينتقل معه عند بيعه أو إهدائه. انزعه أولًا للاحتفاظ به.",
-  "pets.movesFrom": "ينتقل إلى هنا، الآن: {bld} مستوى {n}"
+  "pets.movesFrom": "ينتقل إلى هنا، الآن: {bld} مستوى {n}",
+  "pets.challengeMoved": "تغيّر هذان الحيوانان منذ إطلاق التحدي، لذا أُغلق. يمكن لصاحب التحدي استعادة رهانه وإطلاق تحدٍّ جديد."
  },
  "cs": {
   "pets.aStat": "k vlastnosti",
@@ -887,7 +888,8 @@
   "pets.trainRecord": "Zapsat postup",
   "pets.challengeClosed": "{label} už nepatří vyzyvateli, takže tato výzva je uzavřená a mazlíček je před ní v bezpečí. Sázka se vrací vyzyvateli.",
   "pets.gearGoes": "Výbava, kterou mazlíček nosí, přejde při prodeji nebo darování s ním. Chceš-li si ji nechat, nejdřív ji sundej.",
-  "pets.movesFrom": "přejde sem, teď: {bld} úr.{n}"
+  "pets.movesFrom": "přejde sem, teď: {bld} úr.{n}",
+  "pets.challengeMoved": "Mazlíčci se od vyhlášení výzvy změnili, takže je uzavřená. Vyzyvatel si může vzít sázku zpět a vyhlásit novou."
  },
  "de": {
   "pets.aStat": "einen Wert",
@@ -1332,7 +1334,8 @@
   "pets.trainRecord": "Fortschritt eintragen",
   "pets.challengeClosed": "{label} gehört nicht mehr der herausfordernden Person, daher ist diese Herausforderung geschlossen und das Tier ist davor sicher. Der Einsatz geht dorthin zurück, wo er herkam.",
   "pets.gearGoes": "Die Ausrüstung, die dieses Tier trägt, geht beim Verkaufen oder Verschenken mit. Nimm sie vorher ab, um sie zu behalten.",
-  "pets.movesFrom": "wechselt hierher, jetzt: {bld} Lv{n}"
+  "pets.movesFrom": "wechselt hierher, jetzt: {bld} Lv{n}",
+  "pets.challengeMoved": "Die Tiere haben sich seit der Herausforderung verändert, deshalb ist sie geschlossen. Der Herausforderer kann den Einsatz zurücknehmen und eine neue stellen."
  },
  "en": {
   "pets.aStat": "to a stat",
@@ -1777,7 +1780,8 @@
   "pets.trainRecord": "Record the progress",
   "pets.challengeClosed": "{label} left its challenger, so this challenge is closed and the pet is safe from it. The stake goes back to the challenger.",
   "pets.gearGoes": "The gear this pet wears goes with it when you sell it or give it away. Take it off first to keep it.",
-  "pets.movesFrom": "moves here from {bld} lv{n}"
+  "pets.movesFrom": "moves here from {bld} lv{n}",
+  "pets.challengeMoved": "These pets have changed since the challenge was made, so it is closed. The challenger can take the stake back and issue a new one."
  },
  "es": {
   "pets.aStat": "a una estadística",
@@ -2222,7 +2226,8 @@
   "pets.trainRecord": "Registrar el progreso",
   "pets.challengeClosed": "{label} ya no pertenece a quien lanzó el reto, así que este reto está cerrado y la mascota queda a salvo. La apuesta vuelve a quien lo lanzó.",
   "pets.gearGoes": "El equipo que lleva esta mascota se va con ella cuando la vendes o la regalas. Quítaselo antes para quedártelo.",
-  "pets.movesFrom": "se muda aquí, ahora: {bld} nv{n}"
+  "pets.movesFrom": "se muda aquí, ahora: {bld} nv{n}",
+  "pets.challengeMoved": "Estas mascotas han cambiado desde que se lanzó el desafío, así que está cerrado. El retador puede recuperar la apuesta y lanzar uno nuevo."
  },
  "fr": {
   "pets.aStat": "à une stat",
@@ -2667,7 +2672,8 @@
   "pets.trainRecord": "Enregistrer la progression",
   "pets.challengeClosed": "{label} n'appartient plus à l'auteur du défi : ce défi est donc clos et l'animal est à l'abri. La mise revient à l'auteur du défi.",
   "pets.gearGoes": "L'équipement porté par cet animal part avec lui quand vous le vendez ou le donnez. Retirez-le d'abord pour le garder.",
-  "pets.movesFrom": "vient ici, actuellement : {bld} niv{n}"
+  "pets.movesFrom": "vient ici, actuellement : {bld} niv{n}",
+  "pets.challengeMoved": "Ces animaux ont changé depuis le défi, il est donc fermé. Le challenger peut reprendre sa mise et en lancer un nouveau."
  },
  "hi": {
   "pets.aStat": "किसी स्टैट में",
@@ -3112,7 +3118,8 @@
   "pets.trainRecord": "प्रगति दर्ज करें",
   "pets.challengeClosed": "{label} अब चुनौती देने वाले के पास नहीं है, इसलिए यह चुनौती बंद है और पालतू इससे सुरक्षित है। दाँव चुनौती देने वाले को वापस मिलता है।",
   "pets.gearGoes": "इस पालतू ने जो गियर पहना है, वह इसे बेचने या किसी को देने पर इसके साथ जाता है। गियर अपने पास रखने के लिए पहले उसे उतार लें।",
-  "pets.movesFrom": "यहाँ आएगा, अभी: {bld} लेवल {n}"
+  "pets.movesFrom": "यहाँ आएगा, अभी: {bld} लेवल {n}",
+  "pets.challengeMoved": "चुनौती दिए जाने के बाद ये पालतू बदल गए हैं, इसलिए यह बंद है। चुनौती देने वाला अपना दाँव वापस लेकर नई चुनौती दे सकता है।"
  },
  "id": {
   "pets.aStat": "ke sebuah stat",
@@ -3557,7 +3564,8 @@
   "pets.trainRecord": "Catat kemajuan",
   "pets.challengeClosed": "{label} bukan lagi milik penantang, jadi tantangan ini ditutup dan peliharaan itu aman. Taruhannya kembali ke penantang.",
   "pets.gearGoes": "Perlengkapan yang dipakai peliharaan ini ikut bersamanya saat kamu menjual atau memberikannya. Lepaskan dulu jika ingin menyimpannya.",
-  "pets.movesFrom": "pindah ke sini, sekarang: {bld} lv{n}"
+  "pets.movesFrom": "pindah ke sini, sekarang: {bld} lv{n}",
+  "pets.challengeMoved": "Hewan-hewan ini telah berubah sejak tantangan dibuat, jadi tantangan ditutup. Penantang dapat mengambil kembali taruhannya dan membuat yang baru."
  },
  "it": {
   "pets.aStat": "a una statistica",
@@ -4002,7 +4010,8 @@
   "pets.trainRecord": "Registra i progressi",
   "pets.challengeClosed": "{label} non appartiene più a chi ha lanciato la sfida, quindi la sfida è chiusa e l'animale è al sicuro. La posta torna a chi l'ha lanciata.",
   "pets.gearGoes": "L'equipaggiamento indossato da questo animale va con lui quando lo vendi o lo regali. Toglilo prima per tenerlo.",
-  "pets.movesFrom": "si sposta qui, ora: {bld} lv{n}"
+  "pets.movesFrom": "si sposta qui, ora: {bld} lv{n}",
+  "pets.challengeMoved": "Questi animali sono cambiati da quando è stata lanciata la sfida, quindi è chiusa. Lo sfidante può riprendere la posta e lanciarne una nuova."
  },
  "ja": {
   "pets.aStat": "ステータス",
@@ -4447,7 +4456,8 @@
   "pets.trainRecord": "進み具合を記録",
   "pets.challengeClosed": "{label} は挑戦者の手を離れたため、この挑戦は終了し、ペットは安全です。賭け金は挑戦者に戻ります。",
   "pets.gearGoes": "このペットが装備しているギアは、売却や譲渡のときに一緒に渡ります。手元に残すには、先に外してください。",
-  "pets.movesFrom": "ここへ移動（現在：{bld} Lv{n}）"
+  "pets.movesFrom": "ここへ移動（現在：{bld} Lv{n}）",
+  "pets.challengeMoved": "挑戦が出されてからペットの能力が変わったため、この挑戦は終了しました。挑戦者は賭け金を取り戻して、新しい挑戦を出せます。"
  },
  "ko": {
   "pets.aStat": "어떤 스탯",
@@ -4892,7 +4902,8 @@
   "pets.trainRecord": "진행도 기록",
   "pets.challengeClosed": "{label}은(는) 더 이상 도전자의 펫이 아니므로 이 도전은 종료되었고 펫은 안전합니다. 판돈은 도전자에게 돌아갑니다.",
   "pets.gearGoes": "이 펫이 착용한 장비는 판매하거나 선물할 때 함께 넘어갑니다. 장비를 남기려면 먼저 벗기세요.",
-  "pets.movesFrom": "여기로 이동 (현재: {bld} Lv{n})"
+  "pets.movesFrom": "여기로 이동 (현재: {bld} Lv{n})",
+  "pets.challengeMoved": "도전이 제기된 뒤 펫의 능력이 바뀌어 이 도전은 종료되었습니다. 도전자는 판돈을 돌려받고 새 도전을 할 수 있습니다."
  },
  "pt": {
   "pets.aStat": "em um atributo",
@@ -5337,7 +5348,8 @@
   "pets.trainRecord": "Registrar o progresso",
   "pets.challengeClosed": "{label} já não pertence a quem lançou o desafio, por isso este desafio está encerrado e o animal fica a salvo. A aposta volta para quem o lançou.",
   "pets.gearGoes": "O equipamento que este animal usa vai com ele quando o vende ou oferece. Retire-o primeiro para ficar com ele.",
-  "pets.movesFrom": "muda para cá, agora: {bld} nv{n}"
+  "pets.movesFrom": "muda para cá, agora: {bld} nv{n}",
+  "pets.challengeMoved": "Estes animais mudaram desde que o desafio foi feito, por isso está fechado. O desafiante pode recuperar a aposta e lançar um novo."
  },
  "ru": {
   "pets.aStat": "к характеристике",
@@ -5782,7 +5794,8 @@
   "pets.trainRecord": "Записать прогресс",
   "pets.challengeClosed": "{label} больше не принадлежит автору вызова, поэтому вызов закрыт и питомцу ничего не грозит. Ставка возвращается автору вызова.",
   "pets.gearGoes": "Снаряжение на этом питомце уходит вместе с ним, когда вы его продаёте или дарите. Чтобы оставить снаряжение себе, сначала снимите его.",
-  "pets.movesFrom": "перейдёт сюда, сейчас: {bld} ур.{n}"
+  "pets.movesFrom": "перейдёт сюда, сейчас: {bld} ур.{n}",
+  "pets.challengeMoved": "Эти питомцы изменились с момента вызова, поэтому он закрыт. Бросивший вызов может забрать ставку и бросить новый."
  },
  "tr": {
   "pets.aStat": "bir stata",
@@ -6227,7 +6240,8 @@
   "pets.trainRecord": "İlerlemeyi kaydet",
   "pets.challengeClosed": "{label} artık meydan okuyanın değil, bu yüzden bu meydan okuma kapandı ve hayvan güvende. Bahis, meydan okuyana geri döner.",
   "pets.gearGoes": "Bu hayvanın taktığı ekipman, onu sattığında veya hediye ettiğinde onunla birlikte gider. Sende kalması için önce çıkar.",
-  "pets.movesFrom": "buraya geçer, şu an: {bld} sv{n}"
+  "pets.movesFrom": "buraya geçer, şu an: {bld} sv{n}",
+  "pets.challengeMoved": "Meydan okumadan bu yana bu hayvanlar değişti, bu yüzden meydan okuma kapandı. Meydan okuyan bahsini geri alıp yenisini açabilir."
  },
  "vi": {
   "pets.aStat": "cho một chỉ số",
@@ -6672,7 +6686,8 @@
   "pets.trainRecord": "Ghi lại tiến độ",
   "pets.challengeClosed": "{label} không còn thuộc về người thách đấu, nên lời thách đấu này đã đóng và thú cưng được an toàn. Tiền cược trả lại cho người thách đấu.",
   "pets.gearGoes": "Trang bị thú cưng này đang mang sẽ đi theo nó khi bạn bán hoặc tặng. Hãy tháo ra trước nếu muốn giữ lại.",
-  "pets.movesFrom": "chuyển đến đây, hiện ở: {bld} cấp {n}"
+  "pets.movesFrom": "chuyển đến đây, hiện ở: {bld} cấp {n}",
+  "pets.challengeMoved": "Các thú cưng này đã thay đổi kể từ khi lời thách đấu được đưa ra, nên nó đã đóng. Người thách đấu có thể lấy lại tiền cược và tạo lời thách đấu mới."
  },
  "zh": {
   "pets.aStat": "某项属性",
@@ -7117,7 +7132,8 @@
   "pets.trainRecord": "记录进度",
   "pets.challengeClosed": "{label} 已不再属于发起挑战的人,因此这场挑战已关闭,宠物不受影响。赌注退还给发起挑战的人。",
   "pets.gearGoes": "出售或赠送这只宠物时，它佩戴的装备会随它一起转移。想保留装备，请先取下。",
-  "pets.movesFrom": "将调来这里，现在：{bld} {n} 级"
+  "pets.movesFrom": "将调来这里，现在：{bld} {n} 级",
+  "pets.challengeMoved": "自发起挑战以来，这些宠物已发生变化，因此该挑战已关闭。挑战者可以取回赌注并发起新的挑战。"
  },
  "pl": {
   "pets.aStat": "do statystyki",
@@ -7562,6 +7578,7 @@
   "pets.trainRecord": "Zapisz postęp",
   "pets.challengeClosed": "{label} nie należy już do osoby, która rzuciła wyzwanie, więc wyzwanie jest zamknięte, a zwierzak jest bezpieczny. Stawka wraca do tej osoby.",
   "pets.gearGoes": "Wyposażenie, które nosi ten zwierzak, przechodzi razem z nim przy sprzedaży lub oddaniu. Zdejmij je najpierw, aby je zatrzymać.",
-  "pets.movesFrom": "przejdzie tutaj, teraz: {bld} poz.{n}"
+  "pets.movesFrom": "przejdzie tutaj, teraz: {bld} poz.{n}",
+  "pets.challengeMoved": "Te zwierzaki zmieniły się od rzucenia wyzwania, więc jest ono zamknięte. Rzucający wyzwanie może odebrać stawkę i rzucić nowe."
  }
 }

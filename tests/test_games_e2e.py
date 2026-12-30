@@ -514,11 +514,11 @@ def t_pets():
         call("feed", [pa], 5 * 10**9, A); call("feed", [pb], 5 * 10**9, B)
         # open battle (#249): the duel is ref_battle_open(bid, ...) over the stats, known before anyone stakes; the
         # accepter passes the result it saw and the contract settles in that same call
-        if "revert" in call("challenge", [bid, pa, pb, 0], 1000, A):
-            continue
         effA = [ptz.ref_stat(*genes[pa], i) + rd(ptz.TB_BASE + i, pa) for i in range(10)]
         effB = [ptz.ref_stat(*genes[pb], i) + rd(ptz.TB_BASE + i, pb) for i in range(10)]
         a_wins, dies, _h0, _h1, _log = ptz.ref_battle_open(bid, effA, effB)
+        if "revert" in call("challenge", [bid, pa, pb, ptz.ref_battle_expect(a_wins, dies)], 1000, A):
+            continue
         if "revert" in call("accept", [bid, ptz.ref_battle_expect(a_wins, dies)], 1000, B):
             continue
         assert rd(ptz.WW, bid) == (pa if a_wins else pb), "battle winner differential"
@@ -547,9 +547,9 @@ def t_pets():
         call("hatch", [pid], None, who)
     assert "ok" in call("list", [20, 12345], None, A)
     b0 = st.bridge.get(A, 0)
-    assert "ok" in call("buy", [20], 12345, B)
+    assert "ok" in call("buy", [20, 0], 12345, B)
     assert st.bridge.get(A, 0) - b0 == 12345
-    assert "ok" in call("offer", [900, 21], 5000, A)
+    assert "ok" in call("offer", [900, 21, 0], 5000, A)
     assert "ok" in call("accept_offer", [900], None, B)
     assert "ok" in call("name", [21, "Rex"], None, A)
     assert "revert" in call("name", [21, "Fido"], None, A), "no renames"

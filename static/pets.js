@@ -26,7 +26,7 @@ const LS_P = "nado_pets_mine";                    // {pid: {ts, hatchPending?, t
 
 
 let active = null, activeBattle = null;
-let PETS = {}, BATTLES = {}, OFFERS = {}, hatchPlaying = false, battlePlaying = null;
+let USED = new Set(), PETS = {}, BATTLES = {}, OFFERS = {}, hatchPlaying = false, battlePlaying = null;
 
 // ---- SVG art -----------------------------------------------------------------------------------------
 // Every animal has its own drawing (pets-art/*.js, merged by pets-art-hand.js), a function of its coat. The moving
@@ -173,6 +173,8 @@ async function challengerCard(p) {
 const _geneCache = {};
 function petsFrom(sto) {
   const ow = _m(sto, "ow"), cur = dapp.cursor, out = {};
+  // every id ever adopted, a released or merged pet's too: the contract adopts an id once (pets.py MINT)
+  USED = new Set([...Object.keys(ow), ...Object.keys(_m(sto, "bh")), ...Object.keys(_m(sto, "gn"))].map(String));
   for (const pid of Object.keys(ow)) {
     const gl = _m(sto, "gl")[pid], gh = _m(sto, "gh")[pid], gn = _m(sto, "gn")[pid];
     // THE WHOLE GENE WHEN THE VIEW HAS IT (G6, pets.py _view "gn"): on gen 29 the gene is a 256-bit word and gl/gh are
@@ -185,6 +187,7 @@ function petsFrom(sto) {
       ap: _m(sto, "ap")[pid] || 0, pw: _m(sto, "pw")[pid] || 0, fu: _m(sto, "fu")[pid] || 0,
       tf: _m(sto, "tf")[pid] || 0, nm: _m(sto, "nm")[pid] || "", th: _m(sto, "th")[pid] || 0,
       ti: _m(sto, "ti")[pid] || 0, tr: _m(sto, "tr")[pid] || 0, price: _m(sto, "mp")[pid] || 0,
+      gearOff: Number(_m(sto, "gc")[pid] || 0),       // how often gear came off: buy and offer name it (pets.py GC)
       wins: _m(sto, "wins")[pid] || 0, loss: _m(sto, "loss")[pid] || 0 };
     p.hatched = !!gs;
     p.rolls = G.rollsFrom(sto, pid);    // gen 29: the contract's stored trait rolls (the roll table); null on gen 28
@@ -224,7 +227,7 @@ function offersFrom(sto) {
   const os = _m(sto, "os"), out = {};
   for (const oid of Object.keys(os)) {
     out[oid] = { id: oid, buyer: String(_m(sto, "ob")[oid] || ""), pet: String(_m(sto, "op")[oid] || ""),
-      value: _m(sto, "ov")[oid] || 0, state: _m(sto, "os")[oid] || 0 };
+      value: _m(sto, "ov")[oid] || 0, state: _m(sto, "os")[oid] || 0, seen: Number(_m(sto, "ogc")[oid] || 0) };
   }
   return out;
 }
@@ -379,10 +382,10 @@ let shopSp = 1, shopPids = [];
 const _tierOf = new Map();
 const eggTier = (pid) => { let t = _tierOf.get(pid); if (t == null) { t = G.eggTierOf(pid); _tierOf.set(pid, t); } return t; };
 function shopEggs(n) {
-  shopPids = shopPids.filter((pid) => !PETS[pid] && eggTier(pid) === shopSp);
+  shopPids = shopPids.filter((pid) => !USED.has(String(pid)) && eggTier(pid) === shopSp);
   for (let guard = 0; shopPids.length < n && guard < 3 * n; guard++) {
     const pid = G.eggOfTier(shopSp, randId());
-    if (pid != null && !PETS[pid] && !shopPids.includes(pid)) { _tierOf.set(pid, shopSp); shopPids.push(pid); }
+    if (pid != null && !USED.has(String(pid)) && !shopPids.includes(pid)) { _tierOf.set(pid, shopSp); shopPids.push(pid); }
   }
   return shopPids.slice(0, n);
 }
@@ -426,7 +429,7 @@ function mintNext() {
   const q = mintQueue();
   if (!q.length) return;
   const pid = q.shift(); setMintQueue(q);   // pop BEFORE the redirect so the list is right when we come back
-  if (PETS[pid]) return mintNext();          // taken meanwhile: skip it rather than revert
+  if (USED.has(String(pid))) return mintNext();          // taken meanwhile: skip it rather than revert
   mint(pid);
 }
 function maybeAutoMint() {
@@ -622,10 +625,13 @@ function challenge(theirPid) {
   if (stake > 0n && !canPay(dapp, stake, "This challenge")) return;
   const bid = randId();
   // #249 OPEN BATTLE: the duel is a function of (bid, both pets' stats), public before either side stakes, so no secret
-  // exists and the contract ignores the commit (pets.py CHALLENGE). The two pets are remembered only so the arena can
+  // exists. The two pets are remembered only so the arena can
   // stage the fight while the challenge is on its way (renderArena). INVARIANT: no secret, no draw.
   const all = lsLoad(LS_B); all[bid] = { side: "a", ts: Date.now(), pa: String(myPid), pb: String(theirPid) }; lsSave(LS_B, all);
-  dapp.call("challenge", [bid, myPid, Number(theirPid), 0], stake > 0n ? stake : null,
+  // INVARIANT (pets.py CHALLENGE): the challenge names the result its owner sees now; accept settles only that result.
+  const effA = mine && effOf(mine), effB = theirs && effOf(theirs);
+  if (!effA || !effB) return alertBar(window.t("pets.battlePetGone", "A pet in this battle is no longer on the chain."));
+  dapp.call("challenge", [bid, myPid, Number(theirPid), G.battleExpect(G.battleOpenOf(bid, effA, effB))], stake > 0n ? stake : null,
     "challenge " + PETS[theirPid].label + " with " + PETS[myPid].label + (stake > 0n ? " · stake " + rawToNado(stake) + " NADO" : ""),
     { bid, phase: "challenge" });   // no forced confirm — the WALLET decides (like chess joins): default wallets still get the visible confirm via needui→redirect, auto-sign-all plays uninterrupted
 }
@@ -641,6 +647,7 @@ function acceptBattle(bid) {
     const pa = PETS[b.a], pb = PETS[b.b], effA = pa && effOf(pa), effB = pb && effOf(pb);
     if (!effA || !effB) return alertBar(window.t("pets.battlePetGone", "A pet in this battle is no longer on the chain."));
     commit = BigInt(G.battleExpect(G.battleOpenOf(Number(bid), effA, effB)));
+    if (challengeMoved(b)) return alertBar(movedText());
   } else return alertBar(window.t("pets.battleOldRules", "This battle was issued under the earlier rules; it can be withdrawn by its challenger."));
   dapp.call("accept", [Number(bid), commit], stake > 0n ? stake : null, "accept battle #" + bid + (stake > 0n ? " · stake " + rawToNado(stake) + " NADO" : ""), { bid, phase: "accept" });   // wallet-policy confirm (see challenge)
 }
@@ -663,7 +670,7 @@ function buyPet(pid) {
   const p = PETS[pid]; if (!p || !p.price) return;
   const price = BigInt(p.price);
   if (!canPay(dapp, price, "Buying this pet")) return;
-  dapp.call("buy", [Number(pid)], price, "buy " + p.label + " · " + rawToNado(price) + " NADO", { pid, phase: "buy" }, { confirm: 1 });
+  dapp.call("buy", [Number(pid), p.gearOff], price, "buy " + p.label + " · " + rawToNado(price) + " NADO", { pid, phase: "buy" }, { confirm: 1 });
 }
 function makeOffer(pid) {
   const p = PETS[pid]; if (!p) return;
@@ -671,7 +678,7 @@ function makeOffer(pid) {
   if (!raw) return alertBar(window.t("pets.enterOffer", "Enter your offer in NADO."));
   if (!canPay(dapp, raw, "This offer")) return;
   const oid = randId();
-  dapp.call("offer", [oid, Number(pid)], raw, "offer " + rawToNado(raw) + " NADO for " + p.label, { pid, oid, phase: "offer" }, { confirm: 1 });
+  dapp.call("offer", [oid, Number(pid), p.gearOff], raw, "offer " + rawToNado(raw) + " NADO for " + p.label, { pid, oid, phase: "offer" }, { confirm: 1 });
 }
 const acceptOffer = (oid, label) => dapp.call("accept_offer", [Number(oid)], null, "accept offer #" + oid + (label ? " for " + label : ""), { oid, phase: "offeract" }, { confirm: 1 });
 const cancelOffer = (oid) => dapp.call("cancel_offer", [Number(oid)], null, "withdraw offer #" + oid, { oid, phase: "offeract" });
@@ -844,7 +851,7 @@ function renderActive() {
     : !p.hatched ? (selfHatching(p) ? window.t("pets.rtHatch", "Hatching — confirming on-chain…") : p.hatchReady ? window.t("pets.readyToHatch", "Ready — hatch it!") : window.t("pets.incubating2", "Incubating… ready to hatch in a few blocks (~30 s).")) : "";
   // sections
   const canOffer = p.hatched && !p.dead && !p.mine && dapp.me;
-  const incoming = Object.values(OFFERS).filter((o) => o.state === 1 && o.pet === p.id);
+  const incoming = Object.values(OFFERS).filter((o) => o.state === 1 && o.pet === p.id && o.seen === p.gearOff + 1);   // pets.py GC: a bid ends when gear comes off
   gate({ lifeWrap: true, restWrap: p.hatched && !p.dead && p.resting,
          hatchRow: !p.hatched && !p.dead, feedRow: p.hatched && !p.dead,
          statsWrap: p.hatched, challengeRow: p.hatched && !p.dead && !p.mine && dapp.me,
@@ -1041,6 +1048,12 @@ function renderGrids() {
 // from before wo was recorded belongs to the pet's owner.
 const challengeMine = (b) => !!dapp.me && (b.by ? b.by === dapp.me : !!(PETS[b.a] && PETS[b.a].mine));
 const challengeClosed = (b) => b.wn === 1 && !!b.by && !(PETS[b.a] && PETS[b.a].owner === b.by);
+// the pets have changed since it was issued, so the fight would end differently from what the challenger staked on: the
+// contract refuses it (pets.py CHALLENGE r3) and the challenger takes the stake back
+const challengeMoved = (b) => { if (b.wn !== 1 || b.wm !== 2) return false;
+  const a = PETS[b.a] && effOf(PETS[b.a]), c = PETS[b.b] && effOf(PETS[b.b]);
+  return !!(a && c) && String(G.battleExpect(G.battleOpenOf(Number(b.id), a, c))) !== b.wc1; };
+const movedText = () => window.t("pets.challengeMoved", "These pets have changed since the challenge was made, so it is closed. The challenger can take the stake back and issue a new one.");
 const closedText = (b) => window.t("pets.challengeClosed", "{label} left its challenger, so this challenge is closed and the pet is safe from it. The stake goes back to the challenger.",
   { label: (PETS[b.a] || { label: "#" + String(b.a).slice(-4) }).label });
 function renderBattles() {
@@ -1066,7 +1079,7 @@ function renderBattles() {
     if (b.wn === 1 && (involved || String(activeBattle) === b.id)) {
       const tired = pa.resting || pb.resting;   // accept would revert until both fighters are rested
       rows.push(`<div class="btl"><span class="who">${esc(pa.label)}</span>${window.t("pets.challengesMid", " challenges ")}<span class="who">${esc(pb.label)}</span> · ${stakeTxt}
-        <div class="act">${inc ? (tired ? `<span class="small dim">${window.t("pets.isResting", "{label} is resting — acceptable in {time}", { label: esc((pa.resting ? pa : pb).label), time: dhm(Math.max(pa.restBlocks, pb.restBlocks)) })}</span>`
+        <div class="act">${inc && challengeMoved(b) ? `<span class="small dim">${movedText()}</span>` : inc ? (tired ? `<span class="small dim">${window.t("pets.isResting", "{label} is resting — acceptable in {time}", { label: esc((pa.resting ? pa : pb).label), time: dhm(Math.max(pa.restBlocks, pb.restBlocks)) })}</span>`
           : `<button class="mini primary" data-acc="${b.id}">${window.t("pets.acceptBattle", "Accept the battle")}</button>`) : ""}
         ${out ? `<button class="mini ghost" data-cxl="${b.id}">${window.t("pets.withdraw", "Withdraw")}</button>` : ""}
         <button class="mini ghost" data-view="${b.id}">${window.t("pets.view", "View")}</button></div></div>`);
@@ -1140,6 +1153,7 @@ function renderArena() {
   const forfeit = cr && nRev === 1 && (past || (b.wn === 3 && !!b.ww));
   const voided = cr && nRev === 0 && (past || b.wn === 3);
   if (challengeClosed(b)) { $("arenaVerdict").textContent = ""; hint.textContent = closedText(b); }
+  else if (challengeMoved(b)) { $("arenaVerdict").textContent = ""; hint.textContent = movedText(); }
   else if (b.wn === 1 && open && res) {
     // INVARIANT (#249): the challenged owner sees the whole result BEFORE accepting — accept settles exactly this
     const w = res.aWins ? pa : pb, l = res.aWins ? pb : pa;

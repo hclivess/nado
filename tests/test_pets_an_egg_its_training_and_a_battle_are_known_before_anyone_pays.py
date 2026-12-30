@@ -129,18 +129,19 @@ def run(salt):
     stake = 10 ** 9
 
     def challenge(bid):
-        r = call(st, cid, B, "challenge", [bid, rival, pid, 0], stake)
+        res = P.ref_battle_open(bid, eff(rival), eff(pid))
+        r = call(st, cid, B, "challenge", [bid, rival, pid, P.ref_battle_expect(res[0], res[1])], stake)
         assert "ok" in r, r
-        return P.ref_battle_open(bid, eff(rival), eff(pid))
+        return res
 
-    # (a) the accepter names the WRONG result -> void, both stakes back
+    # (a) the accepter names another result than the challenger staked on -> refused, nothing moves (2026-12-30)
     bid = 900
     a_wins, dies, *_ = challenge(bid)
     ba, bb = st.bridge[A], st.bridge[B]
     wrong = P.ref_battle_expect(not a_wins, dies)
     r = call(st, cid, A, "accept", [bid, wrong], stake)
-    check(f"[chain {salt}] an accept naming another result settles nothing: both stakes come back",
-          st.bridge[A] == ba and st.bridge[B] == bb + stake and rd(st, cid, P.WW, bid) == 0
+    check(f"[chain {salt}] an accept naming another result is refused: nothing is staked or settled",
+          "revert" in r and st.bridge[A] == ba and st.bridge[B] == bb and rd(st, cid, P.WW, bid) == 0
           and rd(st, cid, P.OW, rival) != rd(st, cid, P.OW, pid), (r, st.bridge[A] - ba, st.bridge[B] - bb))
     # (b) the accepter names the result the page showed -> settled in the same call, exactly as shown
     st.cursor += P.EXHAUST + 10
