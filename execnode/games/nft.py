@@ -36,14 +36,16 @@ cells; everything the page lists is index-keyed and enumerable.
 Storage (field * 2^32 + id; counts at field 0):
   counts: 1 colls 2 tokens 3 profiles 4 listings 5 offers 6 auctions 7 dutch 8 sales; scratch 16 17 18 (0 between calls)
   collection c: 40 mk 41 owner 42 name 43 desc 44 LIST
-  token t:      50 mk 51 asset 52 creator 53 bps 54 coll 55 height 56 LIST   (+ hash(K_TOK, asset) -> t)
+  token t:      50 mk 51 asset 52 creator 53 bps 54 coll 55 height 56 LIST 57 order number   (+ hash(K_TOK, asset) -> t)
   profile p:    60 mk 61 addr 62 name 63 bio 64 avatar 65 LIST               (+ hash(K_PRO, caller) -> p)
   listing l:    70 mk 71 seller 72 asset 73 left 74 price(per unit) 75 st 76 height 77 LIST
+                78 royalty + 1 when listed
   offer o:      80 mk 81 bidder 82 asset(0 = collection offer) 83 coll 84 left 85 price(per unit) 86 exp(0 = none)
-                87 st 88 LIST
+                87 st 88 LIST 89 tokens registered when offered + 1
   auction a:    90 mk 91 seller 92 asset 93 qty 94 reserve 95 end 96 bid 97 bidder 98 st 99 LIST
+                79 royalty + 1 when started
   dutch d:      100 mk 101 seller 102 asset 103 left 104 start price 105 end price 106 start height 107 duration
-                108 st 109 LIST
+                108 st 109 LIST 110 royalty + 1 when started
   sale s (1..): 120 kind(1 listing 2 offer 3 auction 4 dutch) 121 asset 122 units 123 amount 124 buyer 125 seller
                 126 height 127 LIST
 """
@@ -53,12 +55,12 @@ from execnode.games import _lib
 CNT_COLLS, CNT_TOKENS, CNT_PROFILES, CNT_LISTINGS, CNT_OFFERS, CNT_AUCTIONS, CNT_DUTCH, CNT_SALES = 1, 2, 3, 4, 5, 6, 7, 8
 SCR_T, SCR_R, SCR_E = 16, 17, 18             # scratch cells at field 0, always 0 between calls (see _payout)
 C_MK, C_OWNER, C_NAME, C_DESC, C_LIST = 40, 41, 42, 43, 44
-T_MK, T_ASSET, T_CREATOR, T_BPS, T_COLL, T_H, T_LIST = 50, 51, 52, 53, 54, 55, 56
+T_MK, T_ASSET, T_CREATOR, T_BPS, T_COLL, T_H, T_LIST, T_NO = 50, 51, 52, 53, 54, 55, 56, 57
 P_MK, P_ADDR, P_NAME, P_BIO, P_AV, P_LIST = 60, 61, 62, 63, 64, 65
-L_MK, L_SELLER, L_ASSET, L_LEFT, L_PRICE, L_ST, L_H, L_LIST = 70, 71, 72, 73, 74, 75, 76, 77
-O_MK, O_BIDDER, O_ASSET, O_COLL, O_LEFT, O_PRICE, O_EXP, O_ST, O_LIST = 80, 81, 82, 83, 84, 85, 86, 87, 88
-A_MK, A_SELLER, A_ASSET, A_QTY, A_RESERVE, A_END, A_BID, A_BIDDER, A_ST, A_LIST = 90, 91, 92, 93, 94, 95, 96, 97, 98, 99
-D_MK, D_SELLER, D_ASSET, D_LEFT, D_SP, D_EP, D_H0, D_DUR, D_ST, D_LIST = 100, 101, 102, 103, 104, 105, 106, 107, 108, 109
+L_MK, L_SELLER, L_ASSET, L_LEFT, L_PRICE, L_ST, L_H, L_LIST, L_ROY = 70, 71, 72, 73, 74, 75, 76, 77, 78
+O_MK, O_BIDDER, O_ASSET, O_COLL, O_LEFT, O_PRICE, O_EXP, O_ST, O_LIST, O_SEEN = 80, 81, 82, 83, 84, 85, 86, 87, 88, 89
+A_MK, A_SELLER, A_ASSET, A_QTY, A_RESERVE, A_END, A_BID, A_BIDDER, A_ST, A_LIST, A_ROY = 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 79
+D_MK, D_SELLER, D_ASSET, D_LEFT, D_SP, D_EP, D_H0, D_DUR, D_ST, D_LIST, D_ROY = 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110
 S_KIND, S_ASSET, S_N, S_AMT, S_BUYER, S_SELLER, S_H, S_LIST = 120, 121, 122, 123, 124, 125, 126, 127
 
 K_TOK, K_PRO = 0x4E46544B, 0x4E465450        # hash-key tags ("NFTK", "NFTP"); a hash never lands on a field*2^32+id slot
@@ -92,7 +94,15 @@ def _push(m, cnt_key, list_field, ident):
     m.slot(0, m.const(cnt_key)).set(m.slot(0, m.const(cnt_key)).get() + 1)
 
 
-def _payout(m, amount, asset, seller, tag):
+def _royalty_now(m, asset):
+    """The asset's royalty as of this call, plus one (so 0 in a stored cell means "started before this was recorded").
+    INVARIANT: every way of putting units up for sale stores this, and _payout pays THAT rate: a royalty is fixed once
+    but may be registered at any time, so reading it only at the sale let an issuer take 25 % of a price a reseller had
+    already named."""
+    return m.slot(T_BPS, m.at(zkpy.hash(K_TOK, asset)).get()).get() + 1
+
+
+def _payout(m, amount, asset, seller, tag, agreed=None):
     """Pay `amount` (raw NADO) for units of `asset`: royalty to its registered creator, the fee, the rest to `seller`.
     ONE definition for every way a trade completes, so the split cannot drift between them. Its two intermediates (the
     token id, the royalty) live in scratch cells it clears before returning, so it pins no register — the zkpy pool has
@@ -100,7 +110,10 @@ def _payout(m, amount, asset, seller, tag):
     tok = lambda: m.slot(0, m.const(SCR_T)).get()
     roy = lambda: m.slot(0, m.const(SCR_R)).get()
     m.slot(0, m.const(SCR_T)).set(m.at(zkpy.hash(K_TOK, asset)).get())     # 0 = unregistered (T_BPS of 0 is 0)
-    m.slot(0, m.const(SCR_R)).set(amount * m.slot(T_BPS, tok()).get() // BPS)
+    m.slot(0, m.const(SCR_R)).set(m.slot(T_BPS, tok()).get() + 1)
+    if agreed is not None:                                       # the rate stored when the units went up for sale
+        m.slot(0, m.const(SCR_R)).set(zkpy.select(agreed() == 0, roy(), agreed()))
+    m.slot(0, m.const(SCR_R)).set(amount * (roy() - 1) // BPS)
     m.jnz(roy() == 0, f"{tag}_nroy")
     m.pay(m.slot(T_CREATOR, tok()).get(), roy())
     m.label(f"{tag}_nroy")
@@ -178,6 +191,7 @@ def build():
         m.slot(T_COLL, m.arg(0)).set(m.arg(4))
         m.slot(T_H, m.arg(0)).set(m.cursor())
         m.at(zkpy.hash(K_TOK, m.arg(1))).set(m.arg(0))
+        m.slot(T_NO, m.arg(0)).set(m.slot(0, m.const(CNT_TOKENS)).get() + 1)   # its place in the order of registration
         _push(m, CNT_TOKENS, T_LIST, m.arg(0))
         m.ret(m.arg(0))
 
@@ -216,6 +230,7 @@ def build():
         m.slot(L_PRICE, m.arg(0)).set(m.arg(2))
         m.slot(L_ST, m.arg(0)).set(m.const(OPEN))
         m.slot(L_H, m.arg(0)).set(m.cursor())
+        m.slot(L_ROY, m.arg(0)).set(_royalty_now(m, m.arg(1)))
         _push(m, CNT_LISTINGS, L_LIST, m.arg(0))
         m.ret(m.arg(0))
 
@@ -229,7 +244,8 @@ def build():
         m.require(m.arg(1) < m.slot(L_LEFT, m.arg(0)).get() + 1)
         amt = m.set(m.value(), "amt")
         m.require(amt == m.arg(1) * m.slot(L_PRICE, m.arg(0)).get())   # both < 2^62: the product is exact
-        _payout(m, amt, m.slot(L_ASSET, m.arg(0)).get(), m.slot(L_SELLER, m.arg(0)).get(), "p")
+        _payout(m, amt, m.slot(L_ASSET, m.arg(0)).get(), m.slot(L_SELLER, m.arg(0)).get(), "p",
+                agreed=lambda: m.slot(L_ROY, m.arg(0)).get())
         m.apay(m.slot(L_ASSET, m.arg(0)).get(), m.caller(), m.arg(1))
         m.slot(L_LEFT, m.arg(0)).set(m.slot(L_LEFT, m.arg(0)).get() - m.arg(1))
         m.jnz(m.slot(L_LEFT, m.arg(0)).get() != 0, "more")
@@ -290,6 +306,9 @@ def build():
         m.slot(O_PRICE, m.arg(0)).set(m.arg(4))
         m.slot(O_EXP, m.arg(0)).set(m.arg(5))
         m.slot(O_ST, m.arg(0)).set(m.const(OPEN))
+        # how many tokens exist now: a collection offer buys only these. A count, not a height: heights start over at a
+        # reroll and this offer may cross it.
+        m.slot(O_SEEN, m.arg(0)).set(m.slot(0, m.const(CNT_TOKENS)).get() + 1)
         _push(m, CNT_OFFERS, O_LIST, m.arg(0))
         m.ret(m.arg(0))
 
@@ -312,6 +331,10 @@ def build():
         m.label("coll")                                                  # a collection offer: any of its assets
         m.require(m.slot(T_COLL, m.at(zkpy.hash(K_TOK, a)).get()).get() == m.slot(O_COLL, m.arg(0)).get())
         m.require(m.at(zkpy.hash(K_TOK, a)).get() != 0)
+        # INVARIANT: only what was in the collection when the offer was made. Its owner can register any number of new
+        # tokens for nothing and would otherwise sell one into every open offer. An offer from before this rule holds 0
+        # here and can only be withdrawn.
+        m.require(m.slot(T_NO, m.at(zkpy.hash(K_TOK, a)).get()).get() < m.slot(O_SEEN, m.arg(0)).get())
         m.label("matched")
         amt = m.set(m.value() * m.slot(O_PRICE, m.arg(0)).get(), "amt")
         _payout(m, amt, a, m.caller(), "p")
@@ -367,6 +390,7 @@ def build():
         m.slot(A_QTY, m.arg(0)).set(m.value())
         m.slot(A_RESERVE, m.arg(0)).set(m.arg(2))
         m.slot(A_END, m.arg(0)).set(m.cursor() + m.arg(3))
+        m.slot(A_ROY, m.arg(0)).set(_royalty_now(m, m.arg(1)))
         m.slot(A_ST, m.arg(0)).set(m.const(OPEN))
         _push(m, CNT_AUCTIONS, A_LIST, m.arg(0))
         m.ret(m.arg(0))
@@ -409,7 +433,8 @@ def build():
         m.ret(m.const(0))
         m.label("sold")
         amt = m.set(m.slot(A_BID, m.arg(0)).get(), "amt")
-        _payout(m, amt, m.slot(A_ASSET, m.arg(0)).get(), m.slot(A_SELLER, m.arg(0)).get(), "p")
+        _payout(m, amt, m.slot(A_ASSET, m.arg(0)).get(), m.slot(A_SELLER, m.arg(0)).get(), "p",
+                agreed=lambda: m.slot(A_ROY, m.arg(0)).get())
         m.apay(m.slot(A_ASSET, m.arg(0)).get(), m.slot(A_BIDDER, m.arg(0)).get(), m.slot(A_QTY, m.arg(0)).get())
         _log_sale(m, SALE_AUCTION, m.slot(A_ASSET, m.arg(0)).get(), m.slot(A_QTY, m.arg(0)).get(), amt,
                   m.slot(A_BIDDER, m.arg(0)).get(), m.slot(A_SELLER, m.arg(0)).get())
@@ -449,6 +474,7 @@ def build():
         m.slot(D_SP, m.arg(0)).set(m.arg(2))
         m.slot(D_EP, m.arg(0)).set(m.arg(3))
         m.slot(D_H0, m.arg(0)).set(m.cursor())
+        m.slot(D_ROY, m.arg(0)).set(_royalty_now(m, m.arg(1)))
         m.slot(D_DUR, m.arg(0)).set(m.arg(4))
         m.slot(D_ST, m.arg(0)).set(m.const(OPEN))
         _push(m, CNT_DUTCH, D_LIST, m.arg(0))
@@ -475,7 +501,8 @@ def build():
         m.slot(0, m.const(SCR_E)).set(m.const(0))
         m.require(p < m.arg(2) + 1)
         amt = m.set(m.arg(1) * p, "amt")
-        _payout(m, amt, m.slot(D_ASSET, m.arg(0)).get(), m.slot(D_SELLER, m.arg(0)).get(), "q")
+        _payout(m, amt, m.slot(D_ASSET, m.arg(0)).get(), m.slot(D_SELLER, m.arg(0)).get(), "q",
+                agreed=lambda: m.slot(D_ROY, m.arg(0)).get())
         m.jnz(m.value() == amt, "exact")
         m.pay(m.caller(), m.value() - amt)                                       # the ceiling's change
         m.label("exact")
@@ -569,12 +596,13 @@ ABI = {
     "_view": {
         "maps": {
             **_maps("colls", c_mk=C_MK, c_owner=C_OWNER, c_name=C_NAME, c_desc=C_DESC),
-            **_maps("tokens", t_mk=T_MK, t_asset=T_ASSET, t_creator=T_CREATOR, t_bps=T_BPS, t_coll=T_COLL, t_h=T_H),
+            **_maps("tokens", t_mk=T_MK, t_asset=T_ASSET, t_creator=T_CREATOR, t_bps=T_BPS, t_coll=T_COLL, t_h=T_H,
+                    t_no=T_NO),
             **_maps("profiles", p_mk=P_MK, p_addr=P_ADDR, p_name=P_NAME, p_bio=P_BIO, p_av=P_AV),
             **_maps("listings", l_mk=L_MK, l_seller=L_SELLER, l_asset=L_ASSET, l_left=L_LEFT, l_price=L_PRICE,
                     l_st=L_ST, l_h=L_H),
             **_maps("offers", o_mk=O_MK, o_bidder=O_BIDDER, o_asset=O_ASSET, o_coll=O_COLL, o_left=O_LEFT,
-                    o_price=O_PRICE, o_exp=O_EXP, o_st=O_ST),
+                    o_price=O_PRICE, o_exp=O_EXP, o_st=O_ST, o_seen=O_SEEN),
             **_maps("auctions", a_mk=A_MK, a_seller=A_SELLER, a_asset=A_ASSET, a_qty=A_QTY, a_reserve=A_RESERVE,
                     a_end=A_END, a_bid=A_BID, a_bidder=A_BIDDER, a_st=A_ST),
             **_maps("dutch", d_mk=D_MK, d_seller=D_SELLER, d_asset=D_ASSET, d_left=D_LEFT, d_sp=D_SP, d_ep=D_EP,

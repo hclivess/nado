@@ -147,8 +147,11 @@ const dutchOf = (aid) => ids("d_mk").filter((d) => String(field("d_asset", d)) =
 function offersFor(aid) {
   const coll = tokenInfo(aid).coll;
   return ids("o_mk").filter((o) => field("o_st", o) === OPEN && !expiredOffer(o)
-    && (String(field("o_asset", o)) === String(aid) || (coll && Number(field("o_coll", o)) === coll && !big(field("o_asset", o)))));
+    && (String(field("o_asset", o)) === String(aid) || (coll && Number(field("o_coll", o)) === coll && !big(field("o_asset", o)) && inWhenOffered(o, aid))));
 }
+// INVARIANT: the contract's own rule (nft.py accept): a collection offer buys what was in the collection when it was made,
+// so an Accept button on a newer item would only ever fail.
+const inWhenOffered = (o, aid) => Number(field("t_no", tokenByAsset(aid)) || 0) < Number(field("o_seen", o) || 0);
 const expiredOffer = (o) => { const e = Number(field("o_exp", o) || 0); return e > 0 && cursor >= e; };
 function dutchPrice(d) {
   const sp = big(field("d_sp", d)), ep = big(field("d_ep", d)), dur = big(field("d_dur", d)), h0 = big(field("d_h0", d));

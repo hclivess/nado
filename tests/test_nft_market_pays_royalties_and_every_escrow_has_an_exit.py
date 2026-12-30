@@ -166,6 +166,54 @@ def t_token_and_collection_offers_settle_and_refund():
     assert nat(st, BIDDER) == b1 + NADO and nat(st, cid) == 0
 
 
+def t_a_collection_offer_buys_only_what_was_in_the_collection_when_it_was_made():
+    st, cid, call, mint, rd = _fresh()
+    good, junk = mint(ARTIST, 1, 1), mint(ARTIST, 2, 1)
+    ok(call(ARTIST, "create_collection", [5, "Set", ""]))
+    ok(call(ARTIST, "register", [1, good, 1, 0, 5]))                       # the newest token when the offer is made
+    ok(call(BIDDER, "offer", [21, 0, 5, 2, 5 * NADO, 0], value=10 * NADO))
+    ok(call(ARTIST, "register", [2, junk, 2, 0, 5]))                       # same block, but after the offer
+    reverts(call(ARTIST, "accept", [21], value=1, asset=junk))
+    assert units(st, junk, ARTIST) == 1 and rd(N.O_LEFT, 21) == 2          # nothing moved
+    ok(call(ARTIST, "accept", [21], value=1, asset=good))
+    ok(call(BIDDER, "offer", [22, 0, 5, 1, NADO, 0], value=NADO))          # a new offer includes it
+    ok(call(ARTIST, "accept", [22], value=1, asset=junk))
+    # an offer made before the contract recorded this can only be withdrawn
+    ok(call(BIDDER, "offer", [23, 0, 5, 1, NADO, 0], value=NADO))
+    st.contracts[cid]["storage"]["slots"].pop(str((N.O_SEEN << 32) + 23))
+    ok(call(BIDDER, "offer", [24, good, 0, 1, NADO, 0], value=NADO))       # (a one-token offer is not affected)
+    st.contracts[cid]["storage"]["slots"].pop(str((N.O_SEEN << 32) + 24))
+    ok(call(BIDDER, "accept", [24], value=1, asset=good))
+    reverts(call(BIDDER, "accept", [23], value=1, asset=junk))
+    ok(call(BIDDER, "cancel_offer", [23]))
+
+
+def t_a_royalty_registered_after_the_units_went_up_for_sale_does_not_touch_that_sale():
+    st, cid, call, mint, rd = _fresh()
+    art = mint(ARTIST, 1, 9)
+    st.apply_blob({"op": "asset_transfer", "asset": str(art), "to": COLLECTOR, "amount": 9}, ARTIST, "t1")
+    ok(call(COLLECTOR, "list", [11, art, 8 * NADO], value=2, asset=art))
+    ok(call(COLLECTOR, "auction", [31, art, NADO, N.MIN_DUR], value=1, asset=art))
+    ok(call(COLLECTOR, "dutch", [41, art, 8 * NADO + 1, 8 * NADO, 100], value=2, asset=art))
+    ok(call(BIDDER, "bid", [31], value=8 * NADO))
+    ok(call(ARTIST, "register", [1, art, 1, 2500, 0]))                     # 25 %, after all three
+    c0, a0 = nat(st, COLLECTOR), nat(st, ARTIST)
+    ok(call(BIDDER, "buy", [11, 1], value=8 * NADO))
+    st.cursor += N.MIN_DUR + 1000                                          # both sales have run their time
+    ok(call(BIDDER, "dbuy", [41, 1, 8 * NADO], value=8 * NADO))
+    ok(call(OTHER, "settle_auction", [31]))
+    assert nat(st, COLLECTOR) == c0 + 24 * NADO and nat(st, ARTIST) == a0
+    ok(call(COLLECTOR, "list", [12, art, 8 * NADO], value=1, asset=art))   # put up after it: the royalty is paid
+    ok(call(BIDDER, "buy", [12, 1], value=8 * NADO))
+    assert nat(st, COLLECTOR) == c0 + 30 * NADO and nat(st, ARTIST) == a0 + 2 * NADO
+    # a sale started before the contract recorded the rate pays the token's rate, as it always did
+    for f, k in ((N.L_ROY, 11), (N.D_ROY, 41)):
+        st.contracts[cid]["storage"]["slots"].pop(str((f << 32) + k))
+    ok(call(BIDDER, "buy", [11, 1], value=8 * NADO))
+    ok(call(BIDDER, "dbuy", [41, 1, 8 * NADO], value=8 * NADO))
+    assert nat(st, COLLECTOR) == c0 + 42 * NADO and nat(st, ARTIST) == a0 + 6 * NADO
+
+
 def t_an_english_auction_refunds_the_outbid_extends_and_settles_by_anyone():
     st, cid, call, mint, rd = _fresh()
     art = mint(ARTIST, 1, 1)

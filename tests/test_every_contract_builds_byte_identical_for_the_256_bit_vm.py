@@ -89,7 +89,9 @@ PINS = {
     # trailpaws, 2026-12-22 (#249): replaced hamster IN PLACE on its cid (nothing was owed there); hamster's last pin was
     # e45d4f0af73898daa68605778a3d790a. Rules: the same sealed-duel test.
     "trailpaws": "75501a7fc7a990f47c035bbb3cddbd03",
-    "nft": "418822929912f013fe3cb5292f5091e4",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
+    # 2026-12-30: a collection offer buys only what was in the collection when it was made, and a sale keeps the royalty
+    # rate it was put up under
+    "nft": "eaea0447782a907cd3788dc8944aa305",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
     # pets, re-pinned DELIBERATELY on 2026-12-20 (old pin 18f3cf11760a07b9709292abbf678550 — MEASURED first: the code the
     # exec node held for 46490de9bfb9db59... hashed to it): fuse charges the essence it was always priced in (FUSE_ESSENCE,
     # the page's "Fusing costs"), upgraded in place; tests/test_pets_homestead.py pins all four materials exactly.

@@ -48,6 +48,15 @@ ok("a token with decimals, a mintable asset, an unusable media link and a non-NF
   !["9001", "9002", "9003", "9004"].some((a) => all.includes(a)), JSON.stringify(all));
 ok("negative control: the registered-only list (what the page showed before) misses it", !registeredAssets().includes("1035"));
 
+// a collection offer is offered for acceptance only on what the contract lets it buy
+{
+  const D = { t_no: { 1: "4", 2: "5" }, o_seen: { 21: "5" } }, f = (m, i) => (D[m] || {})[String(i)];
+  const inWhenOffered = new Function("field", "tokenByAsset", lift(/^const inWhenOffered = .*$/m, "inWhenOffered") + "\nreturn inWhenOffered;")(f, (a) => a);
+  ok("a collection offer shows on an item registered before it", inWhenOffered(21, 1) && inWhenOffered(21, 3));
+  ok("and not on one registered after it, nor when the offer records no count", !inWhenOffered(21, 2) && !inWhenOffered(22, 1));
+  ok("offersFor asks it", /!big\(field\("o_asset", o\)\) && inWhenOffered\(o, aid\)/.test(src));
+}
+
 // every list a person looks for their NFT in is built from nftAssets
 const body = (name) => lift(new RegExp(`^function ${name}\\([^)]*\\) \\{\\n[\\s\\S]*?\\n\\}$`, "m"), name);
 ok("Explore lists nftAssets()", /const all = nftAssets\(\)/.test(body("viewExplore")));
