@@ -28,7 +28,6 @@ Game fields (the duel schema static/duelgame.js reads): 1 nn 2 st 3 pt 4 p1 5 p2
 """
 from execnode.games import _lib
 from execnode.games import pool as _p
-from execnode.games import tictactoe as _t
 
 NN, ST, PT, P1, P2, SD, WR, DL, LIST = 1, 2, 3, 4, 5, 6, 7, 9, 10
 C1, S1, S2, X1, X2 = 30, 31, 32, 33, 34
