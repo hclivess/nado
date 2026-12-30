@@ -111,6 +111,29 @@ def _dir_block(d):
     return L
 
 
+def _require_no_move():
+    """Refuse a pass while the passer (r2 = k) still has a legal placement. INVARIANT (review 2026-12-30): a pass is
+    legal only when no empty square flips anything — without this a player who is ahead passes on top of the other's
+    forced pass, and two passes in a row end the game and pay the pot on an unfinished board. It walks SLOT pointers, not
+    board indexes (one step along the board = 2^32), so the worst board stays far under the step limit of one call
+    (tests/test_a_reversi_pass_needs_a_position_with_no_move.py measures it). r0 (game) and r2 (k) are kept."""
+    row = 8 << 32
+    L = [f"movi r3 {(BD_BASE + 17) << 32}", "add r3 r0", "movi r1 0",
+         "ps_cell:", "movi r7 3", "sub r7 r2",                                       # r7 = the other mark
+         "sload r5 r3", "jnz r5 @ps_next"]                                           # an occupied square: no placement
+    for d in DIRS:
+        step = _word(d * (1 << 32))
+        L += [f"movi r4 {step}", "add r4 r3", "sload r5 r4", "eq r5 r7", f"jnz r5 @ps_w{d}", f"jmp @ps_e{d}",
+              f"ps_w{d}:", f"movi r6 {step}", "add r4 r6", "sload r5 r4", "mov r6 r5", "eq r6 r7", f"jnz r6 @ps_w{d}",
+              "eq r5 r2", "jnz r5 @ps_legal", f"ps_e{d}:"]
+    L += ["ps_next:", "movi r5 1", "add r1 r5", f"movi r5 {1 << 32}", "add r3 r5",
+          "mov r5 r1", "movi r6 8", "divmod r5 r6", "jnz r7 @ps_more",               # the end of a row: over the border
+          f"movi r5 {row}", "add r3 r5",
+          "ps_more:", "mov r5 r1", "movi r6 64", "lt r5 r6", "jnz r5 @ps_cell", "jmp @ps_none",
+          "ps_legal:", "movi r5 0", "require r5", "ps_none:"]
+    return L
+
+
 def _move():
     L = ["slot r4 1 r0", "sload r5 r4", "movi r6 2", "eq r5 r6", "require r5",
          "slot r4 6 r0", "sload r5 r4", "nez r5", "notb r5", "require r5",
@@ -135,7 +158,7 @@ def _move():
           "slot r4 8 r0", "sload r5 r4", "movi r6 1", "add r5 r6", "sstore r4 r5",  # mc++
           "slot r4 9 r0", "ctx r5 cursor", "movi r6 300", "add r5 r6", "sstore r4 r5",   # dl refresh (review 2026-09-23)
           "slot r4 11 r0", "movi r5 0", "sstore r4 r5", "ret r0",                   # lp=0
-          "pass:",
+          "pass:", *_require_no_move(),
           "slot r4 11 r0", "sload r5 r4", "nez r5", "jnz r5 @endgame",
           "slot r4 11 r0", "movi r5 1", "sstore r4 r5",
           "slot r4 8 r0", "sload r5 r4", "movi r6 1", "add r5 r6", "sstore r4 r5",

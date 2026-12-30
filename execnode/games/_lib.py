@@ -334,3 +334,40 @@ repin:
     movi r5 1
     ret r5
 """
+
+
+def rearm_clock_for_a_new_mover(dl, mh_base, seat_mod, clock):
+    """The end of a multi-seat game's `move`: re-arm the move clock, unless the seat that just moved also made the move
+    before (r0 = game, r3 = mc before this move; mh[ply] % seat_mod names the seat; r4–r7 are scratch).
+    INVARIANT (review 2026-12-30): one seat never extends its own clock. The contract cannot tell a real move from an
+    invented one (the engine drops the latter), so while every move re-armed the clock a losing seat could keep the table
+    open, and everyone's stake in it, for as long as the log has room."""
+    word = 1 << 32
+    return f"""    movi r4 {word}
+    mul r4 r3
+    movi r5 {mh_base * word}
+    add r4 r5
+    add r4 r0
+    sload r5 r4
+    movi r6 {seat_mod}
+    divmod r5 r6
+    mov r6 r7               ; r6 = the seat that just moved
+    jnz r3 @ck_prev
+    jmp @ck_arm
+ck_prev:
+    movi r5 {word}
+    sub r4 r5
+    sload r5 r4
+    mov r3 r6
+    movi r6 {seat_mod}
+    divmod r5 r6
+    eq r7 r3
+    jnz r7 @ck_done
+ck_arm:
+    slot r4 {dl} r0
+    ctx r5 cursor
+    movi r6 {clock}
+    add r5 r6
+    sstore r4 r5
+ck_done:
+"""

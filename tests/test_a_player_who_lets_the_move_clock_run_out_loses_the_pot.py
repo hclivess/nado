@@ -3,7 +3,7 @@ the shared abort in execnode/games/tictactoe.py; audit 2026-09-24 #26, confirmed
 
 abort used to refund BOTH stakes once the clock ran out, so a player about to lose simply stopped moving and got their
 stake back. Now the pot goes to whoever was waiting — the player whose turn it was NOT, by the move count's parity, the
-same rule move enforces (a reversi pass counts as a move) — and wr names them, exactly as a resign would. Pinned on the
+same rule move enforces (a reversi pass counts as a move, where one is legal) — and wr names them, exactly as a resign would. Pinned on the
 real ExecState with the deployed contracts, for each game: p2 stalls after p1's move -> p1 takes the pot; nobody has
 moved -> both stakes go back (2026-12-30: the clock starts at the join, and an opener who was away lost the pot); the clock not yet run out -> abort refused; anyone may settle, the payout never moves.
 
@@ -20,7 +20,7 @@ from execnode.games import tictactoe, connect4, reversi
 T = _harness.Report()
 A, B, C = "ndoAAAA" + "A" * 41, "ndoBBBB" + "B" * 41, "ndoCCCC" + "C" * 41
 STAKE = 50_000
-FIRST = {"tictactoe": 4, "connect4": 3, "reversi": reversi.PASS}     # a legal first move for p1 in each game
+FIRST = {"tictactoe": 4, "connect4": 3, "reversi": 2 * 8 + 3}     # a legal first move for p1 in each game
 
 
 def fresh(mod):

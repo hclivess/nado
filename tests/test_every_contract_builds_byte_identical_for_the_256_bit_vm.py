@@ -49,7 +49,7 @@ PINS = {
     # bet re-pinned DELIBERATELY on 2026-12-22 (#249): free picks for points instead of a stake pool and a fixed-odds
     # book; the old pin was 2550a8265890d7c39477b2e5e85e29ff
     "bet": "f1384c009193e5c553c519ecd7ea8bfd",
-    "chess": "e042ba6c3748b089c00daed370721f72",
+    "chess": "d7d95ba1c1020ca8633a6a3e7bce14ac",
     # connect4, reversi, tictactoe, 2026-12-30: a table nobody has moved at sends both stakes home when its clock runs out.
     "connect4": "0d9eb0046e6d8b8b2459a3a0e954fa7f",
     # dex, re-pinned DELIBERATELY on 2026-11-11 (old pin 4c0d493a50642aec6df80b08185c17ba): the launchpad (9c8ebea8) and
@@ -73,7 +73,7 @@ PINS = {
     "faucet": "9314560bd6f58cedbe8958ace8e551b3",
     # hexholm re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrade): open() writes rv = 2, the open rules
     # (island, rolls and scrolls from the table id). Old pin 73c3c007... is in git history (d1bbbfc0).
-    "hexholm": "abe5ea8f12c4fdf4797e1b5633dfe4f9",
+    "hexholm": "86f161edfe72f6b8c5999d3a89ef7480",
     # airdrop, 2026-12-13 (#224): new — no earlier build to match; open campaigns (create_open / grant) added before its
     # first deploy. Its cid is fixed by this code: the relay's deployer + nonce a5 -> 1ddc97b89bc990dbc87bf2191285efa1
     # (static/interface.js AIRDROP_CID); a change here moves that cid.
@@ -119,11 +119,13 @@ PINS = {
     "pets": "1fe479239dcb8ca471093c03a6b90d45",
     # pool, re-pinned DELIBERATELY on 2026-12-22 (old pin 457ab138b08da1c5f69971a95c1077bb): #249 — open() marks the frame
     # rv = 2, whose rack is the table id's; a frame without the mark keeps its join block's rack. In-place upgrade of d5eabb6f...
-    "pool": "112473a20d07738f69687c9148814af1", "reserve": "c2dbe7e7f9ea6ad2bc1f10e71927f2de",
-    "reversi": "6eafed51e932f619813e9d821432252b",
+    "pool": "2a0bd8d7486aeb8bac9ed99b0b43c7aa", "reserve": "c2dbe7e7f9ea6ad2bc1f10e71927f2de",
+    # 2026-12-30, re-pinned DELIBERATELY: a reversi pass needs a position without a legal move; in hexholm, stormhold, pool
+    # and scrapline a seat that moved last does not restart the clock; the chess scratch field lies past its move log.
+    "reversi": "9bc41df27e12f08a20e6febbae68761e",
     # scrapline and stormhold re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrades): the shared open() writes
     # rv = 2, the open rules (every shuffle / offer from the table id). Old pins e7b0c9fe... and dcee0897... (b68d8153).
-    "scrapline": "3093371c70c550cb6000846fe4a54fb6",
+    "scrapline": "862144de92d1f2ae7ebde0d36b88cbed",
     # chess, stormhold, pool, scrapline re-pinned DELIBERATELY 2026-12-25 (old pins 77d33dd7, 3eebd57c, 122d51e2, f9e293ee): a move
     # withdraws a standing draw offer, and chess's first move has chess's clock (test_a_draw_offer_lapses_when_the_game_moves_on).
     # flipside, wheelwright, reelwork, 2026-12-22 (#249): replaced coinflip, roulette and slots IN PLACE on their cids,
@@ -131,7 +133,7 @@ PINS = {
     # Rules: the same sealed-duel test.
     "flipside": "ae3f820eed8d380e08dbe69adee748a0", "wheelwright": "8535b718ced1bd91f41636044050bbee",
     "reelwork": "c45b854a17ff6bf7f7a16d00d4a34d2e",
-    "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "121012ec5d226034316535474420c0be",
+    "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "0d20e965adce4e35db6e3500879969fa",
     "tictactoe": "75d495e336e6d77583525a1fe377646f",
 }
 EXAMPLE_PINS = {"commit_box": "e614388f12a6b5c7105dd3c3f57ca1bf", "counter": "f6f94cddd27ea718cf4a9d0d11486c86",

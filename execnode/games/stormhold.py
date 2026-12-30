@@ -192,12 +192,7 @@ MOVE = f"""
     movi r5 1
     add r5 r3
     sstore r4 r5            ; mc++
-    slot r4 {DL} r0
-    ctx r5 cursor
-    movi r6 {MOVE_CLOCK}
-    add r5 r6
-    sstore r4 r5            ; move clock rearmed
-    movi r5 0               ; a move withdraws BOTH standing claims (chess MOVE says why). Both, because a turn here is
+{_lib.rearm_clock_for_a_new_mover(DL, MH_BASE, 4, MOVE_CLOCK)}    movi r5 0               ; a move withdraws BOTH standing claims (chess MOVE says why). Both, because a turn here is
     slot r4 {A1} r0         ; many moves: an offer must not outlive the position it was made in, whoever moved on
     sstore r4 r5
     slot r4 {A2} r0

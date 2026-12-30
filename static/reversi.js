@@ -80,9 +80,10 @@ const pvp = new PvpGame(dapp, {
   },
   extraActions(gm, btn) {
     if (!gm.sd && gm.nn === 2 && gm.turnAddr === dapp.me && !pvp.pendingMove) {
-      const must = !gm.legal.length;
+      // INVARIANT: Pass is offered only without a legal move; the contract refuses any other pass (review 2026-12-30).
+      if (gm.legal.length) return;
       btn((gm.lp ? window.t("rv.passScore", "Pass — end the game & count discs")
-                 : window.t("rv.pass", "Pass — no move")), () => passMove(), must, must);
+                 : window.t("rv.pass", "Pass — no move")), () => passMove(), true, true);
     }
   },
 });
@@ -97,7 +98,7 @@ function tapCell(p) {
 }
 function passMove() {
   const gm = pvp.last;
-  if (!gm || gm.sd || gm.turnAddr !== dapp.me) return;
+  if (!gm || gm.sd || gm.turnAddr !== dapp.me || gm.legal.length) return;
   pvp.pendingMove = { ply: gm.mc, pos: PASS };
   pvp.move([PASS], (gm.turn === 1 ? "⚫" : "⚪") + " passes · game #" + pvp.active, { pos: PASS });
 }

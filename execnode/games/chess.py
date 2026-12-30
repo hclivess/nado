@@ -6,7 +6,7 @@ whole game is auditable; the result settles when BOTH players `agree` on it (1 w
 stall/dispute refunds both. Ported from the deleted stackvm contract.
 
 Game fields: 1 nn 2 st 3 pt 4 p1 5 p2 6 sd 7 wr 8 mc 9 dl 10 a1 11 a2 12 list.  Move history: field
-MV_BASE(20)+mc keyed by gameId → the frontend reads mv[g*10000 + mc] (view stride 10000). Scratch field 30.
+MV_BASE(20)+mc keyed by gameId → the frontend reads mv[g*10000 + mc] (view stride 10000). Scratch field 600.
 Methods: open(g)[stake] · join(g)[stake] · move(g,enc,ply) · agree(g,result) · resign(g) · abort(g) · cancel(g).
 """
 from execnode import zkvmasm
@@ -15,7 +15,7 @@ from execnode.games import tictactoe as _t
 
 NN, ST, PT, P1, P2, SD, WR, MC, DL, LIST, A1, A2 = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 MV_BASE = 20
-SC = 30
+SC = 600        # scratch. INVARIANT: past the move log (MV_BASE + MAXMOVES = 532); at 30 it was move 10 of game 1
 MAXMOVES = 512
 MOVE_CLOCK = 14400     # ~1 day at 6 s blocks: correspondence pace
 

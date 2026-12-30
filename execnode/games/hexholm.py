@@ -24,6 +24,7 @@ mv[g*10000+i] / mh[g*10000+i], stride 10000). Methods: open(g,cap,commit)[stake]
 · move(g,enc,ply) · agree(g,w) · resign(g) · reveal(g,x) · leave(g) · cancel(g) · abort(g).
 """
 from execnode import zkvmasm
+from execnode.games import _lib
 
 NN, ST, PT = 1, 2, 3
 P_BASE = 3                  # P_i at field 3+i (4..7)
@@ -262,12 +263,7 @@ MOVE = f"""{_FULL}{_UNSETTLED}    movi r5 0
     movi r5 1
     add r5 r3
     sstore r4 r5
-    slot r4 {DL} r0
-    ctx r5 cursor
-    movi r6 {MOVE_CLOCK}
-    add r5 r6
-    sstore r4 r5
-    ret r0
+{_lib.rearm_clock_for_a_new_mover(DL, MH_BASE, 8, MOVE_CLOCK)}    ret r0
 """
 
 # agree(g, w): record the caller's vote; when every ALIVE seat's vote equals w, pay seat w the pot.
@@ -580,7 +576,6 @@ ABORT = f"""{_FULL}{_UNSETTLED}    slot r4 {DL} r0
 # PROVABLE DAILY BOARD (static/provable.js + the _lib generator): the free 12-turn solo gauntlet posts
 # its claim (the player's packed move list) here; every browser and the faucet distributor replay it
 # (static/hexholm-bot.js verifyClaim) and drop entries that don't reproduce their score.
-from execnode.games import _lib
 ECNT_SLOT = 4
 E_DAY, E_ADDR, E_SCORE, E_N, ELIST, EW_BASE = 50, 51, 52, 53, 60, 100
 E_TS = 49                  # chain-clock seconds of the post (board shows day + time). MUST NOT be 54: that is A_H
