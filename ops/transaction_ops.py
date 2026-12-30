@@ -10,7 +10,7 @@ import protocol as _P
 from protocol import (CHAIN_ID, MIN_TX_FEE, EPOCH_LENGTH, SLASH_BOND_PENALTY, B_MIN, FINALITY_DEPTH,
 
                       BLOB_MAX_BYTES, MAX_BLOB_BYTES_PER_BLOCK, BRIDGE_ESCROW, DIVIDEND_POOL,
-                      POSW_ANCHOR_OFFSET, HTLC_MIN_TIMELOCK, TX_LANDING_WINDOW,
+                      POSW_ANCHOR_OFFSET, HTLC_MIN_TIMELOCK, HTLC_EXACT_FORM_HEIGHT, TX_LANDING_WINDOW,
                       HTLC_MAX_TIMELOCK, SHIELD_ESCROW, RESERVED_RECIPIENTS, DEFAULT_NS, valid_namespace)
 
 
@@ -3306,6 +3306,8 @@ def _validate_htlc_lock(transaction):
     assert isinstance(claimant, str) and is_address(claimant), "bad HTLC claimant address"
     assert claimant != transaction["sender"], "HTLC claimant must differ from the sender"
     assert isinstance(hashlock, str) and len(hashlock) == 64 and _is_hex(hashlock), "HTLC hashlock must be 32-byte SHA-256 hex"
+    # INVARIANT (protocol.HTLC_EXACT_FORM_HEIGHT): lowercase only, or no claim could ever match it.
+    assert h < HTLC_EXACT_FORM_HEIGHT or _is_hex_str(hashlock), "HTLC hashlock must be lowercase hex"
     assert isinstance(expiry, int) and not isinstance(expiry, bool), "HTLC expiry must be an int block height"
     assert h + HTLC_MIN_TIMELOCK <= expiry <= h + HTLC_MAX_TIMELOCK, "HTLC expiry outside the allowed timelock window"
 
@@ -3320,6 +3322,9 @@ def _validate_htlc_claim(transaction):
     hid, preimage = data.get("htlc_id"), data.get("preimage")
     assert isinstance(hid, str) and hid, "bad HTLC id"
     assert _is_hex(preimage) and len(preimage) <= 128, "HTLC preimage must be hex (<= 64 bytes)"
+    # INVARIANT (protocol.HTLC_EXACT_FORM_HEIGHT): exactly what every other chain of the exchange accepts.
+    assert h < HTLC_EXACT_FORM_HEIGHT or (_is_hex_str(preimage) and len(preimage) == 64), \
+        "HTLC preimage must be exactly 32 bytes of lowercase hex"
     doc = kv_ops.htlc_get(hid)
     assert doc and doc.get("status") == "open", "no OPEN HTLC with that id"
     assert transaction["sender"] == doc["claimant"], "only the claimant may claim this HTLC"

@@ -382,6 +382,7 @@ the entire cross-chain interface.
 
 ```
 OP_IF
+    OP_SIZE 32 OP_EQUALVERIFY                # exactly 32 bytes, for deadlines from 2027-01-03 00:00 UTC (SIZED_FROM)
     OP_SHA256 <H> OP_EQUALVERIFY
     <claimant_pubkey> OP_CHECKSIG            # claim branch: reveal s with SHA256(s)=H
 OP_ELSE

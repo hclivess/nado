@@ -90,12 +90,19 @@ def bech32_encode(hrp, witver, witprog):
 # ---- the HTLC itself ------------------------------------------------------------------------------------
 OP_IF, OP_ELSE, OP_ENDIF = 0x63, 0x67, 0x68
 OP_DROP, OP_SHA256, OP_EQUALVERIFY, OP_CHECKSIG, OP_CLTV = 0x75, 0xa8, 0x88, 0xac, 0xb1
+OP_SIZE = 0x82
+# THE SCRIPT TAKES A SECRET OF EXACTLY 32 BYTES (2026-12-31), for deadlines from 2027-01-03 00:00 UTC on. NADO, Ethereum
+# and Solana take 32 bytes and nothing else, so a longer secret must open nothing here either. The deadline picks the
+# form because both parties read the same one off the order: a swap agreed under the first form keeps its address, and
+# its refund. INVARIANT: static/btcleg.js SIZED_FROM is the same number, and it never moves.
+SIZED_FROM = 1798934400
 
 
 def htlc_script(H, claim_pub, refund_pub, locktime):
     """The witness script. H: 32B hashlock; pubs: 33B compressed; locktime: absolute (height or unixtime)."""
     assert len(H) == 32 and len(claim_pub) == 33 and len(refund_pub) == 33
-    return (bytes([OP_IF, OP_SHA256]) + push(H) + bytes([OP_EQUALVERIFY]) + push(claim_pub)
+    size = bytes([OP_SIZE]) + push(bytes([32])) + bytes([OP_EQUALVERIFY]) if locktime >= SIZED_FROM else b""
+    return (bytes([OP_IF]) + size + bytes([OP_SHA256]) + push(H) + bytes([OP_EQUALVERIFY]) + push(claim_pub)
             + bytes([OP_CHECKSIG, OP_ELSE]) + push(scriptnum(locktime)) + bytes([OP_CLTV, OP_DROP])
             + push(refund_pub) + bytes([OP_CHECKSIG, OP_ENDIF]))
 

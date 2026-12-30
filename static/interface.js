@@ -13100,7 +13100,7 @@ async function swapClaim(idFromBtn, preFromBtn) {
   if (!state.wallet) return;
   const hid = (idFromBtn || $("swapClaimId").value.trim());
   const preimage = (preFromBtn || $("swapPreimage").value.trim().toLowerCase());
-  if (!hid || !/^[0-9a-f]+$/.test(preimage) || preimage.length % 2) { log("err", i18("swap.badClaim", "Enter the HTLC id and the hex secret.")); return; }
+  if (!hid || !/^[0-9a-f]{64}$/.test(preimage)) {   // exactly 32 bytes: protocol.HTLC_EXACT_FORM_HEIGHT log("err", i18("swap.badClaim", "Enter the HTLC id and the hex secret.")); return; }
   try {
     const latest = await getLatestBlock(); const target = latest.block_number + 8;
     const tx = await buildTransferTx(state.wallet, "htlc_claim", 0n, 0, target, { htlc_id: hid, preimage }, nowSeconds());

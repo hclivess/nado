@@ -2,7 +2,7 @@
 // dependencies: assembles the SAME witness script scripts/otc_btc_leg.py builds (parity-tested against it)
 // and derives its bech32 P2WSH address. The wallet never signs Bitcoin here — this only shows a swap party
 // the exact script/address for the foreign leg, to fund from any BTC wallet and verify by eye.
-//   OP_IF SHA256 <H> EQUALVERIFY <claimPub> CHECKSIG OP_ELSE <T> CLTV DROP <refundPub> CHECKSIG OP_ENDIF
+//   OP_IF [SIZE 32 EQUALVERIFY] SHA256 <H> EQUALVERIFY <claimPub> CHECKSIG OP_ELSE <T> CLTV DROP <refundPub> CHECKSIG OP_ENDIF
 
 const hexToBytes = (h) => new Uint8Array((h.match(/../g) || []).map((x) => parseInt(x, 16)));
 const bytesToHex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -14,6 +14,11 @@ function scriptnum(n) {                      // minimal CScriptNum (the CLTV ope
   return new Uint8Array(out);
 }
 
+// The script takes a secret of exactly 32 bytes for deadlines from 2027-01-03 00:00 UTC on: every other chain takes 32
+// bytes and nothing else. The deadline picks the form because both parties read the same one off the order, so a swap
+// agreed under the first form keeps its address. INVARIANT: scripts/otc_btc_leg.py SIZED_FROM is the same number.
+export const SIZED_FROM = 1798934400;
+
 export function htlcScript(hHex, claimPubHex, refundPubHex, locktime) {
   const H = hexToBytes(hHex), cp = hexToBytes(claimPubHex), rp = hexToBytes(refundPubHex);
   if (H.length !== 32) throw new Error("hashlock must be 32 bytes hex");
@@ -21,7 +26,7 @@ export function htlcScript(hHex, claimPubHex, refundPubHex, locktime) {
   if (!(Number.isInteger(locktime) && locktime > 0 && locktime < 2 ** 32))
     throw new Error("locktime must be a whole number below 2^32 (nLockTime is 32 bits)");
   const ln = scriptnum(locktime);
-  const parts = [[0x63, 0xa8, 0x20], H, [0x88, 0x21], cp, [0xac, 0x67, ln.length], ln,
+  const parts = [[0x63], locktime >= SIZED_FROM ? [0x82, 0x01, 0x20, 0x88] : [], [0xa8, 0x20], H, [0x88, 0x21], cp, [0xac, 0x67, ln.length], ln,
                  [0xb1, 0x75, 0x21], rp, [0xac, 0x68]];
   const flat = [];
   for (const p of parts) flat.push(...p);

@@ -1698,6 +1698,7 @@ def split_open_block_reward(reward: int):
 #                                    TPM_ENROL_BOND_KEY_HEIGHT (755400, tx max_block = epoch 12590; -> 1: a bonded
 #                                    tpm_enrol is one per (chip, sender) per block, so no ground txid displaces it —
 #                                    "A BOND IS NEVER OUTBID BY A TXID")
+#                                    HTLC_EXACT_FORM_HEIGHT (913800; -> 1: swap secrets are 32 bytes, hashlocks lowercase),
 #                                    ANDROID_STORE_KEY_HEIGHT (891660; -> 1: the store version's signing key
 #                                    is a NADO app, and the first signing key only renews a live binding of its own)
 #                                    DEVICE_KIND_CAP_HEIGHT (838200, L1 height = epoch 13970; -> 1: no kind of device
@@ -2506,6 +2507,12 @@ ANDROID_KEY_RENEW_ONLY_APPS = ("com.nadochain.lease",)
 # Below the height the store key is refused like any other signer.
 ANDROID_STORE_KEY_HEIGHT = 891660 if CHAIN_GENERATION == 29 else 1
 ANDROID_STORE_APP = ("com.nadochain.lease", "7db8fe0724b8fa77f075d6068429f4eefe323e09af76b349f96c4986436e5e54")   # CN=NADO, RSA 4096
+# ONE FORM OF SECRET AND HASHLOCK FOR A SWAP (2026-12-31). A swap is safe only when a secret that opens one side opens the
+# other, and Ethereum, its tokens, Solana and the Bitcoin script all take exactly 32 bytes. From this height an htlc_claim
+# takes exactly 64 lowercase hex characters, and an htlc_lock takes a lowercase hashlock: the claim compares it with a
+# lowercase digest, so any other spelling could only ever be refunded. INVARIANT: never widen either side alone; a chain
+# added to the exchange has to enforce 32 bytes too. Below the height the old forms replay as they were judged.
+HTLC_EXACT_FORM_HEIGHT = 913800 if CHAIN_GENERATION == 29 else 1
 # ---------------------------------------------------------------------------------------------------------------
 # A CHIP STAYS WITH ITS LIVE IDENTITY, AND ITS KEY IS RSA (2026-12-16 audit of the NADO app's chip enrolment).
 # An endorsement certificate is public (every enrolment publishes it), and a `ek` binding is permanent but MOVES to
