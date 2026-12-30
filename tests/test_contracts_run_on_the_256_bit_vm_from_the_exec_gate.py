@@ -59,6 +59,9 @@ st, cid, code, r, call = game("live")
 T.check("2c. live: the built code deploys", cid in st.contracts and "HR0" not in str(code), r)
 T.check("2d. live: a two-player game opens and joins on zkvm2 (caller checks over 256-bit digests)",
         call(A, "1", "open", [7], 500).endswith("-> ok") and call(B, "2", "join", [7], 500).endswith("-> ok"))
+# one move each first: a table nobody has moved at refunds both stakes (2026-12-30), and this check needs a full payout
+moves = [call(A, "2a", "move", [7, 0, 0]), call(B, "2b", "move", [7, 4, 1])]
+T.check("2d'. live: both players make a move", all(m.endswith("-> ok") for m in moves), moves)
 before = st.bridge.get(B, 0)
 st.cursor = 100 + tictactoe.MOVE_CLOCK + 5
 ab = call(B, "3", "abort", [7])                       # A (to move) stalled: B takes the pot through PAY

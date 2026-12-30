@@ -278,6 +278,9 @@ SRC = {
     # them. It used to refund BOTH stakes, so a player about to lose stopped moving and got their stake back. The turn
     # is mc's parity (p1 at even, p2 at odd — reversi's passes count as moves too), the rule the move method enforces.
     # Anyone may still call it (a third party settles a dead game), but the payout can only go to the waiting player.
+    # INVARIANT: a table nobody has moved at sends both stakes home (2026-12-30). The clock starts at the JOIN, so an
+    # opener who was away when a stranger sat down lost the whole pot without having had a game; joining and waiting
+    # must never be a way to earn.
     "abort": """
         slot r4 1 r0
         sload r5 r4
@@ -296,6 +299,20 @@ SRC = {
         require r5
         slot r4 8 r0
         sload r5 r4
+        jnz r5 @played
+        slot r4 2 r0
+        sload r5 r4
+        slot r4 4 r0
+        sload r6 r4
+        pay r6 r5
+        slot r4 5 r0
+        sload r6 r4
+        pay r6 r5
+        slot r4 7 r0
+        movi r5 3
+        sstore r4 r5
+        jmp @close
+        played:
         movi r6 2
         divmod r5 r6
         movi r5 5
@@ -311,6 +328,7 @@ SRC = {
         movi r5 2
         sub r5 r7
         sstore r4 r5
+        close:
         slot r4 6 r0
         movi r5 1
         sstore r4 r5

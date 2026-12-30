@@ -55,6 +55,8 @@ leaving is user-hostile for something whose whole purpose is a guaranteed exit.
   number a UI can rank on. `MIN_NOTICE` is only a floor.
 - **Re-announcing RESTARTS the clock.** Otherwise a creator announces a token amount, lets the timer run
   down, then swaps in the full reserve and withdraws instantly.
+- **An announcement lapses a day after its notice ends.** Otherwise a creator announces once, waits, and holds a
+  release that can fire at any moment for ever, with no warning left in it.
 - **Redemption stays open the entire time.** A notice you cannot act on is decoration. During the window
   every holder can still exit at the *pre-release* floor, which is precisely the escape hatch the
   announcement exists to give them.
