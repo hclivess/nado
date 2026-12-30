@@ -114,6 +114,10 @@ def _credit(field, amount_reg, scratch="r5"):
     return _load(field, scratch) + [f"add {scratch} {amount_reg}"] + _store(field, scratch)
 
 
+# INVARIANT: a loan lasts at least this long, checked when it is offered AND when it is taken. With no floor an offer of
+# one second was accepted: the borrower's collateral was the lender's before a repayment could even land (2026-12-30).
+MIN_DURATION = 3600       # seconds of TIME
+
 # ---- offer(id, principal, interest, collateral, duration) [value = principal * UNIT] ------------------
 # The lender escrows the principal HERE, at offer time, so a borrower who takes the offer is never taking
 # an IOU — the money is already in the contract. That is also what makes cancel() a pure refund rather
@@ -139,9 +143,9 @@ OFFER = "\n".join(
     # COLLATERAL MUST EXCEED PRINCIPAL. This is the whole incentive: repaying must be cheaper than walking
     # away, or the "loan" is just a sale and the lender is guaranteed to be the one holding the loss.
     + ["movi r1 3", "arg r2 r1", "mov r5 r3", "lt r5 r2", "require r5"]
-    # duration (arg 4) > 0, and < 2^32 seconds of TIME: an unbounded duration made repay/default/claim RANGE-revert
+    # duration (arg 4) >= MIN_DURATION, and < 2^32 seconds of TIME: an unbounded duration made repay/default/claim RANGE-revert
     # forever (review 2026-09-23, medium) — the loan could be taken but never closed.
-    + ["movi r1 4", "arg r2 r1", "movi r5 0", "lt r5 r2", "require r5"]
+    + ["movi r1 4", "arg r2 r1", f"movi r5 {MIN_DURATION - 1}", "lt r5 r2", "require r5"]
     + ["movi r1 4", "arg r2 r1", f"movi r5 {1 << 32}", "lt r2 r5", "require r2"]
     # persist terms
     + _store(PR, "r3")
@@ -179,6 +183,8 @@ TAKE = "\n".join(
     # a lender must not take their own offer: it would move money in a circle and mint a fake repayment
     # history, and there is no honest reason to do it
     + _load(LR, "r5") + ["ctx r6 caller", "eq r5 r6", "notb r5", "require r5"]
+    # an offer posted before the floor existed can still be cancelled, never taken
+    + _load(DR, "r6") + [f"movi r5 {MIN_DURATION - 1}", "lt r5 r6", "require r5"]
     # borrower + due time = now + duration
     + ["ctx r6 caller"] + _store(BW, "r6")
     + ["ctx r5 time"] + _load(DR, "r6") + ["add r5 r6"] + _store(DL, "r5")

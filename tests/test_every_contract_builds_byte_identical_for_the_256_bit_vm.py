@@ -77,7 +77,9 @@ PINS = {
     # first deploy. Its cid is fixed by this code: the relay's deployer + nonce a5 -> 1ddc97b89bc990dbc87bf2191285efa1
     # (static/interface.js AIRDROP_CID); a change here moves that cid.
     "airdrop": "ce956191d8ff975d4717b0d7f91f2587",
-    "lend": "56b3dab69e443c9e75e8a74c78842ed1", 
+    # lend, reserve, 2026-12-30: a loan lasts at least an hour; an announced release lapses a day after its notice, a share
+    # worth nothing is refused instead of burned, and NADO sent to a method that takes none comes back.
+    "lend": "c8a009460bb913be64e40b54504051c6", 
     # minelayer, 2026-12-22 (#249): replaced mines IN PLACE on its cid (mines' storage was empty; its last pin was
     # 9ba713d172c824f5ca12c71137131261). Rules: tests/test_a_minelayer_field_is_answered_truly_or_loses_the_pot.py.
     "minelayer": "50de7c237500710e036d3af91a7ada4f",
@@ -116,7 +118,7 @@ PINS = {
     "pets": "1fe479239dcb8ca471093c03a6b90d45",
     # pool, re-pinned DELIBERATELY on 2026-12-22 (old pin 457ab138b08da1c5f69971a95c1077bb): #249 — open() marks the frame
     # rv = 2, whose rack is the table id's; a frame without the mark keeps its join block's rack. In-place upgrade of d5eabb6f...
-    "pool": "112473a20d07738f69687c9148814af1", "reserve": "eab74c5320347bc2e5134e90eac510f3",
+    "pool": "112473a20d07738f69687c9148814af1", "reserve": "c2dbe7e7f9ea6ad2bc1f10e71927f2de",
     "reversi": "f86ea8ef99e05828c62fcb28bbd4b473",
     # scrapline and stormhold re-pinned DELIBERATELY 2026-12-21 (#249, in-place upgrades): the shared open() writes
     # rv = 2, the open rules (every shuffle / offer from the table id). Old pins e7b0c9fe... and dcee0897... (b68d8153).

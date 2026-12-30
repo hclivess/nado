@@ -151,7 +151,7 @@ One deployment serves every vault, keyed by a frontend `vid < 2^32`, in the usua
 | `redeem(vid)` | any holder | **the asset** | burn what you sent, take `amt·res/out` |
 | `announce(vid, amt)` | owner | — | start (or restart) the clock on a release |
 | `cancel(vid)` | owner | — | withdraw the announcement |
-| `release(vid)` | owner | — | after `rdy`, take `min(pnd, res)` |
+| `release(vid)` | owner | — | within a day after `rdy` (`RELEASE_WINDOW`), take `min(pnd, res)`; later it has lapsed and needs a new `announce` |
 
 ## 8. Upgradability
 

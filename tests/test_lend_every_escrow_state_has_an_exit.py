@@ -92,6 +92,25 @@ def _taken():
     return st, cid, rd, call
 
 
+def t_a_loan_too_short_to_repay_is_refused():
+    """One second was accepted: the collateral was the lender's before a repayment could land."""
+    st, cid, rd, call = _fresh()
+    for dur in (1, L.MIN_DURATION - 1):
+        _reverts(call(LENDER, "offer", [LOAN, PRIN, INT, COLL, dur], PRIN * U))
+    _ok(call(LENDER, "offer", [LOAN, PRIN, INT, COLL, L.MIN_DURATION], PRIN * U))
+    # an offer posted before the floor existed: never taken, still withdrawn
+    key = str((L.DR << 32) + LOAN)
+    st.contracts[cid]["storage"]["slots"][key] = 1
+    _reverts(call(BORROW, "take", [LOAN], COLL * U))
+    _ok(call(LENDER, "cancel", [LOAN]))
+
+
+def t_the_borrow_confirmation_names_the_repayment_and_its_time():
+    js = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "lend.js"), encoding="utf8").read()
+    take = js[js.index("function takeLoan"):js.index("async function repayLoan")]
+    assert "r: showUnits(l.principal + l.interest)" in take and "d: fmtDuration(l.duration)" in take
+
+
 # ---- happy paths -------------------------------------------------------------------------------------
 def t_offer_escrows_and_records_terms():
     st, cid, rd, call = _offered()
@@ -298,6 +317,8 @@ if __name__ == "__main__":
     check("cancel is lender-only and open-only", t_cancel_only_open_and_only_lender)
     check("a stranger cannot claim", t_stranger_cannot_claim)
     check("a second claim moves no money", t_double_claim_pays_once)
+    check("a loan too short to repay is refused", t_a_loan_too_short_to_repay_is_refused)
+    check("the borrow confirmation names the repayment and its time", t_the_borrow_confirmation_names_the_repayment_and_its_time)
     check("a duplicate loan id is refused", t_duplicate_loan_id_refused)
     check("NO TERMINAL STATE STRANDS MONEY", t_no_terminal_state_strands_money)
     check("the contract never pays out more than it took in", t_contract_never_pays_out_more_than_it_took_in)

@@ -28,7 +28,7 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from execnode.state import ExecState, asset_id
 from execnode.games import reserve
-from execnode.games.reserve import UNIT, MIN_NOTICE, BOUND, OWN, AST, RES, OUT, NTC, PND, RDY
+from execnode.games.reserve import UNIT, MIN_NOTICE, RELEASE_WINDOW, carry_rebase, BOUND, OWN, AST, RES, OUT, NTC, PND, RDY
 
 import _harness
 _report = _harness.Report()
@@ -236,6 +236,47 @@ def t_release_needs_the_notice():
     assert "revert" in call(st, cid, "release", [1])
 
 
+def t_an_announced_release_lapses():
+    """Otherwise one announcement on day one is a standing right to empty the vault in a single block."""
+    st, cid, aid = setup()
+    st.cursor = 100
+    call(st, cid, "announce", [1, 500])
+    st.cursor = 100 + MIN_NOTICE + RELEASE_WINDOW
+    assert "revert" in call(st, cid, "release", [1]), "a lapsed announcement still emptied the vault"
+    assert sload(st, cid, RES, 1) == 500
+    assert "revert" not in call(st, cid, "announce", [1, 500]), "a lapsed announcement blocked a new one"
+    assert "revert" in call(st, cid, "release", [1]), "the new announcement skipped its notice"
+    st.cursor += MIN_NOTICE + RELEASE_WINDOW - 1
+    assert "revert" not in call(st, cid, "release", [1]), "refused on the last block of the window"
+
+
+def t_a_lapsed_release_stays_lapsed_across_a_carry():
+    st, cid, aid = setup()
+    st.cursor = 100
+    call(st, cid, "announce", [1, 500])
+    rdy = 100 + MIN_NOTICE
+    at = lambda tip: {f: carry_rebase(st.contracts[cid]["storage"], tip)["slots"].get(str((f << 32) + 1), 0) for f in (PND, RDY)}
+    assert at(100) == {PND: 500, RDY: MIN_NOTICE}
+    assert at(rdy + RELEASE_WINDOW - 1) == {PND: 500, RDY: 1}
+    assert at(rdy + RELEASE_WINDOW) == {PND: 0, RDY: 0}
+
+
+def t_a_share_worth_nothing_is_refused():
+    st, cid, aid = setup(supply=1000, res_units=500)
+    held = st.asset_balance(aid, ALICE)
+    assert "revert" in call(st, cid, "redeem", [1], value=1, asset=aid), "one token was burned for 0"
+    assert st.asset_balance(aid, ALICE) == held
+    assert "revert" not in call(st, cid, "redeem", [1], value=2, asset=aid)
+
+
+def t_native_value_is_never_kept_by_a_call_that_takes_none():
+    st, cid, aid = setup()
+    st.cursor = 100
+    before = st.bridge.get(ALICE, 0)
+    assert "revert" in call(st, cid, "announce", [1, 5], value=UNIT)
+    assert st.bridge.get(ALICE, 0) == before
+
+
 def t_reannounce_restarts_the_clock():
     """Otherwise: announce 1 unit, let the timer run out, then swap in the whole reserve and take it
     with no notice at all."""
@@ -390,6 +431,10 @@ if __name__ == "__main__":
     check("high asset ids are backable", t_high_asset_ids_are_backable)
     check("release needs the notice", t_release_needs_the_notice)
     check("re-announce restarts the clock", t_reannounce_restarts_the_clock)
+    check("an announced release lapses", t_an_announced_release_lapses)
+    check("a lapsed release stays lapsed across a carry", t_a_lapsed_release_stays_lapsed_across_a_carry)
+    check("a share worth nothing is refused", t_a_share_worth_nothing_is_refused)
+    check("native value is never kept by a call that takes none", t_native_value_is_never_kept_by_a_call_that_takes_none)
     check("redemption stays open during the window", t_redemption_stays_open_during_the_window)
     check("release clamps to the reserve", t_release_clamps_to_the_reserve)
     check("cancel", t_cancel)

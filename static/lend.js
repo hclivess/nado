@@ -132,8 +132,8 @@ function takeLoan(l) {
   if (!canPay(dapp, collRaw, window.t("lend.whatBorrow", "Borrowing"))) return;
   active = l.id;
   dapp.call("take", [l.id], collRaw,
-    window.t("lend.callTake", "borrow {p} against {c} collateral · loan #{id}", {
-      p: showUnits(l.principal), c: showUnits(l.collateral), id: l.id }),
+    window.t("lend.callTake", "borrow {p} against {c} collateral, pay back {r} within {d} · loan #{id}", {
+      p: showUnits(l.principal), c: showUnits(l.collateral), r: showUnits(l.principal + l.interest), d: fmtDuration(l.duration), id: l.id }),
     { loanId: l.id, phase: "take" });
 }
 

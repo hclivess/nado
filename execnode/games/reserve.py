@@ -23,7 +23,7 @@ WHAT IT CANNOT DO: read the asset's real supply or its mintable flag — there i
 Slot model: slot(field, vid) = field*2^32 + vid, vid a frontend int < 2^32.
 Fields: 1 own · 2 ast · 3 res(UNITs) · 4 out · 5 ntc · 6 pnd(UNITs) · 7 rdy · 9 list; slot 0 = count.
 """
-from execnode import zkpy
+from execnode import zkpy, zkvmasm
 from execnode.games import _lib
 
 OWN, AST, RES, OUT, NTC, PND, RDY, LIST = 1, 2, 3, 4, 5, 6, 7, 9
@@ -40,6 +40,11 @@ BOUND = 1 << 31                  # the hard ceiling on BOTH res(UNITs) and out �
 # 14400 blocks is one day at the 6s cadence — the same order as BOND_UNLOCK_DELAY, which is the mechanic
 # this deliberately mirrors.
 MIN_NOTICE = 14400
+
+# How long an announced release may be taken once its notice has run out: one day, then it lapses and needs a new notice.
+# INVARIANT: an announcement must lapse. Without an end the owner could announce the whole reserve on day one, keep it
+# ready for ever, and empty the vault in one block while its token still sold at the floor (2026-12-30).
+RELEASE_WINDOW = 14400
 
 
 def _c(m, field, vid):
@@ -60,7 +65,11 @@ def carry_rebase(storage, tip):
     for vid in _lib.carry_ids(slots, 0, LIST):
         k = str((RDY << 32) + vid)
         rdy = int(slots.get(k, 0))
-        if rdy:
+        if rdy and rdy + RELEASE_WINDOW <= int(tip):
+            # lapsed on the old chain: it stays lapsed, never a fresh window on the new one
+            slots[k] = 0
+            slots[str((PND << 32) + vid)] = 0
+        elif rdy:
             slots[k] = int(max(1, rdy - int(tip)))
     out = dict(storage or {})
     out["slots"] = slots
@@ -141,6 +150,7 @@ def build():
         m.require(out < BOUND)
         m.require(res < BOUND)
         pay = m.set(m.muldiv(m.value(), res, out), "pay")
+        m.require(pay > 0)                             # a share below one UNIT pays nothing: refuse, never burn it for 0
 
         _c(m, RES, vid).set(res - pay)
         _c(m, OUT, vid).set(out - m.value())
@@ -181,6 +191,7 @@ def build():
         m.require(pnd > 0)
         m.require(_c(m, RDY, vid).get() > 0)
         m.require(m.cursor() + 1 > _c(m, RDY, vid).get())        # cursor >= rdy
+        m.require(m.cursor() < _c(m, RDY, vid).get() + RELEASE_WINDOW)   # the notice lapses; see RELEASE_WINDOW
 
         res = m.set(_c(m, RES, vid).get(), "res")
         # branch-free min(pnd, res): (res < pnd) is 0/1, so this selects one side without a jump. The
@@ -193,7 +204,7 @@ def build():
         m.pay(m.caller(), amt * UNIT)
         m.ret(amt)
 
-    return c.build()
+    return zkvmasm.assemble_contract(_lib.value_free(c._src, ABI))             # NADO sent along with announce/cancel/release is refused, not kept
 
 
 ABI = {
