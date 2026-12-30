@@ -761,7 +761,9 @@
   "dex.pTakerLate": "The other side has not locked in time. Your {a} is yours to reclaim from {d}.",
   "dex.relLocked": "A lock may still exist for this order, so it stays as it is. Take your coins back first, then release it.",
   "dex.pLockBad": "Their NADO lock is not the one agreed: {m}. Your coins stay with you.",
-  "dex.pLockBadYours": "Your NADO lock is not the one agreed: {m}. You can take it back when it ends."
+  "dex.pLockBadYours": "Your NADO lock is not the one agreed: {m}. You can take it back when it ends.",
+  "dex.swReady": "filled — your coins are ready to collect",
+  "dex.swNotYet": "not in a block yet. If the price moved past your limit, nothing is taken"
  },
  "cs": {
   "dex.followX": "Sledovat @nadochain na X",
@@ -1525,7 +1527,9 @@
   "dex.pTakerLate": "Druhá strana nestihla zamknout včas. Svých {a} si můžeš vzít zpět od {d}.",
   "dex.relLocked": "Pro tuto objednávku možná ještě existuje zámek, proto zůstává beze změny. Nejdřív si vezmi zpět své mince, pak ji uvolni.",
   "dex.pLockBad": "Jejich zámek NADO neodpovídá dohodě: {m}. Tvé mince zůstávají u tebe.",
-  "dex.pLockBadYours": "Tvůj zámek NADO neodpovídá dohodě: {m}. Po jeho skončení si ho můžeš vzít zpět."
+  "dex.pLockBadYours": "Tvůj zámek NADO neodpovídá dohodě: {m}. Po jeho skončení si ho můžeš vzít zpět.",
+  "dex.swReady": "vyplněno — vaše mince jsou připravené k vyzvednutí",
+  "dex.swNotYet": "zatím není v bloku. Pokud se cena posunula za váš limit, nic se nestrhne"
  },
  "es": {
   "dex.followX": "Sigue a @nadochain en X",
@@ -2289,7 +2293,9 @@
   "dex.pTakerLate": "La otra parte no bloqueó a tiempo. Puedes recuperar tus {a} a partir del {d}.",
   "dex.relLocked": "Puede que aún exista un bloqueo para esta orden, así que queda como está. Recupera primero tus monedas y luego libérala.",
   "dex.pLockBad": "Su bloqueo de NADO no es el acordado: {m}. Tus monedas se quedan contigo.",
-  "dex.pLockBadYours": "Tu bloqueo de NADO no es el acordado: {m}. Puedes recuperarlo cuando termine."
+  "dex.pLockBadYours": "Tu bloqueo de NADO no es el acordado: {m}. Puedes recuperarlo cuando termine.",
+  "dex.swReady": "completado: tus monedas están listas para recoger",
+  "dex.swNotYet": "aún no está en un bloque. Si el precio superó tu límite, no se cobra nada"
  },
  "pt": {
   "dex.followX": "Seguir @nadochain no X",
@@ -3053,7 +3059,9 @@
   "dex.pTakerLate": "A outra parte não bloqueou a tempo. Você pode recuperar seus {a} a partir de {d}.",
   "dex.relLocked": "Talvez ainda exista um bloqueio para esta ordem, então ela fica como está. Recupere primeiro suas moedas e depois libere-a.",
   "dex.pLockBad": "O bloqueio de NADO da outra parte não é o combinado: {m}. Suas moedas ficam com você.",
-  "dex.pLockBadYours": "Seu bloqueio de NADO não é o combinado: {m}. Você pode recuperá-lo quando terminar."
+  "dex.pLockBadYours": "Seu bloqueio de NADO não é o combinado: {m}. Você pode recuperá-lo quando terminar.",
+  "dex.swReady": "executado — suas moedas estão prontas para recolher",
+  "dex.swNotYet": "ainda não está em um bloco. Se o preço passou do seu limite, nada é cobrado"
  },
  "fr": {
   "dex.followX": "Suivre @nadochain sur X",
@@ -3817,7 +3825,9 @@
   "dex.pTakerLate": "L'autre partie n'a pas verrouillé à temps. Tu peux récupérer tes {a} à partir du {d}.",
   "dex.relLocked": "Un verrou existe peut-être encore pour cet ordre, il reste donc tel quel. Récupère d'abord tes pièces, puis libère-le.",
   "dex.pLockBad": "Son verrou NADO n'est pas celui convenu : {m}. Tes pièces restent chez toi.",
-  "dex.pLockBadYours": "Ton verrou NADO n'est pas celui convenu : {m}. Tu pourras le récupérer à son terme."
+  "dex.pLockBadYours": "Ton verrou NADO n'est pas celui convenu : {m}. Tu pourras le récupérer à son terme.",
+  "dex.swReady": "exécuté — vos pièces sont prêtes à être récupérées",
+  "dex.swNotYet": "pas encore dans un bloc. Si le prix a dépassé votre limite, rien n'est prélevé"
  },
  "de": {
   "dex.followX": "@nadochain auf X folgen",
@@ -4581,7 +4591,9 @@
   "dex.pTakerLate": "Die Gegenseite hat nicht rechtzeitig gesperrt. Deine {a} kannst du ab {d} zurückholen.",
   "dex.relLocked": "Für diese Order besteht möglicherweise noch eine Sperre, daher bleibt sie unverändert. Hol zuerst deine Coins zurück und gib sie dann frei.",
   "dex.pLockBad": "Die NADO-Sperre der Gegenseite ist nicht die vereinbarte: {m}. Deine Coins bleiben bei dir.",
-  "dex.pLockBadYours": "Deine NADO-Sperre ist nicht die vereinbarte: {m}. Du kannst sie nach Ablauf zurückholen."
+  "dex.pLockBadYours": "Deine NADO-Sperre ist nicht die vereinbarte: {m}. Du kannst sie nach Ablauf zurückholen.",
+  "dex.swReady": "ausgeführt — deine Coins liegen zum Abholen bereit",
+  "dex.swNotYet": "noch in keinem Block. Hat der Preis dein Limit überschritten, wird nichts abgebucht"
  },
  "it": {
   "dex.followX": "Segui @nadochain su X",
@@ -5345,7 +5357,9 @@
   "dex.pTakerLate": "L'altra parte non ha bloccato in tempo. Puoi riprendere i tuoi {a} dal {d}.",
   "dex.relLocked": "Per questo ordine potrebbe esistere ancora un blocco, quindi resta com'è. Riprendi prima le tue monete, poi rilascialo.",
   "dex.pLockBad": "Il blocco NADO dell'altra parte non è quello concordato: {m}. Le tue monete restano a te.",
-  "dex.pLockBadYours": "Il tuo blocco NADO non è quello concordato: {m}. Puoi riprenderlo alla scadenza."
+  "dex.pLockBadYours": "Il tuo blocco NADO non è quello concordato: {m}. Puoi riprenderlo alla scadenza.",
+  "dex.swReady": "eseguito — le tue monete sono pronte da riscuotere",
+  "dex.swNotYet": "non ancora in un blocco. Se il prezzo ha superato il tuo limite, non viene prelevato nulla"
  },
  "ru": {
   "dex.followX": "Подписаться на @nadochain в X",
@@ -6109,7 +6123,9 @@
   "dex.pTakerLate": "Другая сторона не успела заблокировать средства. Твои {a} можно вернуть с {d}.",
   "dex.relLocked": "Для этого ордера ещё может существовать блокировка, поэтому он остаётся как есть. Сначала верни свои монеты, затем освободи его.",
   "dex.pLockBad": "Блокировка NADO другой стороны не та, о которой договорились: {m}. Твои монеты остаются у тебя.",
-  "dex.pLockBadYours": "Твоя блокировка NADO не та, о которой договорились: {m}. Её можно вернуть, когда она закончится."
+  "dex.pLockBadYours": "Твоя блокировка NADO не та, о которой договорились: {m}. Её можно вернуть, когда она закончится.",
+  "dex.swReady": "исполнено — ваши монеты готовы к получению",
+  "dex.swNotYet": "ещё не в блоке. Если цена вышла за ваш лимит, ничего не списывается"
  },
  "zh": {
   "dex.followX": "在 X 上关注 @nadochain",
@@ -6873,7 +6889,9 @@
   "dex.pTakerLate": "对方未能及时锁定。你可以从 {d} 起取回你的 {a}。",
   "dex.relLocked": "此订单可能仍有锁定，因此保持不变。请先取回你的币，再释放订单。",
   "dex.pLockBad": "对方的 NADO 锁定与约定不符：{m}。你的币仍在你手中。",
-  "dex.pLockBadYours": "你的 NADO 锁定与约定不符：{m}。到期后你可以取回。"
+  "dex.pLockBadYours": "你的 NADO 锁定与约定不符：{m}。到期后你可以取回。",
+  "dex.swReady": "已成交 — 您的币可以领取了",
+  "dex.swNotYet": "尚未进入区块。如果价格超出您的限制，不会扣除任何资产"
  },
  "ja": {
   "dex.followX": "X で @nadochain をフォロー",
@@ -7637,7 +7655,9 @@
   "dex.pTakerLate": "相手は期限内にロックしませんでした。{a} は {d} から取り戻せます。",
   "dex.relLocked": "この注文のロックがまだ残っている可能性があるため、そのままにします。先にコインを取り戻してから解放してください。",
   "dex.pLockBad": "相手の NADO ロックは合意した内容と異なります：{m}。コインはあなたの手元に残ります。",
-  "dex.pLockBadYours": "あなたの NADO ロックは合意した内容と異なります：{m}。期限が来たら取り戻せます。"
+  "dex.pLockBadYours": "あなたの NADO ロックは合意した内容と異なります：{m}。期限が来たら取り戻せます。",
+  "dex.swReady": "約定しました — コインを受け取れます",
+  "dex.swNotYet": "まだブロックに入っていません。価格が指定の範囲を超えた場合、何も引き落とされません"
  },
  "ko": {
   "dex.followX": "X에서 @nadochain 팔로우",
@@ -8401,7 +8421,9 @@
   "dex.pTakerLate": "상대방이 제때 잠그지 않았습니다. {d}부터 {a}를 돌려받을 수 있습니다.",
   "dex.relLocked": "이 주문의 잠금이 아직 남아 있을 수 있어 그대로 둡니다. 먼저 코인을 돌려받은 다음 해제하세요.",
   "dex.pLockBad": "상대방의 NADO 잠금이 합의한 내용과 다릅니다: {m}. 코인은 그대로 보유하고 있습니다.",
-  "dex.pLockBadYours": "내 NADO 잠금이 합의한 내용과 다릅니다: {m}. 기한이 끝나면 돌려받을 수 있습니다."
+  "dex.pLockBadYours": "내 NADO 잠금이 합의한 내용과 다릅니다: {m}. 기한이 끝나면 돌려받을 수 있습니다.",
+  "dex.swReady": "체결됨 — 코인을 수령할 수 있습니다",
+  "dex.swNotYet": "아직 블록에 포함되지 않았습니다. 가격이 한도를 벗어났다면 아무것도 차감되지 않습니다"
  },
  "ar": {
   "dex.followX": "تابع @nadochain على X",
@@ -9165,7 +9187,9 @@
   "dex.pTakerLate": "لم يقفل الطرف الآخر في الوقت المحدد. يمكنك استرداد {a} ابتداءً من {d}.",
   "dex.relLocked": "قد يكون هناك قفل قائم لهذا الأمر، لذلك يبقى كما هو. استرد عملاتك أولاً ثم حرره.",
   "dex.pLockBad": "قفل NADO لدى الطرف الآخر ليس المتفق عليه: {m}. تبقى عملاتك معك.",
-  "dex.pLockBadYours": "قفل NADO الخاص بك ليس المتفق عليه: {m}. يمكنك استرداده عند انتهائه."
+  "dex.pLockBadYours": "قفل NADO الخاص بك ليس المتفق عليه: {m}. يمكنك استرداده عند انتهائه.",
+  "dex.swReady": "تم التنفيذ — عملاتك جاهزة للاستلام",
+  "dex.swNotYet": "ليس في كتلة بعد. إذا تجاوز السعر حدّك فلن يُخصم شيء"
  },
  "hi": {
   "dex.followX": "X पर @nadochain को फ़ॉलो करें",
@@ -9929,7 +9953,9 @@
   "dex.pTakerLate": "दूसरे पक्ष ने समय पर लॉक नहीं किया। आप {d} से अपने {a} वापस ले सकते हैं।",
   "dex.relLocked": "इस ऑर्डर का लॉक अभी मौजूद हो सकता है, इसलिए यह वैसा ही रहेगा। पहले अपने कॉइन वापस लें, फिर इसे रिलीज़ करें।",
   "dex.pLockBad": "दूसरे पक्ष का NADO लॉक तय किया गया लॉक नहीं है: {m}। आपके कॉइन आपके पास ही हैं।",
-  "dex.pLockBadYours": "आपका NADO लॉक तय किया गया लॉक नहीं है: {m}। इसके खत्म होने पर आप इसे वापस ले सकते हैं।"
+  "dex.pLockBadYours": "आपका NADO लॉक तय किया गया लॉक नहीं है: {m}। इसके खत्म होने पर आप इसे वापस ले सकते हैं।",
+  "dex.swReady": "पूरा हुआ — आपके कॉइन लेने के लिए तैयार हैं",
+  "dex.swNotYet": "अभी किसी ब्लॉक में नहीं है। यदि कीमत आपकी सीमा से आगे गई, तो कुछ नहीं कटेगा"
  },
  "tr": {
   "dex.followX": "X'te @nadochain'i takip et",
@@ -10693,7 +10719,9 @@
   "dex.pTakerLate": "Karşı taraf zamanında kilitlemedi. {a} tutarını şu tarihten itibaren geri alabilirsin: {d}.",
   "dex.relLocked": "Bu emir için hâlâ bir kilit olabilir, bu yüzden olduğu gibi kalıyor. Önce coinlerini geri al, sonra emri serbest bırak.",
   "dex.pLockBad": "Karşı tarafın NADO kilidi anlaşılan kilit değil: {m}. Coinlerin sende kalır.",
-  "dex.pLockBadYours": "NADO kilidin anlaşılan kilit değil: {m}. Süresi bitince geri alabilirsin."
+  "dex.pLockBadYours": "NADO kilidin anlaşılan kilit değil: {m}. Süresi bitince geri alabilirsin.",
+  "dex.swReady": "gerçekleşti — coinleriniz alınmaya hazır",
+  "dex.swNotYet": "henüz bir blokta değil. Fiyat limitinizi aştıysa hiçbir şey alınmaz"
  },
  "id": {
   "dex.followX": "Ikuti @nadochain di X",
@@ -11457,7 +11485,9 @@
   "dex.pTakerLate": "Pihak lain tidak mengunci tepat waktu. {a} milikmu bisa diambil kembali mulai {d}.",
   "dex.relLocked": "Mungkin masih ada kunci untuk order ini, jadi dibiarkan apa adanya. Ambil kembali koinmu dulu, lalu lepaskan.",
   "dex.pLockBad": "Kunci NADO mereka bukan yang disepakati: {m}. Koinmu tetap padamu.",
-  "dex.pLockBadYours": "Kunci NADO milikmu bukan yang disepakati: {m}. Kamu bisa mengambilnya kembali saat berakhir."
+  "dex.pLockBadYours": "Kunci NADO milikmu bukan yang disepakati: {m}. Kamu bisa mengambilnya kembali saat berakhir.",
+  "dex.swReady": "terisi — koin Anda siap diambil",
+  "dex.swNotYet": "belum masuk blok. Jika harga melewati batas Anda, tidak ada yang diambil"
  },
  "vi": {
   "dex.followX": "Theo dõi @nadochain trên X",
@@ -12221,7 +12251,9 @@
   "dex.pTakerLate": "Bên kia không khóa kịp thời gian. Bạn có thể lấy lại {a} từ {d}.",
   "dex.relLocked": "Có thể vẫn còn khóa cho lệnh này nên lệnh được giữ nguyên. Hãy lấy lại coin trước, rồi mới giải phóng lệnh.",
   "dex.pLockBad": "Khóa NADO của họ không đúng như thỏa thuận: {m}. Coin vẫn ở chỗ bạn.",
-  "dex.pLockBadYours": "Khóa NADO của bạn không đúng như thỏa thuận: {m}. Bạn có thể lấy lại khi khóa hết hạn."
+  "dex.pLockBadYours": "Khóa NADO của bạn không đúng như thỏa thuận: {m}. Bạn có thể lấy lại khi khóa hết hạn.",
+  "dex.swReady": "đã khớp — coin của bạn sẵn sàng để nhận",
+  "dex.swNotYet": "chưa vào khối nào. Nếu giá vượt giới hạn của bạn, không có gì bị trừ"
  },
  "pl": {
   "dex.followX": "Obserwuj @nadochain na X",
@@ -12985,6 +13017,8 @@
   "dex.pTakerLate": "Druga strona nie zablokowała środków na czas. Swoje {a} możesz odzyskać od {d}.",
   "dex.relLocked": "Dla tego zlecenia może jeszcze istnieć blokada, więc zostaje bez zmian. Najpierw odzyskaj swoje monety, a potem je zwolnij.",
   "dex.pLockBad": "Blokada NADO drugiej strony nie zgadza się z umową: {m}. Twoje monety zostają u ciebie.",
-  "dex.pLockBadYours": "Twoja blokada NADO nie zgadza się z umową: {m}. Możesz ją odzyskać, gdy się skończy."
+  "dex.pLockBadYours": "Twoja blokada NADO nie zgadza się z umową: {m}. Możesz ją odzyskać, gdy się skończy.",
+  "dex.swReady": "zrealizowane — twoje monety czekają na odbiór",
+  "dex.swNotYet": "jeszcze nie w bloku. Jeśli cena przekroczyła twój limit, nic nie zostanie pobrane"
  }
 }

@@ -81,7 +81,7 @@ ok(/\$\("mktPrice"\)\.textContent = live \? fmtShort\(px\) \+ " NADO"/.test(js) 
   const sw = js.slice(js.indexOf("async function doSwap("), js.indexOf("function renderSwPending("));
   ok(/dapp\.call\("obuy", \[p\.id, oid, Number\(inU\), Number\(minOut\)\]/.test(sw) && /dapp\.call\("osell", \[p\.id, oid, Number\(inU\), Number\(minOut\)\]/.test(sw)
      && !/"swapn"|"swapt"/.test(js), "a swap is an order in the block's batch, carrying the user's minOut (the immediate swaps are gone)");
-  ok(/method=order&args=/.test(sw) && /if \(k > 0\) \{ o\.seen = true; if \(dapp\.cursor > k && !o\.claimed\)/.test(sw),
+  ok(/method=order&args=/.test(sw) && /const swReady = \(o\) => \{[^\n]*k > 0 && dapp\.cursor > k;/.test(sw),
      "the page collects a swap only once the chain shows it in a batch whose block has passed");
   // the quote the page shows is what an order ALONE in its batch is paid (the batch test pins the contract to this formula)
   const qsrc = js.slice(js.indexOf("function quoteOut("), js.indexOf("function execUnits("));

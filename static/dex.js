@@ -617,53 +617,91 @@ async function doSwap() {
   else dapp.call("osell", [p.id, oid, Number(inU), Number(minOut)], inU * UNIT, LT("swPlacing", "Placing your swap in this block's batch…"), { poolId: p.id, id: oid }, { asset: p.asset });
 }
 
-// ---- your swaps: each an order in its block's batch, read back from the chain (the contract's order() read: the block
-// of an unclaimed order's batch, 0 if none) and collected once that block has passed. A claim carries no value, so a
-// wallet with auto-sign collects silently. An order the chain never shows (refused for its limit, or never landed) is
-// dropped after a while and says so.
-const LS_SW = "nado_dex_swaps", SW_GIVEUP = 60;           // blocks without a trace before an order is called refused
+// ---- your orders (pool swaps and launchpad orders): each sits in its block's batch and is collected once that block has
+// passed. THE CHAIN DECIDES what happened to one: the contract's order() read gives the block of an uncollected order's
+// batch, 0 if there is none. A claim carries no value, so a wallet with auto-sign collects silently.
+// INVARIANTS (2026-12-30, each cost someone the sight of their own coins):
+//  * only a number is an answer. A busy or failed read is "unknown" and changes nothing; it is never 0;
+//  * asking the wallet is not collecting. A declined or lost claim is offered again; an order is done only once the
+//    chain showed it and then no longer shows it;
+//  * an order is called refused only after its last possible block (the wallet signs for tip + 300), and is still looked
+//    up for a while after: one that turns up, or a "done" one that is still there, comes back;
+//  * an order with coins to collect is always on the page, however old it is.
+const LS_SW = "nado_dex_swaps", SW_GIVEUP = 320, SW_KEEP = 2000, SW_ASK_AGAIN = 30;      // in blocks
 const swState = {};                                       // oid -> { k: block of its batch (0 = none), at: when read }
-async function swOrder(oid) {
+async function swOrder(oid, maxAge = 6000) {
   const c = swState[oid];
-  if (c && Date.now() - c.at < 6000) return c.k;
+  if (c && Date.now() - c.at < maxAge) return c.k;
   try {
     const r = await (await fetch(base() + "/exec/view?ns=" + dapp.ns + "&cid=" + CID + "&method=order&args=" + encodeURIComponent(JSON.stringify([oid])), { cache: "no-store" })).json();
-    swState[oid] = { k: Number(r && r.result || 0), at: Date.now() };
-  } catch (e) { return c ? c.k : null; }
+    if (!r || !/^\d+$/.test(String(r.result))) return null;
+    swState[oid] = { k: Number(r.result), at: Date.now() };
+  } catch (e) { return null; }
   return swState[oid].k;
 }
-async function swapClaims() {
-  if (!dapp.me || dapp.cursor == null) return;
-  const os = lpRead(LS_SW, []).filter((o) => o.me === dapp.me);
-  let changed = false;
-  for (const o of os) {
-    if (o.done) continue;
-    const k = await swOrder(o.oid);
-    if (k == null) continue;
-    if (k > 0) { o.seen = true; if (dapp.cursor > k && !o.claimed) {
-      o.claimed = true; changed = true;
-      dapp.call("claim", [o.oid, BigInt(o.asset)], null, LT("swCollect", "Collecting your swap…"), { phase: "swclaim", id: o.oid });
-      break;                                                // one signature at a time
-    } }
-    else if (o.claimed || o.seen) { o.done = true; changed = true; }               // claimed (or claimed elsewhere)
-    else if (dapp.cursor - Number(o.at || 0) > SW_GIVEUP) { o.done = o.refused = true; changed = true; }
+// what one chain reading makes of an order; true if anything about it changed
+function orderStep(o, k, cursor) {
+  const was = [o.done, o.refused, o.seen].join();
+  if (k > 0) { o.seen = true; o.done = o.refused = false; }
+  else if (o.seen) { o.done = true; o.refused = false; }                       // it was there and is gone: collected
+  else if (cursor - Number(o.at || 0) > SW_GIVEUP) o.done = o.refused = true;
+  return was !== [o.done, o.refused, o.seen].join();
+}
+const orderAsked = (o, cursor) => o.askedAt != null && cursor - Number(o.askedAt) < SW_ASK_AGAIN;   // a claim is on its way
+const myOrders = (key) => lpRead(key, []).filter((o) => !o.me || o.me === dapp.me);
+function saveOrder(key, oid, patch) {
+  lpWrite(key, lpRead(key, []).map((x) => (String(x.oid) === String(oid) ? Object.assign(x, patch) : x)));
+}
+async function trackOrders(key) {
+  const cursor = dapp.cursor, now = {};
+  for (const o of myOrders(key)) {
+    const k = await swOrder(o.oid, o.done ? 60000 : 6000);                    // a closed one is only re-checked
+    if (k != null && orderStep(o, k, cursor)) now[o.oid] = { seen: o.seen, done: o.done, refused: o.refused };
   }
-  if (changed) { const all = lpRead(LS_SW, []).map((x) => os.find((y) => y.oid === x.oid) || x); lpWrite(LS_SW, all.filter((x) => !x.done || dapp.cursor - Number(x.at || 0) < 2000)); }
+  const old = (x) => x.done && cursor - Number(x.at || 0) > SW_KEEP;
+  if (Object.keys(now).length || lpRead(key, []).some(old))                   // read again: the wallet may have answered meanwhile
+    lpWrite(key, lpRead(key, []).map((x) => Object.assign(x, now[x.oid] || {})).filter((x) => !old(x)));
+}
+const swReady = (o) => { const k = (swState[o.oid] || {}).k; return !o.done && k > 0 && dapp.cursor > k; };
+function swCollect(o) {
+  saveOrder(LS_SW, o.oid, { asked: true, askedAt: dapp.cursor });
+  dapp.call("claim", [o.oid, BigInt(o.asset)], null, LT("swCollect", "Collecting your swap…"), { phase: "swclaim", id: o.oid });
+}
+// the wallet's answer: a claim it did not send is offered again at once; an order it did not send is closed (and comes
+// back by itself if the chain shows it after all)
+function orderAnswered(pend, ok) {
+  if (!pend || ok || pend.id == null) return;
+  if (pend.phase === "swclaim") saveOrder(LS_SW, pend.id, { askedAt: null });
+  else if (pend.phase === "lpclaim") saveOrder(LS_LPO, pend.id, { askedAt: null });
+  else for (const key of [LS_SW, LS_LPO]) saveOrder(key, pend.id, { done: true });
+}
+let swTracking = false;
+async function swapClaims() {
+  if (!dapp.me || dapp.cursor == null || swTracking) return;
+  swTracking = true;
+  try {
+    await trackOrders(LS_SW);
+    await trackOrders(LS_LPO);
+    // the first claim is asked for by itself, one signature at a time; after that the button is there
+    const o = myOrders(LS_SW).find((x) => swReady(x) && !x.asked && !x.claimed);
+    if (o) swCollect(o);
+  } finally { swTracking = false; }
   renderSwPending();
 }
 function renderSwPending() {
   const box = $("swPending"); if (!box || !lastSto) return;
-  const os = lpRead(LS_SW, []).filter((o) => o.me === dapp.me && (!o.done || o.refused) && dapp.cursor - Number(o.at || 0) < 400);
+  const os = myOrders(LS_SW).filter((o) => !o.done || (o.refused && dapp.cursor - Number(o.at || 0) < SW_GIVEUP + 200));
   box.innerHTML = os.length ? `<h3 class="mt">${esc(LT("swYours", "Your swaps"))}</h3>` + os.map((o) => {
     const sym = tokSym(o.asset), amt = o.side === 1 ? fromUnits(BigInt(o.units)) + " NADO" : tokFromUnits(BigInt(o.units), o.asset) + " " + sym;
-    const k = (swState[o.oid] || {}).k;
+    const k = (swState[o.oid] || {}).k, ready = swReady(o), asked = orderAsked(o, dapp.cursor);
     const st = o.refused ? LT("swRefused", "not filled — refused for its slippage limit, or never landed; nothing was taken")
-      : o.claimed ? LT("swCollecting", "collecting…") : k > 0 ? LT("swInBatch", "in the batch of block {b} — collected once it has passed", { b: k })
+      : ready ? (asked ? LT("swCollecting", "collecting…") : LT("swReady", "filled — your coins are ready to collect"))
+      : k > 0 ? LT("swInBatch", "in the batch of block {b} — collected once it has passed", { b: k })
+      : dapp.cursor - Number(o.at || 0) > 20 ? LT("swNotYet", "not in a block yet. If the price moved past your limit, nothing is taken")
       : LT("swLanding", "landing…");
-    return `<div class="row small"><span>${esc((o.side === 1 ? LT("buy", "Buy") : LT("sell", "Sell")) + " · " + amt)} — ${esc(st)}</span>${k > 0 && !o.claimed && dapp.cursor > k ? `<button class="ghost" data-swc="${o.oid}">${esc(LT("claim", "Claim"))}</button>` : ""}</div>`;
+    return `<div class="row small"><span>${esc((o.side === 1 ? LT("buy", "Buy") : LT("sell", "Sell")) + " · " + amt)} — ${esc(st)}</span>${ready && !asked ? `<button class="ghost" data-swc="${o.oid}">${esc(LT("claim", "Claim"))}</button>` : ""}</div>`;
   }).join("") : "";
-  box.querySelectorAll("[data-swc]").forEach((b) => { b.onclick = () => { const o = lpRead(LS_SW, []).find((x) => String(x.oid) === b.dataset.swc);
-    if (o) dapp.call("claim", [o.oid, BigInt(o.asset)], null, LT("swCollect", "Collecting your swap…"), { phase: "swclaim", id: o.oid }); }; });
+  box.querySelectorAll("[data-swc]").forEach((b) => { b.onclick = () => { const o = myOrders(LS_SW).find((x) => String(x.oid) === b.dataset.swc); if (o) { swCollect(o); renderSwPending(); } }; });
 }
 
 
@@ -855,7 +893,7 @@ function renderLpCoin() {
   const box = $("lpCoin");
   if (!box || !lpSel || !lastSto) return;
   const c = curveOf(lastSto, lpSel), sym = tokSym(c.asset);
-  const mine = lpRead(LS_LPO, []).filter((o) => String(o.pid) === String(c.id) && !o.done);
+  const mine = myOrders(LS_LPO).filter((o) => String(o.pid) === String(c.id) && !o.done);
   const side = Number(($("lpSide") || {}).value || 1);
   const inputs = box.dataset.for === String(c.id);
   if (!inputs) {
@@ -913,7 +951,7 @@ function renderLpCoin() {
     { q: side === 1 ? tokFromUnits(q, c.asset) + " " + sym : fromUnits(q) + " NADO", f: side === 1 ? LT("feeSealed", "sealed NADO") : LT("feeBurned", "burned coins") })) : "");
   set("lpMine", mine.length ? mine.map((o) => `<div class="row small"><span>${esc(o.side === 1 ? LT("buy", "Buy") : LT("sell", "Sell"))} ·
       ${esc(o.side === 1 ? fromUnits(BigInt(o.units)) + " NADO" : tokFromUnits(BigInt(o.units), c.asset) + " " + sym)} · ${esc(LT("block", "block {b}", { b: o.at }))}</span>
-      <button class="ghost" data-claim="${o.oid}">${esc(LT("claim", "Claim"))}</button></div>`).join("")
+      ${orderAsked(o, dapp.cursor) ? `<span class="dim">${esc(LT("swCollecting", "collecting…"))}</span>` : `<button class="ghost" data-claim="${o.oid}">${esc(LT("claim", "Claim"))}</button>`}</div>`).join("")
     : `<p class="small dim">${esc(LT("noOrders", "No open orders on this coin."))}</p>`);
   box.querySelectorAll("[data-claim]").forEach((b) => { b.onclick = () => lpClaim(Number(b.getAttribute("data-claim")), c); });
   // its chart and trades: a curve's fills land at the block its batch cleared, at that batch's one price
@@ -927,7 +965,7 @@ async function lpOrder() {
   if (u < LP_FEE) return alertBar(LT("tooSmall", "An order is at least {n}.", { n: side === 1 ? fromUnits(LP_FEE) + " NADO" : tokFromUnits(LP_FEE, c.asset) + " " + sym }));
   if (u >= 1n << 31n) return alertBar(LT("tooBig", "That order is too large for one batch — split it."));
   const oid = randId();
-  const os = lpRead(LS_LPO, []); os.push({ oid, pid: c.id, side, units: String(u), at: dapp.cursor, asset: c.asset }); lpWrite(LS_LPO, os);
+  const os = lpRead(LS_LPO, []); os.push({ oid, pid: c.id, side, units: String(u), at: dapp.cursor, asset: c.asset, me: dapp.me }); lpWrite(LS_LPO, os);
   if (side === 1) dapp.call("buy", [c.id, oid, Number(u)], u * UNIT, LT("callBuy", "buy {s} with {n} NADO", { s: sym, n: fromUnits(u) }), { phase: "lpbuy", id: oid });
   else dapp.call("sell", [c.id, oid, Number(u)], u * UNIT, LT("callSell", "sell {n} {s}", { s: sym, n: tokFromUnits(u, c.asset) }), { phase: "lpsell", id: oid }, { asset: c.asset });
 }
@@ -938,7 +976,7 @@ function lpClaim(oid, c) {
   if (o && c.kind === 1 && lpInWindow(c) && Number(o.at) >= c.lblk && Number(o.at) < c.lblk + LP_WINDOW)
     return alertBar(LT("notYetWin", "The opening batch is still open — claim after block {b}.", { b: c.lblk + LP_WINDOW }));
   dapp.call("claim", [oid, BigInt(c.asset)], null, LT("callClaim", "claim order {o}", { o: oid }), { phase: "lpclaim", id: oid });
-  if (o) { o.done = true; lpWrite(LS_LPO, os); }
+  saveOrder(LS_LPO, oid, { askedAt: dapp.cursor });      // asked, not collected: the chain says when it is (orderStep)
 }
 
 // ---- create: three steps, each read back from the chain ----
@@ -3781,6 +3819,7 @@ dapp.onReturn((pend, ok, err, err2, txid) => {
   if (pend && pend.phase === "htlc_lock" && pend.otc && ok && /^[0-9a-f]{16,}$/.test(txid || "")) { otcKeepLock(pend.otc, txid, pend.to); SWAP[pend.otc] = null; }
   if (pend && pend.phase === "bind" && pend.otc && !ok) otcSaveRec(pend.otc, { bindAt: 0 });   // not signed: offer it again
   if (pend && pend.poolId != null) sel = String(pend.poolId);
+  orderAnswered(pend, ok);
   if (pend && !ok && pend.posId != null) lpWrite(LQ_WAIT, null);     // a declined step is offered again at once
   dapp.showReturn(pend, ok, err, {
     open: LT("rtOpen", "Pool opened — confirming…"),
