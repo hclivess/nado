@@ -104,7 +104,9 @@ PINS = {
     # node held for 83562ce0cf5ee023... hashed to it): an order is taken in parts (#236) — fill_part / arm added, a part
     # releasing back to its order, fill / bind / settle refusing what a part changes; a whole swap byte-identical, and an
     # in-place upgrade mid-swap changes nothing (tests/test_an_order_fills_in_parts_each_under_its_own_secret.py).
-    "otc": "2229337cd6693fb4c9c22e86cf4a8bab",
+    # otc, re-pinned DELIBERATELY on 2026-12-31 (old pin 2229337cd6693fb4c9c22e86cf4a8bab): a released buy order closes and
+    # pays its maker instead of going back on the book under the same secret (tests/test_otc_order_book_contract.py, C2).
+    "otc": "1be34b74641bff3ba6d64e69e4504ad4",
     # pets, re-pinned DELIBERATELY on 2026-12-21 (old pin 25fc06c764e9425ed2038e323bf31570): #249 deterministic rules —
     # the gene is H(egg id) and the price follows its tier, training is a progress meter, battles are open and settle on
     # accept, finds and rerolls follow public counters. In-place upgrade of cid 46490de9...

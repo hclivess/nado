@@ -625,9 +625,9 @@ def build():
     # whoever funded its escrow (ASK -> maker, filled BID -> taker), callable by anybody, never trapped.
     # release(o) — maker only: a fill costs nothing, so a taker who fills and never performs would otherwise
     # lock the order (and, for a BID, the maker's foreign lock) for the whole window. If NO NADO leg has been
-    # bound within FILL_WINDOW blocks of the fill, the maker may put the order back to OPEN. Safe in both
-    # kinds: for a BID the taker owes the NADO lock (none bound = they did nothing); for an ASK the maker
-    # owes it and locks FIRST, so with none bound no taker can have funded a foreign leg against it yet.
+    # bound within FILL_WINDOW blocks of the fill, the maker may end that fill. An ASK goes back to OPEN: its maker
+    # locks FIRST, so with none bound no taker can have funded a foreign leg against it yet. A BID closes: its
+    # maker may have locked the coin already, and an order put back on the book would reuse that lock's secret.
     # 2026-08-29: the first real taker filled a mainnet bid and walked; this is what that taught.
     with c.method("release") as m:
         o = m.arg(0)
@@ -643,6 +643,10 @@ def build():
         m.label("tbdone")
         m.slot(TB, o).set(m.const(0))
         m.jnz(m.slot(PARENT, o).get() != 0, "part")
+        # INVARIANT (2026-12-31): a BID is never reopened. Its maker's foreign lock is addressed under the order's one
+        # secret, and this contract cannot see whether it exists: a second fill under the same secret would open two
+        # locks with one key. It closes like a part does, with parent 0 (never OPEN): bounty and collateral go to the maker.
+        m.jnz(m.slot(KIND, o).get() == BID, "part")
         m.slot(TAKER, o).set(m.const(0))
         m.slot(TADR, o).set(m.const(0))
         m.slot(FREF, o).set(m.const(0))

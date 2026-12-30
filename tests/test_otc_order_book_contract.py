@@ -166,19 +166,33 @@ ok(refused(C, "release", [88]), "the taker cannot release (only the maker)")
 st.cursor = st.cursor + O.FILL_WINDOW + 1
 ok(refused(R, "release", [88]), "a stranger cannot release")
 ab = st.bridge[A]; call(A, "release", [88])
-ok(rd(O.ST, 88) == O.OPEN and rd(O.TAKER, 88) == 0 and rd(O.FILLH, 88) == 0, "after the window the maker releases: OPEN again, taker cleared")
+ok(rd(O.ST, 88) == O.CANCELLED, "a released BID closes: its maker may hold a coin lock under this secret, so it is never offered again")
 ok(st.bridge[A] == ab + bond(88) and rd(O.TB, 88) == 0, "…and the walker's bond went to the maker: lockouts are not free")
-rb = st.bridge[R]; call(R, "fill", [88, "0xtaker88b", "pending"], bond(88))
-ok(rd(O.ST, 88) == O.FILLED and rd(O.TAKER, 88) == zkvm_addr_digest(R), "a released order can be filled by someone else")
-call(R, "bind", [88, "l1:htlc:88"])
+ok(refused(R, "fill", [88, "0xtaker88b", "pending"], bond(88)), "nobody can fill the released BID under the same secret")
+ok(refused(A, "cancel", [88]) and refused(A, "release", [88]), "…and it pays nothing a second time")
+# what a released BID held for its maker goes home, exactly once
+st.cursor = 100; post(87, O.BID); call(R, "boost", [87], 5 * 10 ** 9)
+call(C, "fill", [87, "0xtaker87", "pending"], bond(87))
+held = rd(O.BNTY, 87) + rd(O.PHELD, 87); st.cursor += O.FILL_WINDOW + 1
+ab = st.bridge[A]; call(A, "release", [87])
+ok(held > 0 and st.bridge[A] == ab + held + bond(87) and rd(O.BNTY, 87) == rd(O.PHELD, 87) == 0, "a released BID pays its bounty and collateral back to the maker")
+# an ASK is put back on the book: its maker locks first, so nothing can exist against it yet
+st.cursor = 100; post(86, O.ASK); call(C, "fill", [86, "0xtaker86", "pending"])
+st.cursor += O.FILL_WINDOW + 1; call(A, "release", [86])
+ok(rd(O.ST, 86) == O.OPEN and rd(O.TAKER, 86) == 0 and rd(O.FILLH, 86) == 0, "after the window the maker releases an ASK: OPEN again, taker cleared")
+call(R, "fill", [86, "0xtaker86b", "pending"])
+ok(rd(O.ST, 86) == O.FILLED and rd(O.TAKER, 86) == zkvm_addr_digest(R), "a released ASK can be filled by someone else")
+st.cursor = 100; post(88 + 1, O.BID)
+call(R, "fill", [89, "0xtaker89", "pending"], bond(89)); rb = st.bridge[R] + bond(89)
+call(R, "bind", [89, "l1:htlc:89"])
 # Review 2026-09-23 (medium): bind used to hand the bond back at once, so bind(o, junk) was a free exit that
 # also made release impossible. The bond now stays escrowed (attributed to the taker for a reroll refund)
-# until settle / expire / release. Order 88 is never closed below, so its bond is part of the pot from here on.
-HELD88 = bond(88)
-ok(st.bridge[R] == rb - HELD88 and rd(O.TB, 88) == HELD88,
+# until settle / expire / release. Order 89 is never closed below, so its bond is part of the pot from here on.
+HELD89 = bond(89)
+ok(st.bridge[R] == rb - HELD89 and rd(O.TB, 89) == HELD89,
    "binding the NADO leg keeps the taker's bond escrowed until settle/expire/release")
 st.cursor = st.cursor + O.FILL_WINDOW + 1
-ok(refused(A, "release", [88]), "once the NADO leg is bound, release is impossible — someone has money at risk")
+ok(refused(A, "release", [89]), "once the NADO leg is bound, release is impossible — someone has money at risk")
 st.cursor = 100
 
 # ---- D. BID is symmetric ---------------------------------------------------------------------------
@@ -189,7 +203,7 @@ call(C, "fill", [3, "bc1qtaker3", "btc:lock:3"], bond(3))
 ok(refused(A, "bind", [3, "l1:htlc:3"]), "BID: the maker does not owe the NADO leg, so cannot bind it")
 call(C, "bind", [3, "l1:htlc:3"])
 ok(rd(O.HID, 3) == zkvm_addr_digest("l1:htlc:3"), "BID: the taker records the L1 HTLC they funded")
-ok(rd(O.ST, 3) == O.FILLED and st.bridge.get(cid, 0) == HELD88 + bond(3), "bid fill escrows nothing but the taker bond (order 88's bound bond is still held)")
+ok(rd(O.ST, 3) == O.FILLED and st.bridge.get(cid, 0) == HELD89 + bond(3), "bid fill escrows nothing but the taker bond (order 89's bound bond is still held)")
 call(A, "settle", [3] + O.preimage_limbs(secret(3)))
 ok(rd(O.ST, 3) == O.SETTLED, "bid closes on the preimage")
 
@@ -254,7 +268,7 @@ st.cursor = 100
 call(A, "post_intra", [15, 0, 10 ** 10, aid, 5, EXPN], 10 ** 10)          # native give, left open
 call(A, "post_intra", [16, aid, 10, 0, 10 ** 10, EXPN], 10, asset=aid)    # asset give, left open
 ref2 = O.escrow_refunds(st.contracts[cid]["storage"], st.zk_addrs)
-ok(ref2 == {A: 10 ** 10, R: HELD88}, f"attribution: the native intra escrow plus the bound taker bond: {ref2}")
+ok(ref2 == {A: 10 ** 10, R: HELD89}, f"attribution: the native intra escrow plus the bound taker bond: {ref2}")
 ok(sum(ref2.values()) == st.bridge.get(cid, 0), "attribution still sums EXACTLY to the contract's native pot")
 ok(sum(st.bridge.values()) == supply0, "native supply conserved across the intra section too")
 
@@ -294,7 +308,7 @@ post(24, O.ASK)
 call(R, "boost", [24], 7 * 10 ** 8)
 call(A, "boost", [16], 3 * 10 ** 8)                        # o16 = the asset-intra order left open in H4
 ref3 = O.escrow_refunds(st.contracts[cid]["storage"], st.zk_addrs)
-ok(ref3 == {A: 10 ** 10 + 7 * 10 ** 8 + 3 * 10 ** 8, R: HELD88},
+ok(ref3 == {A: 10 ** 10 + 7 * 10 ** 8 + 3 * 10 ** 8, R: HELD89},
    f"attribution: the intra escrow plus live bounties to the maker, the bound bond to its taker: {ref3}")
 ok(sum(ref3.values()) == st.bridge.get(cid, 0), "attribution == the contract's native pot, exactly")
 ok(sum(st.bridge.values()) == supply0, "native supply conserved through the bounty section")

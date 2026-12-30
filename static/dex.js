@@ -2273,7 +2273,7 @@ function swapPlan(od, S) {
     return P({ wait: LT("pWaitArm", "Waiting for the maker's page to accept this part and give it a secret of its own"), step: 2 });
   }
   // a fill costs nothing: if the taker never bound the NADO leg within the fill window, the maker may
-  // release the order back to open (contract: release). Before that, say how long is left.
+  // release it (contract: release): a sell order goes back to open, a buy order closes. Before that, say how long is left.
   if (isMaker && !od.hid) {
     const fillh = Number(od.fillh || 0), left = fillh ? fillh + 600 - (dapp.cursor || 0) : 600;
     const takerOwesNado = !sells;
@@ -2860,7 +2860,8 @@ async function otcAction(what, o, btn) {
     const now = await probeSwap(od), mine = (await ownLock(od)) || (await findOwnLock(od));
     if (now.foreign !== "none" || od.hid || mine || mine === null) return alertBar(LT("relLocked", "A lock may still exist for this order, so it stays as it is. Take your coins back first, then release it."));
     if (!await uiConfirm({ title: LT("relTitle", "Release order #{o}?", { o }),
-      body: LT("relBody", "The taker never locked, so their fill ends and the order goes back on the book for anyone to take."),
+      // INVARIANT: a buy order closes when it is released (contract: release), because its coin lock would share the secret
+      body: od.kind === OTC_BID ? LT("relBodyBuy", "The taker never locked, so their fill ends and this order closes. Post a new one whenever you like: it gets a secret of its own.") : LT("relBody", "The taker never locked, so their fill ends and the order goes back on the book for anyone to take."),
       rows: [{ k: LT("rowOrder", "Order"), v: terms }], confirmText: LT("relOk", "Release"), cancelText: LT("notNow", "Not now") })) return;
     return dapp.call("release", [o], null, LT("callRelease", "Releasing #{o}…", { o }), { otc: o }, { cid: OTC_CID });
   }
