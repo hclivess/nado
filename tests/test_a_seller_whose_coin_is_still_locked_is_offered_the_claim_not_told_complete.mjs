@@ -18,7 +18,7 @@ const plan = (me, chain, coin, left) => {
     rawToNado: (r) => String(Number(r) / 1e10), otcLeft: () => left, blocksToTime: (n) => n + " blocks",
     otcArmed: () => true, otcOrders: () => [], otcPartFair: () => true,
   };
-  return new Function(...Object.keys(env), cut("function swapPlan(", "const STEPS") + "return swapPlan;")(...Object.values(env));
+  return new Function(...Object.keys(env), cut("const utcMinute", "const STEPS") + "return swapPlan;")(...Object.values(env));
 };
 const now = Math.floor(Date.now() / 1000), later = String(now + 2 * 86400), past = String(now - 60);
 const secret = "ab".repeat(32);

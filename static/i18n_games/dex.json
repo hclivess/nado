@@ -751,7 +751,17 @@
   "dex.pCollectBy": "Your {a} is waiting for you. Collect it by {d}.",
   "dex.pCollectFee": "Your {a} is waiting for you. Collect it by {d}. The network fee is small and paid in {g}, so keep a little {g} in your wallet.",
   "dex.pFeeAhead": "To collect your {a} at the end, keep a little {g} in your wallet for the network fee.",
-  "dex.ethFeeLow": "The network fee is about {e} ETH and this wallet holds {b} ETH. Send it a little ETH, then press the button again."
+  "dex.ethFeeLow": "The network fee is about {e} ETH and this wallet holds {b} ETH. Send it a little ETH, then press the button again.",
+  "dex.hReused": "already used by another order",
+  "dex.hashTwice": "This order shares its secret with another order of the same person, so it is not safe to use. Your coins stay with you.",
+  "dex.lockBad": "The NADO lock on this order is not the one agreed: {m}. Nothing was sent.",
+  "dex.lockLate": "Too little time is left on the NADO lock to finish this safely. Nothing was sent.",
+  "dex.lockUnread": "The NADO lock could not be read right now. Nothing was sent. Try again in a minute.",
+  "dex.pConfirming": "{a} is on its way and waits for its first confirmation",
+  "dex.pTakerLate": "The other side has not locked in time. Your {a} is yours to reclaim from {d}.",
+  "dex.relLocked": "A lock may still exist for this order, so it stays as it is. Take your coins back first, then release it.",
+  "dex.pLockBad": "Their NADO lock is not the one agreed: {m}. Your coins stay with you.",
+  "dex.pLockBadYours": "Your NADO lock is not the one agreed: {m}. You can take it back when it ends."
  },
  "cs": {
   "dex.followX": "Sledovat @nadochain na X",
@@ -1505,7 +1515,17 @@
   "dex.pCollectBy": "Čeká na tebe {a}. Vyzvedni si je do {d}.",
   "dex.pCollectFee": "Čeká na tebe {a}. Vyzvedni si je do {d}. Síťový poplatek je malý a platí se v {g}, měj proto v peněžence trochu {g}.",
   "dex.pFeeAhead": "Na závěrečné vyzvednutí {a} si nech v peněžence trochu {g} na síťový poplatek.",
-  "dex.ethFeeLow": "Síťový poplatek je asi {e} ETH a v této peněžence je {b} ETH. Pošli do ní trochu ETH a stiskni tlačítko znovu."
+  "dex.ethFeeLow": "Síťový poplatek je asi {e} ETH a v této peněžence je {b} ETH. Pošli do ní trochu ETH a stiskni tlačítko znovu.",
+  "dex.hReused": "už použito v jiné objednávce",
+  "dex.hashTwice": "Tato objednávka sdílí tajný kód s jinou objednávkou téže osoby, takže není bezpečná. Tvé mince zůstávají u tebe.",
+  "dex.lockBad": "Zámek NADO u této objednávky neodpovídá dohodě: {m}. Nic nebylo odesláno.",
+  "dex.lockLate": "Na zámku NADO zbývá příliš málo času na bezpečné dokončení. Nic nebylo odesláno.",
+  "dex.lockUnread": "Zámek NADO teď nejde přečíst. Nic nebylo odesláno. Zkus to znovu za minutu.",
+  "dex.pConfirming": "{a} je na cestě a čeká na první potvrzení",
+  "dex.pTakerLate": "Druhá strana nestihla zamknout včas. Svých {a} si můžeš vzít zpět od {d}.",
+  "dex.relLocked": "Pro tuto objednávku možná ještě existuje zámek, proto zůstává beze změny. Nejdřív si vezmi zpět své mince, pak ji uvolni.",
+  "dex.pLockBad": "Jejich zámek NADO neodpovídá dohodě: {m}. Tvé mince zůstávají u tebe.",
+  "dex.pLockBadYours": "Tvůj zámek NADO neodpovídá dohodě: {m}. Po jeho skončení si ho můžeš vzít zpět."
  },
  "es": {
   "dex.followX": "Sigue a @nadochain en X",
@@ -2259,7 +2279,17 @@
   "dex.pCollectBy": "Tus {a} te esperan. Cóbralos antes del {d}.",
   "dex.pCollectFee": "Tus {a} te esperan. Cóbralos antes del {d}. La comisión de red es pequeña y se paga en {g}, así que ten un poco de {g} en tu cartera.",
   "dex.pFeeAhead": "Para cobrar tus {a} al final, ten un poco de {g} en tu cartera para la comisión de red.",
-  "dex.ethFeeLow": "La comisión de red es de unos {e} ETH y esta cartera tiene {b} ETH. Envíale un poco de ETH y pulsa de nuevo el botón."
+  "dex.ethFeeLow": "La comisión de red es de unos {e} ETH y esta cartera tiene {b} ETH. Envíale un poco de ETH y pulsa de nuevo el botón.",
+  "dex.hReused": "ya usado en otra orden",
+  "dex.hashTwice": "Esta orden comparte su secreto con otra orden de la misma persona, así que no es segura. Tus monedas se quedan contigo.",
+  "dex.lockBad": "El bloqueo de NADO de esta orden no es el acordado: {m}. No se ha enviado nada.",
+  "dex.lockLate": "Queda muy poco tiempo en el bloqueo de NADO para terminar con seguridad. No se ha enviado nada.",
+  "dex.lockUnread": "Ahora mismo no se puede leer el bloqueo de NADO. No se ha enviado nada. Inténtalo de nuevo en un minuto.",
+  "dex.pConfirming": "{a} está en camino y espera su primera confirmación",
+  "dex.pTakerLate": "La otra parte no bloqueó a tiempo. Puedes recuperar tus {a} a partir del {d}.",
+  "dex.relLocked": "Puede que aún exista un bloqueo para esta orden, así que queda como está. Recupera primero tus monedas y luego libérala.",
+  "dex.pLockBad": "Su bloqueo de NADO no es el acordado: {m}. Tus monedas se quedan contigo.",
+  "dex.pLockBadYours": "Tu bloqueo de NADO no es el acordado: {m}. Puedes recuperarlo cuando termine."
  },
  "pt": {
   "dex.followX": "Seguir @nadochain no X",
@@ -3013,7 +3043,17 @@
   "dex.pCollectBy": "Seus {a} estão à sua espera. Receba até {d}.",
   "dex.pCollectFee": "Seus {a} estão à sua espera. Receba até {d}. A taxa de rede é pequena e paga em {g}, então mantenha um pouco de {g} na carteira.",
   "dex.pFeeAhead": "Para receber seus {a} no final, mantenha um pouco de {g} na carteira para a taxa de rede.",
-  "dex.ethFeeLow": "A taxa de rede é de cerca de {e} ETH e esta carteira tem {b} ETH. Envie um pouco de ETH para ela e pressione o botão de novo."
+  "dex.ethFeeLow": "A taxa de rede é de cerca de {e} ETH e esta carteira tem {b} ETH. Envie um pouco de ETH para ela e pressione o botão de novo.",
+  "dex.hReused": "já usado em outra ordem",
+  "dex.hashTwice": "Esta ordem compartilha o segredo com outra ordem da mesma pessoa, por isso não é segura. Suas moedas ficam com você.",
+  "dex.lockBad": "O bloqueio de NADO desta ordem não é o combinado: {m}. Nada foi enviado.",
+  "dex.lockLate": "Resta pouco tempo no bloqueio de NADO para concluir com segurança. Nada foi enviado.",
+  "dex.lockUnread": "Não foi possível ler o bloqueio de NADO agora. Nada foi enviado. Tente de novo em um minuto.",
+  "dex.pConfirming": "{a} está a caminho e aguarda a primeira confirmação",
+  "dex.pTakerLate": "A outra parte não bloqueou a tempo. Você pode recuperar seus {a} a partir de {d}.",
+  "dex.relLocked": "Talvez ainda exista um bloqueio para esta ordem, então ela fica como está. Recupere primeiro suas moedas e depois libere-a.",
+  "dex.pLockBad": "O bloqueio de NADO da outra parte não é o combinado: {m}. Suas moedas ficam com você.",
+  "dex.pLockBadYours": "Seu bloqueio de NADO não é o combinado: {m}. Você pode recuperá-lo quando terminar."
  },
  "fr": {
   "dex.followX": "Suivre @nadochain sur X",
@@ -3767,7 +3807,17 @@
   "dex.pCollectBy": "Vos {a} vous attendent. Récupérez-les avant le {d}.",
   "dex.pCollectFee": "Vos {a} vous attendent. Récupérez-les avant le {d}. Les frais de réseau sont faibles et payés en {g} : gardez un peu de {g} dans votre portefeuille.",
   "dex.pFeeAhead": "Pour récupérer vos {a} à la fin, gardez un peu de {g} dans votre portefeuille pour les frais de réseau.",
-  "dex.ethFeeLow": "Les frais de réseau sont d'environ {e} ETH et ce portefeuille contient {b} ETH. Envoyez-y un peu d'ETH, puis appuyez de nouveau sur le bouton."
+  "dex.ethFeeLow": "Les frais de réseau sont d'environ {e} ETH et ce portefeuille contient {b} ETH. Envoyez-y un peu d'ETH, puis appuyez de nouveau sur le bouton.",
+  "dex.hReused": "déjà utilisé par un autre ordre",
+  "dex.hashTwice": "Cet ordre partage son secret avec un autre ordre de la même personne, il n'est donc pas sûr. Tes pièces restent chez toi.",
+  "dex.lockBad": "Le verrou NADO de cet ordre n'est pas celui convenu : {m}. Rien n'a été envoyé.",
+  "dex.lockLate": "Il reste trop peu de temps sur le verrou NADO pour terminer en sécurité. Rien n'a été envoyé.",
+  "dex.lockUnread": "Le verrou NADO est illisible pour le moment. Rien n'a été envoyé. Réessaie dans une minute.",
+  "dex.pConfirming": "{a} est en route et attend sa première confirmation",
+  "dex.pTakerLate": "L'autre partie n'a pas verrouillé à temps. Tu peux récupérer tes {a} à partir du {d}.",
+  "dex.relLocked": "Un verrou existe peut-être encore pour cet ordre, il reste donc tel quel. Récupère d'abord tes pièces, puis libère-le.",
+  "dex.pLockBad": "Son verrou NADO n'est pas celui convenu : {m}. Tes pièces restent chez toi.",
+  "dex.pLockBadYours": "Ton verrou NADO n'est pas celui convenu : {m}. Tu pourras le récupérer à son terme."
  },
  "de": {
   "dex.followX": "@nadochain auf X folgen",
@@ -4521,7 +4571,17 @@
   "dex.pCollectBy": "Deine {a} warten auf dich. Hole sie bis {d} ab.",
   "dex.pCollectFee": "Deine {a} warten auf dich. Hole sie bis {d} ab. Die Netzwerkgebühr ist klein und wird in {g} bezahlt, halte also etwas {g} in deiner Wallet bereit.",
   "dex.pFeeAhead": "Um deine {a} am Ende abzuholen, halte etwas {g} für die Netzwerkgebühr in deiner Wallet bereit.",
-  "dex.ethFeeLow": "Die Netzwerkgebühr beträgt etwa {e} ETH, und diese Wallet enthält {b} ETH. Sende etwas ETH dorthin und drücke den Knopf erneut."
+  "dex.ethFeeLow": "Die Netzwerkgebühr beträgt etwa {e} ETH, und diese Wallet enthält {b} ETH. Sende etwas ETH dorthin und drücke den Knopf erneut.",
+  "dex.hReused": "bereits von einer anderen Order verwendet",
+  "dex.hashTwice": "Diese Order teilt ihr Geheimnis mit einer anderen Order derselben Person und ist daher nicht sicher. Deine Coins bleiben bei dir.",
+  "dex.lockBad": "Die NADO-Sperre dieser Order ist nicht die vereinbarte: {m}. Es wurde nichts gesendet.",
+  "dex.lockLate": "Die NADO-Sperre läuft zu bald ab, um das sicher abzuschließen. Es wurde nichts gesendet.",
+  "dex.lockUnread": "Die NADO-Sperre ist gerade nicht lesbar. Es wurde nichts gesendet. Versuch es in einer Minute noch einmal.",
+  "dex.pConfirming": "{a} ist unterwegs und wartet auf die erste Bestätigung",
+  "dex.pTakerLate": "Die Gegenseite hat nicht rechtzeitig gesperrt. Deine {a} kannst du ab {d} zurückholen.",
+  "dex.relLocked": "Für diese Order besteht möglicherweise noch eine Sperre, daher bleibt sie unverändert. Hol zuerst deine Coins zurück und gib sie dann frei.",
+  "dex.pLockBad": "Die NADO-Sperre der Gegenseite ist nicht die vereinbarte: {m}. Deine Coins bleiben bei dir.",
+  "dex.pLockBadYours": "Deine NADO-Sperre ist nicht die vereinbarte: {m}. Du kannst sie nach Ablauf zurückholen."
  },
  "it": {
   "dex.followX": "Segui @nadochain su X",
@@ -5275,7 +5335,17 @@
   "dex.pCollectBy": "I tuoi {a} ti aspettano. Ritirali entro il {d}.",
   "dex.pCollectFee": "I tuoi {a} ti aspettano. Ritirali entro il {d}. La commissione di rete è piccola e si paga in {g}, quindi tieni un po' di {g} nel portafoglio.",
   "dex.pFeeAhead": "Per ritirare i tuoi {a} alla fine, tieni un po' di {g} nel portafoglio per la commissione di rete.",
-  "dex.ethFeeLow": "La commissione di rete è di circa {e} ETH e questo portafoglio contiene {b} ETH. Invia un po' di ETH, poi premi di nuovo il pulsante."
+  "dex.ethFeeLow": "La commissione di rete è di circa {e} ETH e questo portafoglio contiene {b} ETH. Invia un po' di ETH, poi premi di nuovo il pulsante.",
+  "dex.hReused": "già usato in un altro ordine",
+  "dex.hashTwice": "Questo ordine condivide il segreto con un altro ordine della stessa persona, quindi non è sicuro. Le tue monete restano a te.",
+  "dex.lockBad": "Il blocco NADO di questo ordine non è quello concordato: {m}. Non è stato inviato nulla.",
+  "dex.lockLate": "Sul blocco NADO resta troppo poco tempo per finire in sicurezza. Non è stato inviato nulla.",
+  "dex.lockUnread": "Al momento il blocco NADO non è leggibile. Non è stato inviato nulla. Riprova tra un minuto.",
+  "dex.pConfirming": "{a} è in arrivo e attende la prima conferma",
+  "dex.pTakerLate": "L'altra parte non ha bloccato in tempo. Puoi riprendere i tuoi {a} dal {d}.",
+  "dex.relLocked": "Per questo ordine potrebbe esistere ancora un blocco, quindi resta com'è. Riprendi prima le tue monete, poi rilascialo.",
+  "dex.pLockBad": "Il blocco NADO dell'altra parte non è quello concordato: {m}. Le tue monete restano a te.",
+  "dex.pLockBadYours": "Il tuo blocco NADO non è quello concordato: {m}. Puoi riprenderlo alla scadenza."
  },
  "ru": {
   "dex.followX": "Подписаться на @nadochain в X",
@@ -6029,7 +6099,17 @@
   "dex.pCollectBy": "Ваши {a} ждут вас. Заберите их до {d}.",
   "dex.pCollectFee": "Ваши {a} ждут вас. Заберите их до {d}. Комиссия сети небольшая и платится в {g}, поэтому держите в кошельке немного {g}.",
   "dex.pFeeAhead": "Чтобы в конце забрать {a}, держите в кошельке немного {g} на комиссию сети.",
-  "dex.ethFeeLow": "Комиссия сети около {e} ETH, а в этом кошельке {b} ETH. Отправьте на него немного ETH и нажмите кнопку снова."
+  "dex.ethFeeLow": "Комиссия сети около {e} ETH, а в этом кошельке {b} ETH. Отправьте на него немного ETH и нажмите кнопку снова.",
+  "dex.hReused": "уже использован в другом ордере",
+  "dex.hashTwice": "У этого ордера тот же секрет, что и у другого ордера этого человека, поэтому он небезопасен. Твои монеты остаются у тебя.",
+  "dex.lockBad": "Блокировка NADO в этом ордере не та, о которой договорились: {m}. Ничего не отправлено.",
+  "dex.lockLate": "До конца блокировки NADO слишком мало времени, чтобы завершить безопасно. Ничего не отправлено.",
+  "dex.lockUnread": "Сейчас не удаётся прочитать блокировку NADO. Ничего не отправлено. Попробуй ещё раз через минуту.",
+  "dex.pConfirming": "{a} в пути, ожидается первое подтверждение",
+  "dex.pTakerLate": "Другая сторона не успела заблокировать средства. Твои {a} можно вернуть с {d}.",
+  "dex.relLocked": "Для этого ордера ещё может существовать блокировка, поэтому он остаётся как есть. Сначала верни свои монеты, затем освободи его.",
+  "dex.pLockBad": "Блокировка NADO другой стороны не та, о которой договорились: {m}. Твои монеты остаются у тебя.",
+  "dex.pLockBadYours": "Твоя блокировка NADO не та, о которой договорились: {m}. Её можно вернуть, когда она закончится."
  },
  "zh": {
   "dex.followX": "在 X 上关注 @nadochain",
@@ -6783,7 +6863,17 @@
   "dex.pCollectBy": "您的 {a} 正等您领取。请在 {d} 前领取。",
   "dex.pCollectFee": "您的 {a} 正等您领取。请在 {d} 前领取。网络手续费很少，以 {g} 支付，请在钱包中留一点 {g}。",
   "dex.pFeeAhead": "为了最后领取 {a}，请在钱包中留一点 {g} 支付网络手续费。",
-  "dex.ethFeeLow": "网络手续费约为 {e} ETH，而此钱包有 {b} ETH。请转入少量 ETH，然后再按一次按钮。"
+  "dex.ethFeeLow": "网络手续费约为 {e} ETH，而此钱包有 {b} ETH。请转入少量 ETH，然后再按一次按钮。",
+  "dex.hReused": "已被另一个订单使用",
+  "dex.hashTwice": "此订单与同一用户的另一个订单共用同一个密钥，因此不安全。你的币仍在你手中。",
+  "dex.lockBad": "此订单的 NADO 锁定与约定不符：{m}。没有发送任何内容。",
+  "dex.lockLate": "NADO 锁定的剩余时间太短，无法安全完成。没有发送任何内容。",
+  "dex.lockUnread": "目前无法读取 NADO 锁定。没有发送任何内容。请一分钟后重试。",
+  "dex.pConfirming": "{a} 正在途中，等待首次确认",
+  "dex.pTakerLate": "对方未能及时锁定。你可以从 {d} 起取回你的 {a}。",
+  "dex.relLocked": "此订单可能仍有锁定，因此保持不变。请先取回你的币，再释放订单。",
+  "dex.pLockBad": "对方的 NADO 锁定与约定不符：{m}。你的币仍在你手中。",
+  "dex.pLockBadYours": "你的 NADO 锁定与约定不符：{m}。到期后你可以取回。"
  },
  "ja": {
   "dex.followX": "X で @nadochain をフォロー",
@@ -7537,7 +7627,17 @@
   "dex.pCollectBy": "{a} があなたを待っています。{d} までに受け取ってください。",
   "dex.pCollectFee": "{a} があなたを待っています。{d} までに受け取ってください。ネットワーク手数料は少額で {g} で支払うため、ウォレットに少し {g} を入れておいてください。",
   "dex.pFeeAhead": "最後に {a} を受け取るため、ネットワーク手数料用の {g} を少しウォレットに入れておいてください。",
-  "dex.ethFeeLow": "ネットワーク手数料は約 {e} ETH で、このウォレットの残高は {b} ETH です。少額の ETH を送ってから、もう一度ボタンを押してください。"
+  "dex.ethFeeLow": "ネットワーク手数料は約 {e} ETH で、このウォレットの残高は {b} ETH です。少額の ETH を送ってから、もう一度ボタンを押してください。",
+  "dex.hReused": "別の注文で使用済み",
+  "dex.hashTwice": "この注文は同じ人の別の注文と秘密を共有しているため、安全ではありません。コインはあなたの手元に残ります。",
+  "dex.lockBad": "この注文の NADO ロックは合意した内容と異なります：{m}。何も送信されていません。",
+  "dex.lockLate": "NADO ロックの残り時間が短く、安全に完了できません。何も送信されていません。",
+  "dex.lockUnread": "現在 NADO ロックを読み取れません。何も送信されていません。1分後にもう一度お試しください。",
+  "dex.pConfirming": "{a} は送信中で、最初の承認を待っています",
+  "dex.pTakerLate": "相手は期限内にロックしませんでした。{a} は {d} から取り戻せます。",
+  "dex.relLocked": "この注文のロックがまだ残っている可能性があるため、そのままにします。先にコインを取り戻してから解放してください。",
+  "dex.pLockBad": "相手の NADO ロックは合意した内容と異なります：{m}。コインはあなたの手元に残ります。",
+  "dex.pLockBadYours": "あなたの NADO ロックは合意した内容と異なります：{m}。期限が来たら取り戻せます。"
  },
  "ko": {
   "dex.followX": "X에서 @nadochain 팔로우",
@@ -8291,7 +8391,17 @@
   "dex.pCollectBy": "{a}이(가) 기다리고 있습니다. {d}까지 받으세요.",
   "dex.pCollectFee": "{a}이(가) 기다리고 있습니다. {d}까지 받으세요. 네트워크 수수료는 적으며 {g}(으)로 지불하므로 지갑에 {g}을(를) 조금 남겨 두세요.",
   "dex.pFeeAhead": "마지막에 {a}을(를) 받으려면 네트워크 수수료로 쓸 {g}을(를) 지갑에 조금 남겨 두세요.",
-  "dex.ethFeeLow": "네트워크 수수료는 약 {e} ETH이고 이 지갑에는 {b} ETH가 있습니다. ETH를 조금 보낸 뒤 버튼을 다시 누르세요."
+  "dex.ethFeeLow": "네트워크 수수료는 약 {e} ETH이고 이 지갑에는 {b} ETH가 있습니다. ETH를 조금 보낸 뒤 버튼을 다시 누르세요.",
+  "dex.hReused": "다른 주문에서 이미 사용됨",
+  "dex.hashTwice": "이 주문은 같은 사람의 다른 주문과 비밀 값을 함께 쓰므로 안전하지 않습니다. 코인은 그대로 보유하고 있습니다.",
+  "dex.lockBad": "이 주문의 NADO 잠금이 합의한 내용과 다릅니다: {m}. 아무것도 전송되지 않았습니다.",
+  "dex.lockLate": "NADO 잠금의 남은 시간이 너무 짧아 안전하게 마칠 수 없습니다. 아무것도 전송되지 않았습니다.",
+  "dex.lockUnread": "지금은 NADO 잠금을 읽을 수 없습니다. 아무것도 전송되지 않았습니다. 1분 후 다시 시도하세요.",
+  "dex.pConfirming": "{a} 전송 중이며 첫 번째 확인을 기다리고 있습니다",
+  "dex.pTakerLate": "상대방이 제때 잠그지 않았습니다. {d}부터 {a}를 돌려받을 수 있습니다.",
+  "dex.relLocked": "이 주문의 잠금이 아직 남아 있을 수 있어 그대로 둡니다. 먼저 코인을 돌려받은 다음 해제하세요.",
+  "dex.pLockBad": "상대방의 NADO 잠금이 합의한 내용과 다릅니다: {m}. 코인은 그대로 보유하고 있습니다.",
+  "dex.pLockBadYours": "내 NADO 잠금이 합의한 내용과 다릅니다: {m}. 기한이 끝나면 돌려받을 수 있습니다."
  },
  "ar": {
   "dex.followX": "تابع @nadochain على X",
@@ -9045,7 +9155,17 @@
   "dex.pCollectBy": "{a} في انتظارك. استلمه قبل {d}.",
   "dex.pCollectFee": "{a} في انتظارك. استلمه قبل {d}. رسوم الشبكة صغيرة وتُدفع بـ {g}، لذا احتفظ بقليل من {g} في محفظتك.",
   "dex.pFeeAhead": "لاستلام {a} في النهاية، احتفظ بقليل من {g} في محفظتك لرسوم الشبكة.",
-  "dex.ethFeeLow": "رسوم الشبكة حوالي {e} ETH وتحتوي هذه المحفظة على {b} ETH. أرسل إليها قليلًا من ETH ثم اضغط الزر مرة أخرى."
+  "dex.ethFeeLow": "رسوم الشبكة حوالي {e} ETH وتحتوي هذه المحفظة على {b} ETH. أرسل إليها قليلًا من ETH ثم اضغط الزر مرة أخرى.",
+  "dex.hReused": "مستخدم بالفعل في أمر آخر",
+  "dex.hashTwice": "يشترك هذا الأمر في سره مع أمر آخر للشخص نفسه، لذلك فهو غير آمن. تبقى عملاتك معك.",
+  "dex.lockBad": "قفل NADO في هذا الأمر ليس القفل المتفق عليه: {m}. لم يُرسل أي شيء.",
+  "dex.lockLate": "الوقت المتبقي على قفل NADO أقل من أن يكتمل هذا بأمان. لم يُرسل أي شيء.",
+  "dex.lockUnread": "تتعذر قراءة قفل NADO الآن. لم يُرسل أي شيء. حاول مرة أخرى بعد دقيقة.",
+  "dex.pConfirming": "{a} في الطريق بانتظار التأكيد الأول",
+  "dex.pTakerLate": "لم يقفل الطرف الآخر في الوقت المحدد. يمكنك استرداد {a} ابتداءً من {d}.",
+  "dex.relLocked": "قد يكون هناك قفل قائم لهذا الأمر، لذلك يبقى كما هو. استرد عملاتك أولاً ثم حرره.",
+  "dex.pLockBad": "قفل NADO لدى الطرف الآخر ليس المتفق عليه: {m}. تبقى عملاتك معك.",
+  "dex.pLockBadYours": "قفل NADO الخاص بك ليس المتفق عليه: {m}. يمكنك استرداده عند انتهائه."
  },
  "hi": {
   "dex.followX": "X पर @nadochain को फ़ॉलो करें",
@@ -9799,7 +9919,17 @@
   "dex.pCollectBy": "आपका {a} आपका इंतज़ार कर रहा है। इसे {d} तक ले लें।",
   "dex.pCollectFee": "आपका {a} आपका इंतज़ार कर रहा है। इसे {d} तक ले लें। नेटवर्क शुल्क छोटा है और {g} में दिया जाता है, इसलिए वॉलेट में थोड़ा {g} रखें।",
   "dex.pFeeAhead": "अंत में अपना {a} लेने के लिए, नेटवर्क शुल्क हेतु वॉलेट में थोड़ा {g} रखें।",
-  "dex.ethFeeLow": "नेटवर्क शुल्क लगभग {e} ETH है और इस वॉलेट में {b} ETH है। इसमें थोड़ा ETH भेजें, फिर बटन दोबारा दबाएँ।"
+  "dex.ethFeeLow": "नेटवर्क शुल्क लगभग {e} ETH है और इस वॉलेट में {b} ETH है। इसमें थोड़ा ETH भेजें, फिर बटन दोबारा दबाएँ।",
+  "dex.hReused": "पहले से किसी दूसरे ऑर्डर में उपयोग हुआ",
+  "dex.hashTwice": "इस ऑर्डर का सीक्रेट उसी व्यक्ति के दूसरे ऑर्डर जैसा है, इसलिए यह सुरक्षित नहीं है। आपके कॉइन आपके पास ही हैं।",
+  "dex.lockBad": "इस ऑर्डर का NADO लॉक तय किया गया लॉक नहीं है: {m}। कुछ भी नहीं भेजा गया।",
+  "dex.lockLate": "इसे सुरक्षित रूप से पूरा करने के लिए NADO लॉक पर बहुत कम समय बचा है। कुछ भी नहीं भेजा गया।",
+  "dex.lockUnread": "NADO लॉक अभी पढ़ा नहीं जा सका। कुछ भी नहीं भेजा गया। एक मिनट में फिर कोशिश करें।",
+  "dex.pConfirming": "{a} रास्ते में है और पहली पुष्टि का इंतज़ार है",
+  "dex.pTakerLate": "दूसरे पक्ष ने समय पर लॉक नहीं किया। आप {d} से अपने {a} वापस ले सकते हैं।",
+  "dex.relLocked": "इस ऑर्डर का लॉक अभी मौजूद हो सकता है, इसलिए यह वैसा ही रहेगा। पहले अपने कॉइन वापस लें, फिर इसे रिलीज़ करें।",
+  "dex.pLockBad": "दूसरे पक्ष का NADO लॉक तय किया गया लॉक नहीं है: {m}। आपके कॉइन आपके पास ही हैं।",
+  "dex.pLockBadYours": "आपका NADO लॉक तय किया गया लॉक नहीं है: {m}। इसके खत्म होने पर आप इसे वापस ले सकते हैं।"
  },
  "tr": {
   "dex.followX": "X'te @nadochain'i takip et",
@@ -10553,7 +10683,17 @@
   "dex.pCollectBy": "{a} seni bekliyor. {d} tarihine kadar al.",
   "dex.pCollectFee": "{a} seni bekliyor. {d} tarihine kadar al. Ağ ücreti düşüktür ve {g} ile ödenir, bu yüzden cüzdanında biraz {g} bulundur.",
   "dex.pFeeAhead": "Sonunda {a} alabilmek için cüzdanında ağ ücretine yetecek biraz {g} bulundur.",
-  "dex.ethFeeLow": "Ağ ücreti yaklaşık {e} ETH ve bu cüzdanda {b} ETH var. Cüzdana biraz ETH gönder, sonra düğmeye yeniden bas."
+  "dex.ethFeeLow": "Ağ ücreti yaklaşık {e} ETH ve bu cüzdanda {b} ETH var. Cüzdana biraz ETH gönder, sonra düğmeye yeniden bas.",
+  "dex.hReused": "başka bir emirde zaten kullanıldı",
+  "dex.hashTwice": "Bu emir, sırrını aynı kişinin başka bir emriyle paylaşıyor, bu yüzden güvenli değil. Coinlerin sende kalır.",
+  "dex.lockBad": "Bu emirdeki NADO kilidi anlaşılan kilit değil: {m}. Hiçbir şey gönderilmedi.",
+  "dex.lockLate": "NADO kilidinde bunu güvenle bitirmek için çok az süre kaldı. Hiçbir şey gönderilmedi.",
+  "dex.lockUnread": "NADO kilidi şu anda okunamıyor. Hiçbir şey gönderilmedi. Bir dakika sonra tekrar dene.",
+  "dex.pConfirming": "{a} yolda ve ilk onayını bekliyor",
+  "dex.pTakerLate": "Karşı taraf zamanında kilitlemedi. {a} tutarını şu tarihten itibaren geri alabilirsin: {d}.",
+  "dex.relLocked": "Bu emir için hâlâ bir kilit olabilir, bu yüzden olduğu gibi kalıyor. Önce coinlerini geri al, sonra emri serbest bırak.",
+  "dex.pLockBad": "Karşı tarafın NADO kilidi anlaşılan kilit değil: {m}. Coinlerin sende kalır.",
+  "dex.pLockBadYours": "NADO kilidin anlaşılan kilit değil: {m}. Süresi bitince geri alabilirsin."
  },
  "id": {
   "dex.followX": "Ikuti @nadochain di X",
@@ -11307,7 +11447,17 @@
   "dex.pCollectBy": "{a} menunggumu. Ambil sebelum {d}.",
   "dex.pCollectFee": "{a} menunggumu. Ambil sebelum {d}. Biaya jaringan kecil dan dibayar dengan {g}, jadi simpan sedikit {g} di dompetmu.",
   "dex.pFeeAhead": "Untuk mengambil {a} di akhir, simpan sedikit {g} di dompetmu untuk biaya jaringan.",
-  "dex.ethFeeLow": "Biaya jaringan sekitar {e} ETH dan dompet ini berisi {b} ETH. Kirim sedikit ETH ke dompet ini, lalu tekan tombolnya lagi."
+  "dex.ethFeeLow": "Biaya jaringan sekitar {e} ETH dan dompet ini berisi {b} ETH. Kirim sedikit ETH ke dompet ini, lalu tekan tombolnya lagi.",
+  "dex.hReused": "sudah dipakai di order lain",
+  "dex.hashTwice": "Order ini memakai rahasia yang sama dengan order lain dari orang yang sama, jadi tidak aman. Koinmu tetap padamu.",
+  "dex.lockBad": "Kunci NADO pada order ini bukan yang disepakati: {m}. Tidak ada yang dikirim.",
+  "dex.lockLate": "Sisa waktu kunci NADO terlalu sedikit untuk menyelesaikan ini dengan aman. Tidak ada yang dikirim.",
+  "dex.lockUnread": "Kunci NADO belum bisa dibaca saat ini. Tidak ada yang dikirim. Coba lagi dalam satu menit.",
+  "dex.pConfirming": "{a} sedang dalam perjalanan dan menunggu konfirmasi pertama",
+  "dex.pTakerLate": "Pihak lain tidak mengunci tepat waktu. {a} milikmu bisa diambil kembali mulai {d}.",
+  "dex.relLocked": "Mungkin masih ada kunci untuk order ini, jadi dibiarkan apa adanya. Ambil kembali koinmu dulu, lalu lepaskan.",
+  "dex.pLockBad": "Kunci NADO mereka bukan yang disepakati: {m}. Koinmu tetap padamu.",
+  "dex.pLockBadYours": "Kunci NADO milikmu bukan yang disepakati: {m}. Kamu bisa mengambilnya kembali saat berakhir."
  },
  "vi": {
   "dex.followX": "Theo dõi @nadochain trên X",
@@ -12061,7 +12211,17 @@
   "dex.pCollectBy": "{a} đang chờ bạn. Hãy nhận trước {d}.",
   "dex.pCollectFee": "{a} đang chờ bạn. Hãy nhận trước {d}. Phí mạng nhỏ và trả bằng {g}, nên hãy giữ một ít {g} trong ví.",
   "dex.pFeeAhead": "Để nhận {a} ở bước cuối, hãy giữ một ít {g} trong ví để trả phí mạng.",
-  "dex.ethFeeLow": "Phí mạng khoảng {e} ETH và ví này có {b} ETH. Hãy gửi thêm một ít ETH vào ví rồi nhấn lại nút."
+  "dex.ethFeeLow": "Phí mạng khoảng {e} ETH và ví này có {b} ETH. Hãy gửi thêm một ít ETH vào ví rồi nhấn lại nút.",
+  "dex.hReused": "đã được dùng cho một lệnh khác",
+  "dex.hashTwice": "Lệnh này dùng chung mã bí mật với một lệnh khác của cùng một người nên không an toàn. Coin vẫn ở chỗ bạn.",
+  "dex.lockBad": "Khóa NADO của lệnh này không đúng như thỏa thuận: {m}. Chưa có gì được gửi đi.",
+  "dex.lockLate": "Khóa NADO còn quá ít thời gian để hoàn tất an toàn. Chưa có gì được gửi đi.",
+  "dex.lockUnread": "Hiện chưa đọc được khóa NADO. Chưa có gì được gửi đi. Hãy thử lại sau một phút.",
+  "dex.pConfirming": "{a} đang được chuyển và chờ xác nhận đầu tiên",
+  "dex.pTakerLate": "Bên kia không khóa kịp thời gian. Bạn có thể lấy lại {a} từ {d}.",
+  "dex.relLocked": "Có thể vẫn còn khóa cho lệnh này nên lệnh được giữ nguyên. Hãy lấy lại coin trước, rồi mới giải phóng lệnh.",
+  "dex.pLockBad": "Khóa NADO của họ không đúng như thỏa thuận: {m}. Coin vẫn ở chỗ bạn.",
+  "dex.pLockBadYours": "Khóa NADO của bạn không đúng như thỏa thuận: {m}. Bạn có thể lấy lại khi khóa hết hạn."
  },
  "pl": {
   "dex.followX": "Obserwuj @nadochain na X",
@@ -12815,6 +12975,16 @@
   "dex.pCollectBy": "Czeka na Ciebie {a}. Odbierz do {d}.",
   "dex.pCollectFee": "Czeka na Ciebie {a}. Odbierz do {d}. Opłata sieciowa jest mała i płatna w {g}, więc miej w portfelu trochę {g}.",
   "dex.pFeeAhead": "Aby na końcu odebrać {a}, miej w portfelu trochę {g} na opłatę sieciową.",
-  "dex.ethFeeLow": "Opłata sieciowa to około {e} ETH, a w tym portfelu jest {b} ETH. Wyślij do niego trochę ETH i naciśnij przycisk ponownie."
+  "dex.ethFeeLow": "Opłata sieciowa to około {e} ETH, a w tym portfelu jest {b} ETH. Wyślij do niego trochę ETH i naciśnij przycisk ponownie.",
+  "dex.hReused": "już użyty w innym zleceniu",
+  "dex.hashTwice": "To zlecenie ma ten sam sekret co inne zlecenie tej osoby, więc nie jest bezpieczne. Twoje monety zostają u ciebie.",
+  "dex.lockBad": "Blokada NADO w tym zleceniu nie zgadza się z umową: {m}. Nic nie wysłano.",
+  "dex.lockLate": "Na blokadzie NADO zostało za mało czasu, by bezpiecznie to dokończyć. Nic nie wysłano.",
+  "dex.lockUnread": "Nie można teraz odczytać blokady NADO. Nic nie wysłano. Spróbuj ponownie za minutę.",
+  "dex.pConfirming": "{a} jest w drodze i czeka na pierwsze potwierdzenie",
+  "dex.pTakerLate": "Druga strona nie zablokowała środków na czas. Swoje {a} możesz odzyskać od {d}.",
+  "dex.relLocked": "Dla tego zlecenia może jeszcze istnieć blokada, więc zostaje bez zmian. Najpierw odzyskaj swoje monety, a potem je zwolnij.",
+  "dex.pLockBad": "Blokada NADO drugiej strony nie zgadza się z umową: {m}. Twoje monety zostają u ciebie.",
+  "dex.pLockBadYours": "Twoja blokada NADO nie zgadza się z umową: {m}. Możesz ją odzyskać, gdy się skończy."
  }
 }

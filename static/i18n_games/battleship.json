@@ -69,7 +69,6 @@
   "bs.openGames": "المعارك المفتوحة",
   "bs.openSeat": "مقعد شاغر — انضم للعب مقابل {amt} NADO.",
   "bs.oppTurn": "في انتظار حركة العدو…",
-  "bs.over": "انتهت اللعبة.",
   "bs.pickTarget": "انقر خلية العدو للتصويب، ثم أطلق.",
   "bs.placeBlurb": "أسطولك <b>5 سفن</b> (بأطوال 5·4·3·3·2 = <b>17 خلية</b>). اختر سفينة، انقر الشبكة لوضعها، ↻ للتدوير؛ انقر سفينة موضوعة لنقلها. 🎲 يوزّع أسطولاً عشوائياً. تذهب على السلسلة بصمة لوحتك فقط — يبقى التوزيع سرًا في متصفحك.",
   "bs.placeFleet": "ضع أسطولك كاملاً أولاً (كل الخلايا الـ{n}).",
@@ -129,7 +128,9 @@
   "bs.youWon": "🏆 لقد أغرقت أسطول العدو — ربحت {amt} NADO!",
   "bs.yourFleet": "🚢 أسطولك — طلقات العدو",
   "bs.yourTurnAnswer": "🎯 دورك — أطلق العدو على {cell}. اختر طلقتك وأطلق (يُثبَت ردك تلقائياً).",
-  "bs.yourTurnFire": "🎯 دورك — أطلق!"
+  "bs.yourTurnFire": "🎯 دورك — أطلق!",
+  "bs.overBack": "انتهت اللعبة. أُعيدت الرهانات.",
+  "bs.noShot": "إذا انتهى الوقت قبل الطلقة الأولى، يُعاد الرهانان."
  },
  "cs": {
   "bs.allApps": "🎮 Všechny aplikace",
@@ -201,7 +202,6 @@
   "bs.openGames": "Otevřené bitvy",
   "bs.openSeat": "Volné místo — připoj se a hraj o {amt} NADO.",
   "bs.oppTurn": "Čeká se na tah nepřítele…",
-  "bs.over": "Konec hry.",
   "bs.pickTarget": "Ťukni na nepřátelskou buňku pro zaměření, pak Palba.",
   "bs.placeBlurb": "Tvá flotila je <b>5 lodí</b> (délky 5·4·3·3·2 = <b>17 buněk</b>). Vyber loď, ťukni na mřížku pro umístění, ↻ pro otočení; ťukni na umístěnou loď pro přesun. 🎲 vytvoří náhodnou flotilu. On-chain jde jen otisk tvého plánu — rozložení zůstává tajné v prohlížeči.",
   "bs.placeFleet": "Nejdřív rozmísti celou flotilu (všech {n} buněk).",
@@ -261,7 +261,9 @@
   "bs.youWon": "🏆 Potopil jsi nepřátelskou flotilu — vyhráváš {amt} NADO!",
   "bs.yourFleet": "🚢 Tvá flotila — nepřátelské výstřely",
   "bs.yourTurnAnswer": "🎯 Jsi na tahu — nepřítel vystřelil na {cell}. Vyber svůj výstřel a Palba (tvá odpověď se dokáže automaticky).",
-  "bs.yourTurnFire": "🎯 Jsi na tahu — pal!"
+  "bs.yourTurnFire": "🎯 Jsi na tahu — pal!",
+  "bs.overBack": "Konec hry. Vklady se vrátily.",
+  "bs.noShot": "Když čas vyprší před prvním výstřelem, oba vklady se vrátí."
  },
  "de": {
   "bs.allApps": "🎮 Alle Apps",
@@ -333,7 +335,6 @@
   "bs.openGames": "Offene Schlachten",
   "bs.openSeat": "Freier Platz — tritt bei und spiele um {amt} NADO.",
   "bs.oppTurn": "Warte auf den Zug des Gegners…",
-  "bs.over": "Spiel vorbei.",
   "bs.pickTarget": "Tippe ein Gegnerfeld zum Zielen an, dann Feuer.",
   "bs.placeBlurb": "Deine Flotte sind <b>5 Schiffe</b> (Längen 5·4·3·3·2 = <b>17 Felder</b>). Wähle ein Schiff, tippe aufs Raster zum Platzieren, ↻ zum Drehen; tippe ein platziertes Schiff zum Verschieben. 🎲 legt eine zufällige Flotte. Nur ein Fingerabdruck deines Felds geht on-chain — die Aufstellung bleibt in deinem Browser geheim.",
   "bs.placeFleet": "Platziere zuerst deine ganze Flotte (alle {n} Felder).",
@@ -393,7 +394,9 @@
   "bs.youWon": "🏆 Du hast die feindliche Flotte versenkt — du gewinnst {amt} NADO!",
   "bs.yourFleet": "🚢 Deine Flotte — Gegnerschüsse",
   "bs.yourTurnAnswer": "🎯 Du bist am Zug — der Gegner feuerte auf {cell}. Wähle deinen Schuss und Feuer (deine Antwort wird automatisch bewiesen).",
-  "bs.yourTurnFire": "🎯 Du bist am Zug — feuer!"
+  "bs.yourTurnFire": "🎯 Du bist am Zug — feuer!",
+  "bs.overBack": "Spiel vorbei. Die Einsätze gingen zurück.",
+  "bs.noShot": "Läuft die Uhr vor dem ersten Schuss ab, gehen beide Einsätze zurück."
  },
  "en": {
   "bs.allApps": "🎮 All apps",
@@ -465,7 +468,6 @@
   "bs.openGames": "Open battles",
   "bs.openSeat": "Open seat — join to play for {amt} NADO.",
   "bs.oppTurn": "Waiting for the enemy to move…",
-  "bs.over": "Game over.",
   "bs.pickTarget": "Tap an enemy cell to aim, then Fire.",
   "bs.placeBlurb": "Your fleet is <b>5 ships</b> (lengths 5·4·3·3·2 = <b>17 cells</b>). Pick a ship, tap the grid to place it, ↻ to rotate; tap a placed ship to move it. 🎲 lays out a random fleet. Only a fingerprint of your board goes on-chain — the layout stays secret in your browser.",
   "bs.placeFleet": "Place your whole fleet first (all {n} cells).",
@@ -525,7 +527,9 @@
   "bs.youWon": "🏆 You sank the enemy fleet — you won {amt} NADO!",
   "bs.yourFleet": "🚢 Your fleet — enemy shots",
   "bs.yourTurnAnswer": "🎯 Your turn — the enemy fired at {cell}. Pick your shot and Fire (your answer is proven automatically).",
-  "bs.yourTurnFire": "🎯 Your turn — fire!"
+  "bs.yourTurnFire": "🎯 Your turn — fire!",
+  "bs.overBack": "Game over. The stakes went back.",
+  "bs.noShot": "If the clock runs out before the first shot, both stakes go back."
  },
  "es": {
   "bs.allApps": "🎮 Todas las apps",
@@ -597,7 +601,6 @@
   "bs.openGames": "Batallas abiertas",
   "bs.openSeat": "Asiento libre — únete para jugar por {amt} NADO.",
   "bs.oppTurn": "Esperando el movimiento del enemigo…",
-  "bs.over": "Fin de la partida.",
   "bs.pickTarget": "Toca una celda enemiga para apuntar, luego Disparar.",
   "bs.placeBlurb": "Tu flota son <b>5 barcos</b> (longitudes 5·4·3·3·2 = <b>17 celdas</b>). Elige un barco, toca la cuadrícula para colocarlo, ↻ para rotar; toca un barco colocado para moverlo. 🎲 arma una flota aleatoria. Solo una huella de tu tablero va on-chain — el diseño queda secreto en tu navegador.",
   "bs.placeFleet": "Coloca toda tu flota primero (las {n} celdas).",
@@ -657,7 +660,9 @@
   "bs.youWon": "🏆 ¡Hundiste la flota enemiga — ganaste {amt} NADO!",
   "bs.yourFleet": "🚢 Tu flota — disparos enemigos",
   "bs.yourTurnAnswer": "🎯 Tu turno — el enemigo disparó a {cell}. Elige tu disparo y Dispara (tu respuesta se prueba automáticamente).",
-  "bs.yourTurnFire": "🎯 Tu turno — ¡dispara!"
+  "bs.yourTurnFire": "🎯 Tu turno — ¡dispara!",
+  "bs.overBack": "Fin de la partida. Las apuestas se devolvieron.",
+  "bs.noShot": "Si el reloj se agota antes del primer disparo, ambas apuestas se devuelven."
  },
  "fr": {
   "bs.allApps": "🎮 Toutes les apps",
@@ -729,7 +734,6 @@
   "bs.openGames": "Batailles ouvertes",
   "bs.openSeat": "Place libre — rejoignez pour jouer pour {amt} NADO.",
   "bs.oppTurn": "En attente du coup de l'ennemi…",
-  "bs.over": "Partie terminée.",
   "bs.pickTarget": "Touchez une case ennemie pour viser, puis Feu.",
   "bs.placeBlurb": "Votre flotte, ce sont <b>5 navires</b> (longueurs 5·4·3·3·2 = <b>17 cases</b>). Choisissez un navire, touchez la grille pour le placer, ↻ pour pivoter ; touchez un navire placé pour le déplacer. 🎲 dispose une flotte aléatoire. Seule une empreinte de votre plateau va on-chain — la disposition reste secrète dans votre navigateur.",
   "bs.placeFleet": "Placez d'abord toute votre flotte (les {n} cases).",
@@ -789,7 +793,9 @@
   "bs.youWon": "🏆 Vous avez coulé la flotte ennemie — vous gagnez {amt} NADO !",
   "bs.yourFleet": "🚢 Votre flotte — tirs ennemis",
   "bs.yourTurnAnswer": "🎯 Votre tour — l'ennemi a tiré sur {cell}. Choisissez votre tir et Feu (votre réponse est prouvée automatiquement).",
-  "bs.yourTurnFire": "🎯 Votre tour — feu !"
+  "bs.yourTurnFire": "🎯 Votre tour — feu !",
+  "bs.overBack": "Partie terminée. Les mises ont été rendues.",
+  "bs.noShot": "Si le temps s'écoule avant le premier tir, les deux mises sont rendues."
  },
  "hi": {
   "bs.allApps": "🎮 सभी ऐप्स",
@@ -861,7 +867,6 @@
   "bs.openGames": "खुले युद्ध",
   "bs.openSeat": "खुली सीट — {amt} NADO के लिए खेलने हेतु शामिल हों।",
   "bs.oppTurn": "दुश्मन की चाल का इंतज़ार…",
-  "bs.over": "खेल समाप्त।",
   "bs.pickTarget": "निशाना लगाने के लिए दुश्मन सेल टैप करें, फिर फ़ायर।",
   "bs.placeBlurb": "आपका बेड़ा <b>5 जहाज़</b> हैं (लंबाई 5·4·3·3·2 = <b>17 सेल</b>)। जहाज़ चुनें, रखने के लिए ग्रिड टैप करें, ↻ से घुमाएँ; रखे जहाज़ को टैप कर हिलाएँ। 🎲 यादृच्छिक बेड़ा लगाता है। ऑन-चेन केवल आपके बोर्ड का फ़िंगरप्रिंट जाता है — विन्यास आपके ब्राउज़र में गुप्त रहता है।",
   "bs.placeFleet": "पहले अपना पूरा बेड़ा रखें (सभी {n} सेल)।",
@@ -921,7 +926,9 @@
   "bs.youWon": "🏆 आपने दुश्मन बेड़ा डुबो दिया — आपने {amt} NADO जीते!",
   "bs.yourFleet": "🚢 आपका बेड़ा — दुश्मन के शॉट",
   "bs.yourTurnAnswer": "🎯 आपकी बारी — दुश्मन ने {cell} पर फ़ायर किया। अपना शॉट चुनें और फ़ायर करें (आपका उत्तर स्वतः प्रमाणित होता है)।",
-  "bs.yourTurnFire": "🎯 आपकी बारी — फ़ायर!"
+  "bs.yourTurnFire": "🎯 आपकी बारी — फ़ायर!",
+  "bs.overBack": "खेल खत्म। दांव वापस कर दिए गए।",
+  "bs.noShot": "अगर पहले शॉट से पहले समय खत्म हो जाए, तो दोनों दांव वापस मिलते हैं।"
  },
  "id": {
   "bs.allApps": "🎮 Semua aplikasi",
@@ -993,7 +1000,6 @@
   "bs.openGames": "Pertempuran terbuka",
   "bs.openSeat": "Kursi kosong — gabung untuk main dengan {amt} NADO.",
   "bs.oppTurn": "Menunggu musuh bergerak…",
-  "bs.over": "Game selesai.",
   "bs.pickTarget": "Ketuk sel musuh untuk membidik, lalu Tembak.",
   "bs.placeBlurb": "Armadamu <b>5 kapal</b> (panjang 5·4·3·3·2 = <b>17 sel</b>). Pilih kapal, ketuk kisi untuk menaruh, ↻ untuk memutar; ketuk kapal terpasang untuk memindah. 🎲 menata armada acak. Hanya sidik jari papanmu yang on-chain — tata letak tetap rahasia di browsermu.",
   "bs.placeFleet": "Tempatkan seluruh armadamu dulu (semua {n} sel).",
@@ -1053,7 +1059,9 @@
   "bs.youWon": "🏆 Kamu menenggelamkan armada musuh — menang {amt} NADO!",
   "bs.yourFleet": "🚢 Armadamu — tembakan musuh",
   "bs.yourTurnAnswer": "🎯 Giliranmu — musuh menembak {cell}. Pilih tembakanmu dan Tembak (jawabanmu dibuktikan otomatis).",
-  "bs.yourTurnFire": "🎯 Giliranmu — tembak!"
+  "bs.yourTurnFire": "🎯 Giliranmu — tembak!",
+  "bs.overBack": "Permainan selesai. Taruhan dikembalikan.",
+  "bs.noShot": "Jika waktu habis sebelum tembakan pertama, kedua taruhan dikembalikan."
  },
  "it": {
   "bs.allApps": "🎮 Tutte le app",
@@ -1125,7 +1133,6 @@
   "bs.openGames": "Battaglie aperte",
   "bs.openSeat": "Posto libero — unisciti per giocare per {amt} NADO.",
   "bs.oppTurn": "In attesa della mossa del nemico…",
-  "bs.over": "Partita finita.",
   "bs.pickTarget": "Tocca una cella nemica per mirare, poi Fuoco.",
   "bs.placeBlurb": "La tua flotta è <b>5 navi</b> (lunghezze 5·4·3·3·2 = <b>17 celle</b>). Scegli una nave, tocca la griglia per posizionarla, ↻ per ruotare; tocca una nave posizionata per spostarla. 🎲 dispone una flotta casuale. Solo un'impronta della tua griglia va on-chain — la disposizione resta segreta nel tuo browser.",
   "bs.placeFleet": "Posiziona prima l'intera flotta (tutte le {n} celle).",
@@ -1185,7 +1192,9 @@
   "bs.youWon": "🏆 Hai affondato la flotta nemica — hai vinto {amt} NADO!",
   "bs.yourFleet": "🚢 La tua flotta — colpi nemici",
   "bs.yourTurnAnswer": "🎯 Il tuo turno — il nemico ha sparato a {cell}. Scegli il tuo colpo e Fuoco (la tua risposta è provata automaticamente).",
-  "bs.yourTurnFire": "🎯 Il tuo turno — fuoco!"
+  "bs.yourTurnFire": "🎯 Il tuo turno — fuoco!",
+  "bs.overBack": "Partita finita. Le puntate sono state restituite.",
+  "bs.noShot": "Se il tempo scade prima del primo colpo, entrambe le puntate vengono restituite."
  },
  "ja": {
   "bs.allApps": "🎮 すべてのアプリ",
@@ -1257,7 +1266,6 @@
   "bs.openGames": "公開中の対戦",
   "bs.openSeat": "空席あり——参加して {amt} NADO を賭けてプレイ。",
   "bs.oppTurn": "敵の行動を待っています…",
-  "bs.over": "ゲーム終了。",
   "bs.pickTarget": "敵のマスをタップして狙い、発射。",
   "bs.placeBlurb": "艦隊は<b>5隻</b>（長さ 5·4·3·3·2 = <b>17マス</b>）。船を選び、グリッドをタップして配置、↻ で回転；配置済みの船をタップで移動。🎲 でランダムな艦隊を配置。オンチェーンに行くのは盤面の指紋だけ——配置はブラウザ内で秘密のままです。",
   "bs.placeFleet": "まず艦隊をすべて配置してください（{n} マスすべて）。",
@@ -1317,7 +1325,9 @@
   "bs.youWon": "🏆 敵艦隊を撃沈——{amt} NADO を獲得！",
   "bs.yourFleet": "🚢 あなたの艦隊——敵の射撃",
   "bs.yourTurnAnswer": "🎯 あなたの番——敵が {cell} を攻撃。射撃を選んで発射（応答は自動で証明されます）。",
-  "bs.yourTurnFire": "🎯 あなたの番——射撃！"
+  "bs.yourTurnFire": "🎯 あなたの番——射撃！",
+  "bs.overBack": "ゲーム終了。賭け金は返却されました。",
+  "bs.noShot": "最初の一発の前に時間切れになった場合、両者の賭け金は返却されます。"
  },
  "ko": {
   "bs.allApps": "🎮 모든 앱",
@@ -1389,7 +1399,6 @@
   "bs.openGames": "열린 전투",
   "bs.openSeat": "빈 자리 — 참가하여 {amt} NADO로 플레이하세요.",
   "bs.oppTurn": "적의 수를 기다리는 중…",
-  "bs.over": "게임 종료.",
   "bs.pickTarget": "적 칸을 탭해 조준한 뒤 사격.",
   "bs.placeBlurb": "함대는 <b>배 5척</b>(길이 5·4·3·3·2 = <b>17칸</b>)입니다. 배를 고르고 격자를 탭해 배치, ↻로 회전; 배치된 배를 탭하면 이동. 🎲는 무작위 함대를 배치합니다. 온체인에는 보드의 지문만 올라갑니다 — 배치는 브라우저에 비밀로 남습니다.",
   "bs.placeFleet": "먼저 함대 전체를 배치하세요(총 {n}칸).",
@@ -1449,7 +1458,9 @@
   "bs.youWon": "🏆 적 함대를 격침 — {amt} NADO 획득!",
   "bs.yourFleet": "🚢 내 함대 — 적의 사격",
   "bs.yourTurnAnswer": "🎯 당신 차례 — 적이 {cell}을(를) 공격했습니다. 사격을 고르고 발사하세요(응답은 자동 증명됩니다).",
-  "bs.yourTurnFire": "🎯 당신 차례 — 사격!"
+  "bs.yourTurnFire": "🎯 당신 차례 — 사격!",
+  "bs.overBack": "게임 종료. 판돈이 반환되었습니다.",
+  "bs.noShot": "첫 발사 전에 시간이 다 되면 양쪽 판돈이 모두 반환됩니다."
  },
  "pl": {
   "bs.allApps": "🎮 Wszystkie aplikacje",
@@ -1521,7 +1532,6 @@
   "bs.openGames": "Otwarte bitwy",
   "bs.openSeat": "Wolne miejsce — dołącz, aby zagrać o {amt} NADO.",
   "bs.oppTurn": "Czekam na ruch wroga…",
-  "bs.over": "Koniec gry.",
   "bs.pickTarget": "Dotknij pola wroga, aby wycelować, potem Strzelaj.",
   "bs.placeBlurb": "Twoja flota to <b>5 statków</b> (długości 5·4·3·3·2 = <b>17 pól</b>). Wybierz statek, dotknij siatki, aby go ustawić, ↻ obraca; dotknij ustawionego statku, aby go przesunąć. 🎲 losuje układ floty. Do łańcucha trafia tylko odcisk twojej planszy — układ pozostaje tajny w twojej przeglądarce.",
   "bs.placeFleet": "Najpierw rozstaw całą flotę (wszystkie pola: {n}).",
@@ -1581,7 +1591,9 @@
   "bs.youWon": "🏆 Zatopiłeś flotę wroga — wygrywasz {amt} NADO!",
   "bs.yourFleet": "🚢 Twoja flota — strzały wroga",
   "bs.yourTurnAnswer": "🎯 Twoja kolej — wróg strzelił w {cell}. Wybierz cel i Strzelaj (twoja odpowiedź jest dowodzona automatycznie).",
-  "bs.yourTurnFire": "🎯 Twoja kolej — strzelaj!"
+  "bs.yourTurnFire": "🎯 Twoja kolej — strzelaj!",
+  "bs.overBack": "Koniec gry. Stawki wróciły.",
+  "bs.noShot": "Jeśli czas minie przed pierwszym strzałem, obie stawki wracają."
  },
  "pt": {
   "bs.allApps": "🎮 Todos os apps",
@@ -1653,7 +1665,6 @@
   "bs.openGames": "Batalhas abertas",
   "bs.openSeat": "Vaga aberta — entre para jogar por {amt} NADO.",
   "bs.oppTurn": "Aguardando o inimigo jogar…",
-  "bs.over": "Fim de jogo.",
   "bs.pickTarget": "Toque uma célula inimiga para mirar, depois Atirar.",
   "bs.placeBlurb": "Sua frota são <b>5 navios</b> (comprimentos 5·4·3·3·2 = <b>17 células</b>). Escolha um navio, toque na grade para posicioná-lo, ↻ para girar; toque num navio posicionado para movê-lo. 🎲 monta uma frota aleatória. Só uma impressão do seu tabuleiro vai on-chain — o layout fica secreto no seu navegador.",
   "bs.placeFleet": "Posicione toda a sua frota primeiro (as {n} células).",
@@ -1713,7 +1724,9 @@
   "bs.youWon": "🏆 Você afundou a frota inimiga — ganhou {amt} NADO!",
   "bs.yourFleet": "🚢 Sua frota — tiros inimigos",
   "bs.yourTurnAnswer": "🎯 Sua vez — o inimigo atirou em {cell}. Escolha seu tiro e Atire (sua resposta é provada automaticamente).",
-  "bs.yourTurnFire": "🎯 Sua vez — atire!"
+  "bs.yourTurnFire": "🎯 Sua vez — atire!",
+  "bs.overBack": "Fim de jogo. As apostas foram devolvidas.",
+  "bs.noShot": "Se o relógio acabar antes do primeiro tiro, as duas apostas são devolvidas."
  },
  "ru": {
   "bs.allApps": "🎮 Все приложения",
@@ -1785,7 +1798,6 @@
   "bs.openGames": "Открытые бои",
   "bs.openSeat": "Свободное место — вступите и играйте на {amt} NADO.",
   "bs.oppTurn": "Ожидание хода противника…",
-  "bs.over": "Игра окончена.",
   "bs.pickTarget": "Нажми клетку врага для прицела, затем Огонь.",
   "bs.placeBlurb": "Твой флот — это <b>5 кораблей</b> (длины 5·4·3·3·2 = <b>17 клеток</b>). Выберите корабль, нажмите на сетку, чтобы поставить, ↻ для поворота; нажмите поставленный корабль, чтобы переместить. 🎲 расставляет случайный флот. В сеть идёт лишь отпечаток поля — расстановка остаётся тайной в браузере.",
   "bs.placeFleet": "Сначала расставьте весь флот (все {n} клеток).",
@@ -1845,7 +1857,9 @@
   "bs.youWon": "🏆 Вы потопили флот врага — вы выиграли {amt} NADO!",
   "bs.yourFleet": "🚢 Ваш флот — выстрелы врага",
   "bs.yourTurnAnswer": "🎯 Ваш ход — враг выстрелил по {cell}. Выберите выстрел и Огонь (ваш ответ доказывается автоматически).",
-  "bs.yourTurnFire": "🎯 Ваш ход — огонь!"
+  "bs.yourTurnFire": "🎯 Ваш ход — огонь!",
+  "bs.overBack": "Игра окончена. Ставки возвращены.",
+  "bs.noShot": "Если время выйдет до первого выстрела, обе ставки возвращаются."
  },
  "tr": {
   "bs.allApps": "🎮 Tüm uygulamalar",
@@ -1917,7 +1931,6 @@
   "bs.openGames": "Açık savaşlar",
   "bs.openSeat": "Boş koltuk — {amt} NADO için katılıp oyna.",
   "bs.oppTurn": "Düşmanın hamlesi bekleniyor…",
-  "bs.over": "Oyun bitti.",
   "bs.pickTarget": "Nişan almak için düşman hücresine dokun, sonra Ateş.",
   "bs.placeBlurb": "Filon <b>5 gemi</b> (uzunluklar 5·4·3·3·2 = <b>17 hücre</b>). Bir gemi seç, yerleştirmek için ızgaraya dokun, ↻ ile döndür; yerleştirilmiş gemiye dokunup taşı. 🎲 rastgele bir filo dizer. Zincire yalnızca tahtanın parmak izi gider — dizilim tarayıcında gizli kalır.",
   "bs.placeFleet": "Önce tüm filonu yerleştir (tüm {n} hücre).",
@@ -1977,7 +1990,9 @@
   "bs.youWon": "🏆 Düşman filosunu batırdın — {amt} NADO kazandın!",
   "bs.yourFleet": "🚢 Filon — düşman atışları",
   "bs.yourTurnAnswer": "🎯 Sıra sende — düşman {cell} hedefine ateş etti. Atışını seç ve Ateş (yanıtın otomatik kanıtlanır).",
-  "bs.yourTurnFire": "🎯 Sıra sende — ateş!"
+  "bs.yourTurnFire": "🎯 Sıra sende — ateş!",
+  "bs.overBack": "Oyun bitti. Bahisler iade edildi.",
+  "bs.noShot": "Süre ilk atıştan önce dolarsa iki bahis de iade edilir."
  },
  "vi": {
   "bs.allApps": "🎮 Tất cả ứng dụng",
@@ -2049,7 +2064,6 @@
   "bs.openGames": "Trận đang mở",
   "bs.openSeat": "Còn chỗ — tham gia chơi ăn {amt} NADO.",
   "bs.oppTurn": "Đang chờ địch đi…",
-  "bs.over": "Kết thúc ván.",
   "bs.pickTarget": "Chạm ô địch để ngắm, rồi Bắn.",
   "bs.placeBlurb": "Hạm đội của bạn gồm <b>5 tàu</b> (dài 5·4·3·3·2 = <b>17 ô</b>). Chọn một tàu, chạm lưới để đặt, ↻ để xoay; chạm tàu đã đặt để di chuyển. 🎲 xếp một hạm đội ngẫu nhiên. Chỉ dấu vân tay của bảng lên chuỗi — cách xếp vẫn bí mật trong trình duyệt.",
   "bs.placeFleet": "Đặt toàn bộ hạm đội trước (đủ {n} ô).",
@@ -2109,7 +2123,9 @@
   "bs.youWon": "🏆 Bạn đã đánh chìm hạm đội địch — thắng {amt} NADO!",
   "bs.yourFleet": "🚢 Hạm đội của bạn — phát bắn của địch",
   "bs.yourTurnAnswer": "🎯 Tới lượt bạn — địch bắn vào {cell}. Chọn phát bắn của bạn và Bắn (câu trả lời được chứng minh tự động).",
-  "bs.yourTurnFire": "🎯 Tới lượt bạn — bắn!"
+  "bs.yourTurnFire": "🎯 Tới lượt bạn — bắn!",
+  "bs.overBack": "Trò chơi kết thúc. Tiền cược đã được hoàn lại.",
+  "bs.noShot": "Nếu hết giờ trước phát bắn đầu tiên, cả hai khoản cược được hoàn lại."
  },
  "zh": {
   "bs.allApps": "🎮 所有应用",
@@ -2181,7 +2197,6 @@
   "bs.openGames": "开放的对战",
   "bs.openSeat": "有空位——加入即可以 {amt} NADO 对战。",
   "bs.oppTurn": "等待敌方行动…",
-  "bs.over": "对局结束。",
   "bs.pickTarget": "点击敌方格子瞄准，然后开火。",
   "bs.placeBlurb": "你的舰队是<b>5 艘船</b>（长度 5·4·3·3·2 = <b>17 格</b>）。选择一艘船，点网格放置，↻ 旋转；点已放置的船可移动。🎲 随机布置整支舰队。只有棋盘指纹上链——布局在你的浏览器里保密。",
   "bs.placeFleet": "请先放置整支舰队（全部 {n} 格）。",
@@ -2241,6 +2256,8 @@
   "bs.youWon": "🏆 你击沉了敌方舰队——赢得 {amt} NADO！",
   "bs.yourFleet": "🚢 你的舰队——敌方射击",
   "bs.yourTurnAnswer": "🎯 轮到你了——敌方攻击了 {cell}。选择你的射击并开火（你的应答会自动被证明）。",
-  "bs.yourTurnFire": "🎯 轮到你了——开火！"
+  "bs.yourTurnFire": "🎯 轮到你了——开火！",
+  "bs.overBack": "游戏结束。押注已退回。",
+  "bs.noShot": "如果在第一次射击前时间耗尽，双方押注都会退回。"
  }
 }

@@ -295,7 +295,7 @@ function renderActive(sto) {
   // status line
   let st;
   const potAmt = rawToNado(gm.pot || BigInt(gm.stake) * 2n);
-  if (gm.sd) st = gm.wr === 0 ? window.t("bs.over", "Game over.")
+  if (gm.sd) st = gm.wr === 0 ? window.t("bs.overBack", "Game over. The stakes went back.")
     : (gm.wr === gm.mineSlot ? window.t("bs.youWon", "🏆 You sank the enemy fleet — you won {amt} NADO!", { amt: potAmt })
        : window.t("bs.youLost", "☠ Your fleet was sunk — better luck next time."));
   else if (gm.dc)                                            // winner decided; pot released only on a valid-fleet claim

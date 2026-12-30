@@ -2054,6 +2054,11 @@ async function attestDevice(sender, anchorHash, maxBlock) {
 // on-chain (i.e. this could be the address's first tx). Callers pass includePubkey=false once
 // /get_account shows the pubkey is established (registered, or a stored public_key) — omitting the
 // key then. Including it is always safe (the node accepts a redundant key), so default to true.
+/** The swap lock with this id as the chain holds it, or null. INVARIANT: rpcJSON answers {ok, status, data}; the lock is in
+ *  `data`. Reading `.htlc` off the envelope made every claim and refund from an app fail with "no such swap lock" (2026-12-30). */
+async function readSwapLock(id) { const r = await rpcJSON("/get_htlc?id=" + encodeURIComponent(id)); return (r && r.data && r.data.htlc) || null; }
+const SWAP_REVEAL_ROOM = 40;   // blocks a lock must still have when a claim is the first to publish the secret (~4 minutes)
+
 function buildTransferTx(wallet, recipient, rawAmount, fee, targetBlock, data, timestamp, includePubkey = true, minBlock = 0) {
   const draft = {
     sender: wallet.address,
@@ -7190,7 +7195,7 @@ async function resumePendingExecSign() {
   if (call.htlc_refund) {   // ATOMIC-SWAP REFUND: reclaim this wallet's own expired L1 lock
     const hid = String((call.htlc_refund || {}).htlc_id || "");
     let doc = null;
-    try { doc = (await rpcJSON("/get_htlc?id=" + encodeURIComponent(hid))).htlc; } catch (e) {}
+    try { doc = await readSwapLock(hid); } catch (e) {}
     if (!doc) { back("ok=0&err=" + encodeURIComponent("no such swap lock")); return; }
     if (doc.sender !== signer.address) { back("ok=0&err=" + encodeURIComponent("that lock was not funded by this wallet")); return; }
     const okr = await uiConfirm({
@@ -7216,10 +7221,21 @@ async function resumePendingExecSign() {
     const hid = String(L.htlc_id || ""), preimage = String(L.preimage || "").toLowerCase();
     if (!/^[0-9a-f]{16,}$/.test(hid) || !/^[0-9a-f]{64}$/.test(preimage)) { back("ok=0&err=bad+swap+claim"); return; }
     let doc = null;
-    try { doc = (await rpcJSON("/get_htlc?id=" + encodeURIComponent(hid))).htlc; } catch (e) {}
+    try { doc = await readSwapLock(hid); } catch (e) {}
     if (!doc) { back("ok=0&err=" + encodeURIComponent("no such swap lock")); return; }
     if (doc.claimant !== signer.address) { back("ok=0&err=" + encodeURIComponent("that lock is claimable by " + doc.claimant.slice(0, 12) + "…, not this wallet")); return; }
-    if ((await _sha256hex(Uint8Array.from(preimage.match(/../g), (x) => parseInt(x, 16)))) !== String(doc.hashlock).toLowerCase()) { back("ok=0&err=" + encodeURIComponent("secret does not match the lock's hashlock")); return; }
+    if ((await _sha256hex(Uint8Array.from(preimage.match(/../g), (x) => parseInt(x, 16)))) !== String(doc.hashlock)) { back("ok=0&err=" + encodeURIComponent("secret does not match the lock's hashlock")); return; }
+    // INVARIANT: the hash is compared exactly as the chain compares it (a capital letter in a hashlock makes a lock no
+    // secret opens), and a claim that FIRST publishes the secret is refused unless the lock pays what the app expects and
+    // has time left. Once published, the other coin is collectable whatever became of this claim.
+    if (doc.status && doc.status !== "open") { back("ok=0&err=" + encodeURIComponent("that lock is already " + doc.status)); return; }
+    const first = L.min_amount !== undefined && L.min_amount !== null;
+    if (first && (!/^[0-9]{1,30}$/.test(String(L.min_amount)) || BigInt(doc.amount) < BigInt(L.min_amount))) {
+      back("ok=0&err=" + encodeURIComponent("the lock holds less than this swap agreed, so the secret was kept")); return; }
+    const tipNow = await getLatestBlock().catch(() => null);
+    if (!tipNow) { back("ok=0&err=" + encodeURIComponent("relay unavailable")); return; }
+    if (Number(doc.expiry) - tipNow.block_number < (first ? SWAP_REVEAL_ROOM : 2)) {
+      back("ok=0&err=" + encodeURIComponent("too little time is left on that lock to claim it")); return; }
     const okc = (bg && claimSilently) || await uiConfirm({
       title: i18("dapp.swapClaimTitle", "Claim NADO from an atomic swap"),
       body: i18("dapp.swapClaimBody", "{app} is asking you to claim {n} NADO escrowed for you on the main chain. This PUBLISHES the swap secret — the other side of the swap becomes claimable by your counterparty the moment it lands.", { app: req.app, n: rawToNado(BigInt(doc.amount)) }),
@@ -7234,7 +7250,8 @@ async function resumePendingExecSign() {
       const { res, tx } = await submitResilient(async () => {
         const latest = await getLatestBlock();
         if (!latest) throw new Error("relay unavailable");
-        return buildTransferTx(signer, "htlc_claim", 0n, 0, latest.block_number + TX_TARGET_MARGIN,
+        // INVARIANT: the target stays below the lock's expiry; the chain refuses a claim that could land at or after it
+        return buildTransferTx(signer, "htlc_claim", 0n, 0, Math.min(latest.block_number + TX_TARGET_MARGIN, Number(doc.expiry) - 1),
                                { htlc_id: hid, preimage }, nowSeconds());
       });
       back(res && res.data && res.data.result ? "ok=1&txid=" + tx.txid + "&addr=" + signer.address

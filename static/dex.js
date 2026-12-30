@@ -1180,7 +1180,9 @@ async function btcSpendFlow(od, mode) {
   const need = Math.round(Number(od.wamt) * 1e8);
   // Spend the coin that pays the AGREED amount, not merely the first one listed: claiming a dust output
   // publishes the swap secret while the real coin sits untouched (audit).
-  const utxo = (utxos || []).filter((u) => u.value >= need).sort((a, c) => a.value - c.value)[0];
+  // A reclaim takes back whatever is there, largest first: a payment in two halves, or a short one, is still the payer's.
+  const utxo = mode === "claim" ? (utxos || []).filter((u) => u.value >= need).sort((a, c) => a.value - c.value)[0]
+    : (utxos || []).slice().sort((a, c) => c.value - a.value)[0];
   if (!utxo) {
     const most = Math.max(0, ...(utxos || []).map((u) => u.value));
     return alertBar(mode === "claim"
@@ -1951,10 +1953,17 @@ async function foreignLockState(od) {
       const b = btcInfo(od); if (!b) return { state: "error", html: "— " + esc(LT("flDeriving", "deriving the address")) };
       const need = Math.round(Number(od.wamt) * 1e8);
       const a = await (await fetch(`${explorerOf(od)}/api/address/${b.addr}`, { cache: "no-store" })).json();
-      const conf = Number(a.chain_stats.funded_txo_sum || 0), spent = Number(a.chain_stats.spent_txo_sum || 0), pend = Number(a.mempool_stats.funded_txo_sum || 0);
-      if (spent >= need && need > 0) return { state: "claimed", html: `<span style="color:var(--accent2)">${esc(LT("flSpent", "spent — claimed or reclaimed"))}</span>` };
-      if (conf >= need && need > 0) return { state: "funded", html: `<span style="color:var(--accent2)">${esc(LT("btcConf", "CONFIRMED: {n} BTC locked", { n: conf / 1e8 }))}</span>` };
+      const coins = await (await fetch(`${explorerOf(od)}/api/address/${b.addr}/utxo`, { cache: "no-store" })).json();
+      const held = coins.filter((u) => u.status && u.status.confirmed), conf = held.reduce((n, u) => n + u.value, 0), pend = Number(a.mempool_stats.funded_txo_sum || 0);
+      const spent = Number(a.chain_stats.spent_txo_sum || 0) + Number(a.mempool_stats.spent_txo_sum || 0);
+      // INVARIANT (2026-12-30): spent is not claimed. The payer's own reclaim spends it too; only the secret on Bitcoin says claimed.
+      // And one coin pays the order: a claim spends a single coin, so two halves are "short", not "funded".
+      const secret = spent > 0 ? await btcFoundSecret(od) : null, whole = need > 0 && held.some((u) => u.value >= need);
+      if (whole) return { state: "funded", secret, html: `<span style="color:var(--accent2)">${esc(LT("btcConf", "CONFIRMED: {n} BTC locked", { n: conf / 1e8 }))}</span>` };
+      if (secret) return { state: "claimed", secret, html: `<span style="color:var(--accent2)">${esc(LT("flSpent", "spent — claimed or reclaimed"))}</span>` };
+      if (need > 0 && coins.some((u) => u.value >= need)) return { state: "pending", html: esc(LT("btcUnconf", "UNCONFIRMED: {n} BTC in the mempool — wait for confirmations", { n: pend / 1e8 })) };
       if (conf > 0) return { state: "short", html: `<span style="color:var(--danger)">${esc(LT("btcUnder", "UNDERFUNDED: only {n} of the agreed {a} BTC", { n: conf / 1e8, a: od.wamt }))}</span>` };
+      if (spent > 0) return { state: "refunded", html: esc(LT("flSpent", "spent — claimed or reclaimed")) };
       return { state: "none", html: pend > 0 ? esc(LT("btcUnconf", "UNCONFIRMED: {n} BTC in the mempool — wait for confirmations", { n: pend / 1e8 })) : "— " + esc(LT("flNothingYet", "nothing sent yet")) };
     }
     if (ch === "sol") {
@@ -2032,16 +2041,44 @@ async function foreignLockCheck(od) {
 // the node reports an L1 lock's status as an English word; say the ones we know in the page's language
 const htlcStatus = (st) => ({ open: LT("stOpen", "open"), claimed: LT("flClaimed", "claimed"), refunded: LT("stRefunded", "refunded") })[st] || st;
 /** Fill #hchk<o> with a verdict on the bound L1 lock: amount, hashlock, claimant, expiry, status. */
+const HEX64 = /^[0-9a-f]{64}$/;
+const nadoClaimantOf = (od) => (od.kind === OTC_ASK ? od.taker : od.maker);
+/** Another order of the SAME maker under the same secret. Made by the maker alone (nobody else can post as them), and one
+ *  lock would then stand for two orders, so nobody takes, locks or pays on such an order. */
+const hashReused = (od) => HEX64.test(od.hsha || "") && otcOrders().some((x) => x.o !== od.o && x.st !== 5 && x.maker === od.maker && x.hsha === od.hsha);
+/** Why the NADO lock `h` is not the one order `od` agreed on; empty = it is.
+ *  INVARIANT (2026-12-30): "the order names a lock and it is open" says nothing. The counterparty writes that name, and the
+ *  contract cannot read L1. Every place that shows, pays, claims or calls a swap finished goes through THIS list.
+ *  The hashes are compared exactly, never lowercased: L1 compares a claim with lowercase, so another spelling never opens. */
+const LOCK_SLACK = 60;   // blocks a lock may end before its order: the locker's tip may be a little behind ours
+function nadoLockFaults(od, h) {
+  const bad = [];
+  if (BigInt(h.amount || 0) < od.namtRaw) bad.push(LT("hBadAmt", "amount {a} < {b}", { a: rawToNado(String(h.amount || 0)), b: rawToNado(od.namtRaw.toString()) }));
+  if (!HEX64.test(od.hsha || "") || String(h.hashlock || "") !== od.hsha) bad.push(LT("hBadHash", "locked under a different secret"));
+  if (String(h.claimant || "") !== String(nadoClaimantOf(od))) bad.push(LT("hBadClaimant", "not claimable by the counterparty"));
+  if (h.status !== "claimed" && Number(h.expiry || 0) + LOCK_SLACK < od.expn) bad.push(LT("hBadExp", "unlocks {t} before this order expires", { t: blocksToTime(Math.max(0, od.expn - Number(h.expiry || 0))) }));
+  if (od.hid && otcOrders().some((x) => x.o !== od.o && x.hid === od.hid && nadoClaimantOf(x) === nadoClaimantOf(od))) bad.push(LT("hReused", "already used by another order"));
+  return bad;
+}
+/** Read the NADO lock again, now, before a coin or a secret leaves. True = go on; otherwise the person has been told why.
+ *  INVARIANT: every action that pays the other side's chain, or is the FIRST to publish the secret, awaits this. The row's
+ *  own picture can be minutes old, and an unreadable lock is a reason to stop, never to go on. */
+async function nadoLockReady(od, paying) {
+  if (hashReused(od)) { alertBar(LT("hashTwice", "This order shares its secret with another order of the same person, so it is not safe to use. Your coins stay with you.")); return false; }
+  const h = await nadoHtlc(od), left = h ? Number(h.expiry || 0) - (dapp.cursor || 0) : 0;
+  if (!h) { alertBar(LT("lockUnread", "The NADO lock could not be read right now. Nothing was sent. Try again in a minute.")); return false; }
+  const bad = nadoLockFaults(od, h);
+  if (h.status !== "open") bad.push(LT("hAlready", "already {s}", { s: htlcStatus(h.status) }));
+  if (bad.length) { alertBar(LT("lockBad", "The NADO lock on this order is not the one agreed: {m}. Nothing was sent.", { m: bad.join("; ") })); return false; }
+  if (paying ? !otcTimely(true, Number(od.expf), left, Date.now() / 1000) : left < 60) {
+    alertBar(LT("lockLate", "Too little time is left on the NADO lock to finish this safely. Nothing was sent.")); return false; }
+  return true;
+}
 async function nadoHtlcCheck(od) {
   const el = $("hchk" + od.o); if (!el) return;
   const h = await nadoHtlc(od);
   if (!h) { el.textContent = "— " + LT("hNotFound", "not found on L1 yet"); return; }
-  const sells = od.kind === OTC_ASK, wantClaimant = sells ? od.taker : od.maker;
-  const bad = [];
-  if (BigInt(h.amount || 0) < od.namtRaw) bad.push(LT("hBadAmt", "amount {a} < {b}", { a: rawToNado(String(h.amount || 0)), b: rawToNado(od.namtRaw.toString()) }));
-  if (String(h.hashlock || "").toLowerCase() !== od.hsha) bad.push(LT("hBadHash", "locked under a different secret"));
-  if (String(h.claimant || "") !== String(wantClaimant)) bad.push(LT("hBadClaimant", "not claimable by the counterparty"));
-  if (Number(h.expiry || 0) < od.expn) bad.push(LT("hBadExp", "unlocks {t} before this order expires", { t: blocksToTime(Math.max(0, od.expn - Number(h.expiry || 0))) }));
+  const bad = nadoLockFaults(od, h);
   if (h.status !== "open") bad.push(LT("hAlready", "already {s}", { s: htlcStatus(h.status) }));
   el.innerHTML = bad.length
     ? `<span style="color:var(--danger)">${esc(LT("hMismatch", "DOES NOT MATCH: {m} — do not fund your side", { m: bad.join("; ") }))}</span>`
@@ -2062,13 +2099,13 @@ const autoRecently = (k, ms) => (Date.now() - (autoLog()[k] || 0)) < ms;
 // been claimed (the NADO HTLC or the foreign one), the secret is the maker's only protection. A filled order with no
 // NADO lock bound probes as nado "none", and "anything but open" once read that as done — a BID maker's page would
 // have published s at the fill, before the taker locked anything (walk of 2026-12-15; no live order was hit).
-const secretPublic = (S) => !!S && (S.nado === "claimed" || S.foreign === "claimed");
+const secretPublic = (S) => !!S && (S.nado === "claimed" || S.foreign === "claimed" || !!S.secretOut);
 /** Is there anything to ask the two chains about this swap now? Only a swap that is running has locks (st 2 filled, 3 settled);
  *  a posted, cancelled or refunded order has none, and a finished one says nothing new. */
 function swapDue(od) {
-  if (od.st !== 2 && od.st !== 3) return false;
+  if (od.st < 2 || od.st > 4 || (od.st === 4 && !od.taker)) return false;
   const S = SWAP[od.o];
-  return !S || (!S.busy && Date.now() - S.at > 8000 && !(od.st === 3 && swapPlan(od, S).done));
+  return !S || (!S.busy && Date.now() - S.at > 8000 && !(od.st >= 3 && swapPlan(od, S).done));
 }
 const swapSays = (S) => S ? [S.nado, S.foreign, S.foreignHtml || "", !!S.secret, S.own || ""].join("|") : "";
 let _swapDraw = null;
@@ -2088,8 +2125,15 @@ async function probeSwap(od) {
   try {
     if (od.hid) { const h = await nadoHtlc(od); st.nado = h ? h.status : "none"; st.nadoDoc = h; }
     else { const h = await ownLock(od); st.own = h ? h.status : ""; if (h && h.status !== "sent") { st.nado = h.status; st.nadoDoc = h; } }
+    // INVARIANT (2026-12-30): an open lock counts only when it is the agreed one. The page trusted the word "open" alone and
+    // offered to pay for a lock that was short or payable to somebody else. "bad" is a lock the plan never builds on.
+    if (st.nadoDoc && (st.nado === "open" || st.nado === "claimed")) {
+      st.nadoBad = nadoLockFaults(od, st.nadoDoc);
+      if (st.nadoBad.length) st.nado = "bad";
+    }
     st.secret = await otcKnownSecret(od);
     if (od.st >= 2) { const f = await foreignLockState(od); st.foreign = f.state; st.foreignHtml = f.html; st.fsecret = f.secret || null; if (!st.secret && f.secret) st.secret = f.secret; }
+    st.secretOut = !!st.fsecret || st.foreign === "claimed";
     if (!st.secret && (st.foreign === "claimed" || od.st === 3)) {   // the reveal happened on the foreign chain
       const ch = chainOf(od);
       st.secret = ch === "btc" ? await btcFoundSecret(od) : ch === "eth" ? st.fsecret || null : ch === "sol" ? await solFoundSecret(od) : null;
@@ -2099,6 +2143,8 @@ async function probeSwap(od) {
   SWAP[od.o] = st;
   return st;
 }
+/** A deadline as text. An order can carry any number there, and a date out of range must never stop the page from drawing. */
+const utcMinute = (sec) => { const d = new Date(Number(sec || 0) * 1000); return isNaN(d) ? "—" : d.toISOString().slice(0, 16).replace("T", " ") + "Z"; };
 /** The one thing to do now for this swap, from the viewer's seat. */
 function swapPlan(od, S) {
   const me = dapp.me, isMaker = od.maker === me, isTaker = od.taker === me, sells = od.kind === OTC_ASK;
@@ -2115,12 +2161,18 @@ function swapPlan(od, S) {
       : P({ act: "nadobind", label: LT("pRecordLock", "Record your lock"), auto: true, step }))
     : P({ act: "nadolock", label: LT("pLock", "Lock {a}", { a: nado }), step });
   if (od.st === 5) return P({ done: LT("pCancelled", "Cancelled"), step: 6 });
-  if (od.st === 4) return P({ done: LT("pRefunded", "Refunded"), step: 6 });
+  // INVARIANT (2026-12-30): "refunded" on the order closes the ORDER; anyone may do that, and it moves neither lock. Each side's
+  // own coin is asked for below first, and only a viewer with nothing left in either lock reads "Refunded".
+  if (od.st === 4 && !od.taker) return P({ done: LT("pRefunded", "Refunded"), step: 6 });
   if (od.st === 1) {
     if (expired) return isMaker ? P({ act: "cancel", label: LT("pCloseExpired", "Close this expired order"), step: 1 }) : P({ done: LT("pExpired", "Expired"), step: 1 });
     if (od.taken > 0n && otcRem(od) <= 0n) return P({ wait: LT("pAllTaken", "Every part is taken — each runs as its own swap"), step: 1 });
     return isMaker ? P({ wait: LT("pWaitTaker", "Waiting for someone to take it"), step: 1 }) : P({ act: "fillask", label: LT("pTake", "Take this order"), step: 1 });
   }
+  // S.nado is "bad" for a lock that is not the one agreed (nadoLockFaults): never open, never claimed, never complete
+  const doc = S.nadoDoc, faultText = { m: (S.nadoBad || []).join("; ") }, lockHint = S.nado !== "bad" || !faultText.m ? ""
+    : owesNado ? LT("pLockBadYours", "Your NADO lock is not the one agreed: {m}. You can take it back when it ends.", faultText)
+      : LT("pLockBad", "Their NADO lock is not the one agreed: {m}. Your coins stay with you.", faultText);
   const nadoOpen = S.nado === "open", nadoClaimed = S.nado === "claimed", fFunded = S.foreign === "funded", fClaimed = S.foreign === "claimed";
   // finished?
   if ((owesNado && fClaimed) || (owesF && nadoClaimed) || (od.st === 3 && !owesNado && nadoClaimed)) return P({ done: LT("pComplete", "Swap complete"), step: 6 });
@@ -2128,18 +2180,26 @@ function swapPlan(od, S) {
   // public secret say the buyer has the NADO, nothing more: read as "complete", that hid the claim button from a seller whose ETH was
   // still locked and would have gone back to the buyer at the deadline. The NADO deadline does not matter here, only the coin's own.
   if (owesNado && (od.st === 3 || (nadoClaimed && S.secret))) {
-    const by = new Date(Number(od.expf || 0) * 1000).toISOString().slice(0, 16).replace("T", " ") + "Z";
-    if (!S.at || S.foreign === "error" || (S.foreign !== "none" && !S.secret)) return P({ wait: LT("pChecking", "Checking your {a}…", { a: fam }), step: 5 });
-    if (S.foreign === "none") return P({ done: LT("pNotHeld", "{a} is no longer in the swap", { a: fam }), step: 5 });
+    const by = utcMinute(od.expf);
+    if (!S.at || S.foreign === "error" || (S.foreign !== "none" && S.foreign !== "refunded" && !S.secret)) return P({ wait: LT("pChecking", "Checking your {a}…", { a: fam }), step: 5 });
+    if (S.foreign === "none" || S.foreign === "refunded") return P({ done: LT("pNotHeld", "{a} is no longer in the swap", { a: fam }), step: 5 });
     if (fexp) return P({ done: LT("pClaimLate", "The time to collect {a} ended on {d}", { a: fam, d: by }), step: 5 });
     return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: true, step: 5,
       note: ch === "btc" ? LT("pCollectBy", "Your {a} is waiting for you. Collect it by {d}.", { a: fam, d: by })
         : LT("pCollectFee", "Your {a} is waiting for you. Collect it by {d}. The network fee is small and paid in {g}, so keep a little {g} in your wallet.", { a: fam, d: by, g: ch === "eth" ? "ETH" : "SOL" }) });
   }
   // deadlines: reclaim what is yours
-  if (owesNado && expired && nadoOpen) return P({ act: "nadorefund", label: LT("pReclaimYour", "Reclaim your {a}", { a: nado }), step: 5 });
-  if (owesF && fexp && fFunded) return P({ act: refundF, label: LT("pReclaimYour", "Reclaim your {a}", { a: fam }), step: 5 });
-  if (expired || fexp) return P({ wait: LT("pExpiredEach", "Expired — each side reclaims its own lock"), step: 5 });
+  // the buyer of NADO collects while the lock is open, whatever the order or the other chain's clock says: with the secret out,
+  // waiting only gives the NADO back to the seller (2026-12-30: a buyer who came back late was told "Expired")
+  const collectable = doc ? doc.status === "open" && doc.hashlock === od.hsha && doc.claimant === me && (dapp.cursor || 0) < Number(doc.expiry || 0) : nadoOpen && !expired;
+  if (sells && isTaker && S.secret && collectable) return P({ act: "nadoclaim", label: LT("pClaim", "Claim {a}", { a: nado }), auto: true, step: 5 });
+  if (owesNado && (doc ? doc.status === "open" && (dapp.cursor || 0) >= Number(doc.expiry || 0) : expired && nadoOpen)) return P({ act: "nadorefund", label: LT("pReclaimYour", "Reclaim your {a}", { a: nado }), step: 5 });
+  if (owesF && fexp && (fFunded || (ch === "btc" && S.foreign === "short"))) return P({ act: refundF, label: LT("pReclaimYour", "Reclaim your {a}", { a: fam }), step: 5 });
+  if (od.st === 4) {
+    if (!S.at || S.foreign === "error") return P({ wait: LT("pChecking", "Checking your {a}…", { a: owesNado ? nado : fam }), step: 5 });
+    if (!(owesNado ? doc && doc.status === "open" : fFunded || S.foreign === "short" || S.foreign === "pending")) return P({ done: LT("pRefunded", "Refunded"), step: 6 });
+  }
+  if (expired || fexp) return P({ hint: lockHint, wait: LT("pExpiredEach", "Expired — each side reclaims its own lock"), step: 5 });
   // #236: a part has no hashlock until the maker's page arms it, so nobody locks anything against it before that
   if (od.parent && !otcArmed(od)) {
     const left = Number(od.fillh || 0) + 600 - (dapp.cursor || 0);
@@ -2154,9 +2214,13 @@ function swapPlan(od, S) {
   if (isMaker && !od.hid) {
     const fillh = Number(od.fillh || 0), left = fillh ? fillh + 600 - (dapp.cursor || 0) : 600;
     const takerOwesNado = !sells;
-    if (fillh && left <= 0 && (takerOwesNado || !fFunded)) return P({ act: "release", label: LT("pRelease", "Release this order — the taker never locked"), step: 2 });
-    if (takerOwesNado && !nadoOpen) return P({ wait: LT("pWaitTakerLockLeft", "Waiting for the taker to lock {a} (they have ~{t} left, then you can release)", { a: nado, t: blocksToTime(Math.max(0, left)) }), step: 3 });
+    // INVARIANT (2026-12-30): an order goes back on the book under the SAME secret, so it is released only while no lock of
+    // either side exists under it. A buyer whose coin is already locked waits for its deadline instead.
+    if (fillh && left <= 0 && S.at && S.foreign === "none" && !S.own) return P({ act: "release", label: LT("pRelease", "Release this order — the taker never locked"), step: 2 });
+    if (takerOwesNado && fillh && left <= 0 && fFunded) return P({ wait: LT("pTakerLate", "The other side has not locked in time. Your {a} is yours to reclaim from {d}.", { a: fam, d: utcMinute(od.expf) }), step: 3 });
+    if (takerOwesNado && fFunded && !nadoOpen) return P({ wait: LT("pWaitTakerLockLeft", "Waiting for the taker to lock {a} (they have ~{t} left, then you can release)", { a: nado, t: blocksToTime(Math.max(0, left)) }), step: 3 });
   }
+  const confirming = LT("pConfirming", "{a} is on its way and waits for its first confirmation", { a: fam });
   // the secret-holder (the maker) funds FIRST: ASK = maker's NADO, BID = maker's foreign coin
   if (sells) {
     if (isMaker) {
@@ -2166,15 +2230,17 @@ function swapPlan(od, S) {
       return P({ wait: LT("pNoSecret", "Your swap secret is not in this browser — restore it from your backup"), step: 4 });
     }
     if (isTaker) {
-      if (!od.hid || !nadoOpen) return P({ wait: LT("pWaitMakerLock", "Waiting for the maker to lock {a}", { a: nado }), step: 2 });
+      if (!od.hid || !nadoOpen) return P({ wait: LT("pWaitMakerLock", "Waiting for the maker to lock {a}", { a: nado }), step: 2, hint: lockHint });
+      if (S.foreign === "pending") return P({ wait: confirming, step: 3 });
       if (!fFunded && !fClaimed) return P({ act: fundAct, label: LT("pLock", "Lock {a}", { a: fam }), step: 3, hint: S.foreign === "short" ? LT("hShortYours", "your lock is short of the agreed amount") : "" });
       if (!S.secret) return P({ wait: LT("pWaitOther", "Waiting for the other side to collect their {c}. Then your {a} comes to you by itself — keep this page open.", { c: coin, a: nado }), step: 4 });
       return P({ act: "nadoclaim", label: LT("pClaim", "Claim {a}", { a: nado }), auto: true, step: 5 });
     }
   } else {
     if (isMaker) {
+      if (S.foreign === "pending") return P({ wait: confirming, step: 2 });
       if (!fFunded && !fClaimed) return P({ act: fundAct, label: LT("pLock", "Lock {a}", { a: fam }), step: 2 });
-      if (!od.hid || !nadoOpen) return P({ wait: LT("pWaitTakerLock", "Waiting for the taker to lock {a}", { a: nado }), step: 3 });
+      if (!od.hid || !nadoOpen) return P({ wait: LT("pWaitTakerLock", "Waiting for the taker to lock {a}", { a: nado }), step: 3, hint: lockHint });
       if (S.secret) return P({ act: "nadoclaim", label: LT("pClaim", "Claim {a}", { a: nado }), auto: true, step: 4 });
       return P({ wait: LT("pNoSecret", "Your swap secret is not in this browser — restore it from your backup"), step: 4 });
     }
@@ -2220,7 +2286,8 @@ async function swapAutopilot() {
     for (const od of otcOrders())                       // a part taken from one of my orders: accept it (#236)
       if (od.parent && od.maker === dapp.me && od.st === 2 && !otcArmed(od) && otcLeft(od) > 0) await otcArm(od);
     for (const od of otcOrders()) {
-      if (od.kind === OTC_INTRA || !(od.maker === dapp.me || od.taker === dapp.me) || od.st < 2 || od.st > 3) continue;
+      if (od.kind === OTC_INTRA || !(od.maker === dapp.me || od.taker === dapp.me) || od.st < 2 || od.st > 4 || (od.st === 4 && !od.taker)) continue;
+      if (od.st === 4 && SWAP[od.o] && swapPlan(od, SWAP[od.o]).done) continue;
       const S = await probeSwap(od);
       const plan = swapPlan(od, S);
       if (plan.auto && plan.act && !autoRecently(plan.act + ":" + od.o, 120000)) {
@@ -2261,7 +2328,7 @@ function otcRow(od, mine) {
     ? `<button class="bs-row buy" data-otc="fillask" data-o="${od.o}">${esc(LT("bBuyN", "Buy {n} NADO…", { n: rawToNado(otcRem(od).toString()) }))}</button>`
     : `<button class="bs-row sell" data-otc="fillask" data-o="${od.o}">${esc(LT("bSellN", "Sell {n} NADO…", { n: rawToNado(otcRem(od).toString()) }))}</button>`);
   if (od.st === 1 && !expired && isMaker) acts.push(`<button class="ghost" data-otc="cancel" data-o="${od.o}">${esc(LT("bCancel", "Cancel"))}</button>`);
-  if ((od.st === 1 || od.st === 2) && expired && party) acts.push(`<button class="ghost" data-otc="expire" data-o="${od.o}">${esc(LT("reclaim", "Reclaim"))}${od.hid && (sells ? isMaker : isTaker) ? " " + rawToNado(od.namtRaw.toString()) + " NADO" : ""}</button>`);
+  if ((od.st === 1 || od.st === 2) && expired && party) acts.push(`<button class="ghost" data-otc="expire" data-o="${od.o}">${esc(LT("pCloseExpired", "Close this expired order"))}</button>`);
   if ((od.st === 1 || od.st === 2) && !expired && party) acts.push(`<button class="ghost" data-otc="boost" data-o="${od.o}">${esc(LT("bTip", "Tip…"))}</button>`);
   const owesNado = od.st === 2 && (sells ? isMaker : isTaker);   // who provides the NADO side of this swap
   const getsNado = (sells ? isTaker : isMaker);                   // ... and who takes it with the secret
@@ -2585,6 +2652,9 @@ async function otcAction(what, o, btn) {
     // the foreign leg at once and claimed the NADO with the secret. So the taker's own wall clock is the
     // authority here, and the NADO window is sized with a cadence BOUND in the direction that is unsafe for the
     // taker: the latest the NADO expiry can arrive (8 s/block) for a BID, the earliest (6 s/block) for an ASK.
+    // INVARIANT: one secret, one order. A second order under a secret already used can be collected with no payment for it,
+    // and a hash that is not 64 lowercase hex characters is one no secret opens.
+    if (!HEX64.test(od.hsha || "") || hashReused(od)) return alertBar(LT("hashTwice", "This order shares its secret with another order of the same person, so it is not safe to use. Your coins stay with you."));
     const nowS = Math.floor(Date.now() / 1000);
     const blocksLeft = Math.max(0, (od.expn - (dapp.cursor || 0)));
     const fdl = Number(od.expf) || 0;
@@ -2689,6 +2759,7 @@ async function otcAction(what, o, btn) {
     const to = sells ? od.taker : od.maker;
     if (dapp.me !== owes) return alertBar(LT("lkNotYours", "The NADO side of this swap is not yours to lock."));
     if (!isAddress(String(to))) return alertBar(LT("lkNoAddr", "The counterparty's NADO address isn't visible yet — wait for their fill to land."));
+    if (!HEX64.test(od.hsha || "") || hashReused(od)) return alertBar(LT("hashTwice", "This order shares its secret with another order of the same person, so it is not safe to use. Your coins stay with you."));
     // one lock per order: the page's own record first, then the chain (see ownLock, findOwnLock)
     const known = (await ownLock(od)) || (await findOwnLock(od));
     if (known === null) return alertBar(LT("lkCheck", "Couldn't check for an earlier lock just now. Try again in a moment."));
@@ -2709,6 +2780,7 @@ async function otcAction(what, o, btn) {
     return;
   }
   if (what === "btcsend") {                             // Bitcoin has no wallet extension to call: show where to send
+    if (od.kind === OTC_ASK && !await nadoLockReady(od, true)) return;
     const b = btcInfo(od); if (!b) return alertBar(LT("btcDeriving", "Still deriving the Bitcoin address — try again in a second."));
     await uiPrompt({ title: LT("btcSendT", "Send exactly {a} to", { a: `${od.wamt} ${coinOf(od)}` }), body: LT("btcSendB", "From any Bitcoin wallet. The row updates itself once the coin confirms."), value: b.addr, confirmText: LT("sDone", "Done") });
     return;
@@ -2720,6 +2792,10 @@ async function otcAction(what, o, btn) {
     return alertBar(LT("rfWallet", "Reclaim the NADO lock from your wallet's Swap tab (lock {h}…).", { h: hid.slice(0, 12) }));
   }
   if (what === "release") {
+    // INVARIANT: a released order goes back on the book under the same secret, so read both chains again first
+    SWAP[o] = null;
+    const now = await probeSwap(od), mine = (await ownLock(od)) || (await findOwnLock(od));
+    if (now.foreign !== "none" || od.hid || mine || mine === null) return alertBar(LT("relLocked", "A lock may still exist for this order, so it stays as it is. Take your coins back first, then release it."));
     if (!await uiConfirm({ title: LT("relTitle", "Release order #{o}?", { o }),
       body: LT("relBody", "The taker never locked, so their fill ends and the order goes back on the book for anyone to take."),
       rows: [{ k: LT("rowOrder", "Order"), v: terms }], confirmText: LT("relOk", "Release"), cancelText: LT("notNow", "Not now") })) return;
@@ -2743,10 +2819,12 @@ async function otcAction(what, o, btn) {
                                   : LT("pNoSecret", "Your swap secret is not in this browser — restore it from your backup"));
     if ((await sha256Hex(s)) !== od.hsha) return;
     const h = await nadoHtlc(od);
-    if (h && h.status !== "open") return alertBar(LT("ncAlready", "That NADO lock is already {s}.", { s: htlcStatus(h.status) }));
+    if (!h) return alertBar(LT("lockUnread", "The NADO lock could not be read right now. Nothing was sent. Try again in a minute."));
+    if (!sells && !await nadoLockReady(od, false)) return;   // the first time this secret is shown to anyone
+    if (h.status !== "open") return alertBar(LT("ncAlready", "That NADO lock is already {s}.", { s: htlcStatus(h.status) }));
     if (!sells && Number(od.expf) && Math.floor(Date.now() / 1000) > Number(od.expf) - 7200)
       return alertBar(LT("ncTooLate", "Too close to your own foreign deadline — claiming now reveals the secret while the taker may no longer have time to claim your lock."));
-    dapp.htlcClaim({ htlcId: od.hid, preimage: s }, { otc: o, phase: "htlc_claim" });
+    dapp.htlcClaim({ htlcId: od.hid, preimage: s, minAmount: sells ? null : od.namtRaw.toString() }, { otc: o, phase: "htlc_claim" });
     return;
   }
   if (what === "nadobind") {
@@ -2761,12 +2839,12 @@ async function otcAction(what, o, btn) {
   if (what === "btcverify") { btcVerifyInto(od, "btcv" + o); return; }
   if (what === "btcclaim") { btcSpendFlow(od, "claim"); return; }
   if (what === "btcrefund") { btcSpendFlow(od, "refund"); return; }
-  if (what === "solfund") { solLeg(od, "fund"); return; }
+  if (what === "solfund") { if (sellsNado && !await nadoLockReady(od, true)) return; solLeg(od, "fund"); return; }
   if (what === "solclaim") { solLeg(od, "claim"); return; }
   if (what === "solrefund") { solLeg(od, "refund"); return; }
   if (what === "ethcopy") { const k = (otcRec(od.o) || {}).k; if (k) navigator.clipboard.writeText(ethAddress(k)).then(() => alertBar(LT("copied", "Address copied."))); return; }
   if (what === "ethsweep") { ethSweep(od); return; }
-  if (what === "ethfund") { ethLeg(od, "fund"); return; }
+  if (what === "ethfund") { if (sellsNado && !await nadoLockReady(od, true)) return; ethLeg(od, "fund"); return; }
   if (what === "ethclaim") { ethLeg(od, "claim"); return; }
   if (what === "ethrefund") { ethLeg(od, "refund"); return; }
   if (what === "settle") {
