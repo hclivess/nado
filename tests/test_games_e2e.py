@@ -449,7 +449,7 @@ def t_battleship_stall_paths():
     st.cursor += bs.WINDOW + 1
     assert "revert" in call("timeout", [G], None, B), "the staller can't win by timeout"
     assert "ok" in call("timeout", [G], None, A) and rd(bs.WR, G) == 1
-    st.cursor += bs.WINDOW + 1                                  # winner never proves a fleet -> loser forfeits
+    st.cursor += bs.CLAIM_WINDOW + 1                            # winner never proves a fleet -> loser forfeits
     b0 = st.bridge.get(B, 0)
     assert "ok" in call("forfeit", [G], None, B)
     assert st.bridge.get(B, 0) - b0 == 600

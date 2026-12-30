@@ -41,6 +41,7 @@ TAG_SALT, TAG_LEAF, TAG_NODE = 1, 2, 3
 LEVELS, SHIPS, CELLS128 = 7, 17, 128
 FLEET_LENS = [5, 4, 3, 3, 2]
 WINDOW = 600
+CLAIM_WINDOW = 14400                       # ~a day: the winner may be asleep when the last shot is answered or the loser resigns
 _2_32 = 1 << 32
 # --- free Daily Salvo board (provable practice, faucet-rewarded — doc/provable-practice.md) ---
 # fields chosen well clear of the PvP set (bases <=900, _sc at field 900): bare count slots 1000/1001,
@@ -224,7 +225,7 @@ def _answer():
     L += ["mov r6 r2", "movi r4 2", "mul r6 r4", "add r6 r5"]                    # wr = w1 + 2*w2
     L += _sl(WR) + ["sstore r4 r6"]
     L += ["add r5 r2"] + _sl(DC) + ["sstore r4 r5"]                              # dc = w1+w2 (0/1)
-    L += _sl(CD) + ["ctx r5 cursor", f"movi r6 {WINDOW}", "add r5 r6", "sstore r4 r5"]
+    L += _sl(CD) + ["ctx r5 cursor", f"movi r6 {CLAIM_WINDOW}", "add r5 r6", "sstore r4 r5"]
     L += _sl(PEX) + ["movi r5 0", "sstore r4 r5"]
     L += [f"movi r5 {_sc(0)}", "sload r5 r5"] + _sl(TF) + ["sstore r4 r5"]       # my turn to fire now
     L += _sl(DL) + ["ctx r5 cursor", f"movi r6 {WINDOW}", "add r5 r6", "sstore r4 r5"]
@@ -241,9 +242,12 @@ RESIGN = "\n".join(
     + ["movi r5 3", "sub r5 r2"]                                                 # opponent wins
     + _sl(WR) + ["sstore r4 r5"]
     + _sl(DC) + ["movi r5 1", "sstore r4 r5"]
-    + _sl(CD) + ["ctx r5 cursor", f"movi r6 {WINDOW}", "add r5 r6", "sstore r4 r5", "ret r0"])
+    + _sl(CD) + ["ctx r5 cursor", f"movi r6 {CLAIM_WINDOW}", "add r5 r6", "sstore r4 r5", "ret r0"])
 
 # waiter = pex ? pf : 3-tf — whoever is being stalled on may claim the win past the deadline
+# INVARIANT: a game in which no shot was ever fired (PF is 0) ends with both stakes going home, never with a win. The first
+# clock starts at the JOIN and runs against the opener, who may have opened the table days ago: until 2026-12-30 anyone could
+# join an old table, wait an hour and take the opener's stake without a shot.
 TIMEOUT = "\n".join(
     _sl(NN) + ["sload r5 r4", "movi r6 2", "eq r5 r6", "require r5"]
     + _sl(DC) + ["sload r5 r4", "nez r5", "notb r5", "require r5"]
@@ -254,9 +258,15 @@ TIMEOUT = "\n".join(
     + ["mov r6 r3", "notb r6"] + _sl(TF) + ["sload r4 r4", "movi r1 3", "sub r1 r4", "mul r1 r6",
        "add r5 r1"]                                                              # + (1-pex)*(3-tf)
     + ["eq r5 r2", "require r5"]                                                 # caller IS the waiter
+    + _sl(PF) + ["sload r5 r4", "jnz r5 @played"]
+    + _sl(ST) + ["sload r3 r4"]
+    + _sl(P1) + ["sload r5 r4", "pay r5 r3"]
+    + _sl(P2) + ["sload r5 r4", "pay r5 r3"]
+    + _sl(SD) + ["movi r5 1", "sstore r4 r5"]
+    + _sl(PT) + ["movi r5 0", "sstore r4 r5", "ret r0", "played:"]
     + _sl(WR) + ["sstore r4 r2"]
     + _sl(DC) + ["movi r5 1", "sstore r4 r5"]
-    + _sl(CD) + ["ctx r5 cursor", f"movi r6 {WINDOW}", "add r5 r6", "sstore r4 r5", "ret r0"])
+    + _sl(CD) + ["ctx r5 cursor", f"movi r6 {CLAIM_WINDOW}", "add r5 r6", "sstore r4 r5", "ret r0"])
 
 
 def _claim():
@@ -428,6 +438,11 @@ def build():
     src = dict(SRC)
     src["answer"] = "\n".join(_answer())
     src["claim"] = "\n".join(_claim())
+    # INVARIANT: every method that takes a game id bounds it below 2^32. A slot is field * 2^32 + id, so a larger id
+    # writes ANOTHER field of a smaller game: until 2026-12-30 only open() checked, and join(g + k * 2^32) could undo a
+    # running game's seat or mark it settled with both stakes inside.
+    src = _lib.guard_ids(src, {m: ["r0"] for m in ("open", "join", "fire", "answer", "resign", "timeout", "claim",
+                                                   "forfeit", "cancel")})
     return zkvmasm.assemble_contract(_lib.value_free(src, ABI))  # #249: NADO sent to a method that takes none is refunded
 
 
