@@ -1415,6 +1415,11 @@ async function ethLeg(od, mode) {
       data = token ? htlcErc20Abi.claim(key, sHex) : htlcAbi.claim(key, sHex);
     } else data = token ? htlcErc20Abi.refund(key) : htlcAbi.refund(key);
     if (!await legConfirm(od, mode, net.label)) return;
+    if (mode !== "fund") {                                // the coin pays out whole, so the fee must already be in the wallet
+      const [gas, price, bal] = (await Promise.all([ethReq("eth_estimateGas", [{ from: addr, to: htlc, data }]), ethReq("eth_gasPrice", []), ethReq("eth_getBalance", [addr, "latest"])])).map(BigInt);
+      const need = gas * price * 5n / 4n;
+      if (bal < need) return alertBar(LT("ethFeeLow", "The network fee is about {e} ETH and this wallet holds {b} ETH. Send it a little ETH, then press the button again.", { e: ethUp6(need), b: fromUnitsDec(bal, 18) }));
+    }
     const txid = await ethReq("eth_sendTransaction", [{ from: addr, to: htlc, data, value: valueHex }]);
     alertBar(LT("legDone", "{w} — tx {t}…", { w: mode === "fund" ? LT("wLocked", "Locked") : mode === "claim" ? LT("wClaimed", "Claimed") : LT("wReclaimed", "Reclaimed"), t: String(txid).slice(0, 20) }), null, null, { tone: "ok" });
   } catch (e) { alertBar(walletErr(e)); }
@@ -1943,7 +1948,7 @@ async function foreignLockState(od) {
   const ch = chainOf(od), net = netOf(od) || {};
   try {
     if (ch === "btc") {
-      const b = btcInfo(od); if (!b) return { state: "none", html: "— " + esc(LT("flDeriving", "deriving the address")) };
+      const b = btcInfo(od); if (!b) return { state: "error", html: "— " + esc(LT("flDeriving", "deriving the address")) };
       const need = Math.round(Number(od.wamt) * 1e8);
       const a = await (await fetch(`${explorerOf(od)}/api/address/${b.addr}`, { cache: "no-store" })).json();
       const conf = Number(a.chain_stats.funded_txo_sum || 0), spent = Number(a.chain_stats.spent_txo_sum || 0), pend = Number(a.mempool_stats.funded_txo_sum || 0);
@@ -1976,7 +1981,8 @@ async function foreignLockState(od) {
       const key = token ? htlcErc20Abi.lockKey(token, od.hsha, claimAddr, senderAddr, dl, amtWei) : htlcAbi.lockKey(od.hsha, claimAddr, senderAddr, dl, amtWei);
       const r = await (await fetch(net.rpc, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: htlc, data: (token ? htlcErc20Abi : htlcAbi).locks(key) }, "latest"] }) })).json();
-      const words = String(r.result || "0x").replace(/^0x/, "").match(/.{64}/g) || [];
+      if (!r.result) throw new Error((r.error && r.error.message) || "no answer");   // no answer is not "nothing locked"
+      const words = String(r.result).replace(/^0x/, "").match(/.{64}/g) || [];
       const held = words.length ? BigInt("0x" + words[token ? 3 : 2]) : 0n;
       if (held >= amtWei && amtWei > 0n) return { state: "funded", html: `<span style="color:var(--accent2)">${esc(LT("flVerifiedEth", "verified: {a} locked under this order's exact terms until {d}", { a: od.wamt + " " + coinOf(od), d: new Date(dl * 1000).toISOString().slice(0, 16).replace("T", " ") + "Z" }))}</span>` };
       if (held > 0n) return { state: "short", html: `<span style="color:var(--danger)">${esc(LT("flUnderEth", "UNDERFUNDED: holds less than the agreed amount — do not lock your side"))}</span>` };
@@ -2077,7 +2083,7 @@ async function swapRefresh(od) {
 async function probeSwap(od) {
   const cur = SWAP[od.o];
   if (cur && (Date.now() - cur.at < 8000 || (cur.busy && Date.now() - cur.at < 60000))) return cur;
-  const st = { nado: "none", foreign: "none", secret: null, at: Date.now(), busy: true };
+  const st = { nado: "none", foreign: "error", secret: null, at: Date.now(), busy: true };   // "none" is an answer from the chain; unread is not
   SWAP[od.o] = Object.assign({}, st, cur || {}, { at: st.at, busy: true });   // the last answer stands while the next is on its way, never "none"
   try {
     if (od.hid) { const h = await nadoHtlc(od); st.nado = h ? h.status : "none"; st.nadoDoc = h; }
@@ -2117,7 +2123,19 @@ function swapPlan(od, S) {
   }
   const nadoOpen = S.nado === "open", nadoClaimed = S.nado === "claimed", fFunded = S.foreign === "funded", fClaimed = S.foreign === "claimed";
   // finished?
-  if ((owesNado && fClaimed) || (owesF && nadoClaimed) || (od.st === 3 && (owesNado ? fClaimed || !!S.secret : nadoClaimed))) return P({ done: LT("pComplete", "Swap complete"), step: 6 });
+  if ((owesNado && fClaimed) || (owesF && nadoClaimed) || (od.st === 3 && !owesNado && nadoClaimed)) return P({ done: LT("pComplete", "Swap complete"), step: 6 });
+  // INVARIANT (2026-12-30): whoever gave the NADO is done only when THEIR coin has been collected on its own chain. "Settled" and a
+  // public secret say the buyer has the NADO, nothing more: read as "complete", that hid the claim button from a seller whose ETH was
+  // still locked and would have gone back to the buyer at the deadline. The NADO deadline does not matter here, only the coin's own.
+  if (owesNado && (od.st === 3 || (nadoClaimed && S.secret))) {
+    const by = new Date(Number(od.expf || 0) * 1000).toISOString().slice(0, 16).replace("T", " ") + "Z";
+    if (!S.at || S.foreign === "error" || (S.foreign !== "none" && !S.secret)) return P({ wait: LT("pChecking", "Checking your {a}…", { a: fam }), step: 5 });
+    if (S.foreign === "none") return P({ done: LT("pNotHeld", "{a} is no longer in the swap", { a: fam }), step: 5 });
+    if (fexp) return P({ done: LT("pClaimLate", "The time to collect {a} ended on {d}", { a: fam, d: by }), step: 5 });
+    return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: true, step: 5,
+      note: ch === "btc" ? LT("pCollectBy", "Your {a} is waiting for you. Collect it by {d}.", { a: fam, d: by })
+        : LT("pCollectFee", "Your {a} is waiting for you. Collect it by {d}. The network fee is small and paid in {g}, so keep a little {g} in your wallet.", { a: fam, d: by, g: ch === "eth" ? "ETH" : "SOL" }) });
+  }
   // deadlines: reclaim what is yours
   if (owesNado && expired && nadoOpen) return P({ act: "nadorefund", label: LT("pReclaimYour", "Reclaim your {a}", { a: nado }), step: 5 });
   if (owesF && fexp && fFunded) return P({ act: refundF, label: LT("pReclaimYour", "Reclaim your {a}", { a: fam }), step: 5 });
@@ -2162,7 +2180,7 @@ function swapPlan(od, S) {
     }
     if (isTaker) {
       if (!fFunded) return P({ wait: LT("pWaitMakerLock", "Waiting for the maker to lock {a}", { a: fam }), step: 2, hint: S.foreign === "short" ? LT("hShortNoLock", "their lock is short — do not lock yours") : "" });
-      if (!od.hid) return lockNado(3);
+      if (!od.hid) return Object.assign(lockNado(3), ch === "btc" ? {} : { note: LT("pFeeAhead", "To collect your {a} at the end, keep a little {g} in your wallet for the network fee.", { a: fam, g: ch === "eth" ? "ETH" : "SOL" }) });
       if (!S.secret) return P({ wait: LT("pWaitOther", "Waiting for the other side to collect their {c}. Then your {a} comes to you by itself — keep this page open.", { c: "NADO", a: fam }), step: 4 });
       return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: true, step: 5 });
     }
@@ -2326,13 +2344,13 @@ function otcRow(od, mine) {
   }
   let main = "", more = "";
   if (mine && party && od.kind !== OTC_INTRA) {
-    const S = SWAP[od.o] || { nado: "none", foreign: "none", secret: null };
+    const S = SWAP[od.o] || { nado: "none", foreign: "error", secret: null };
     if (swapDue(od)) swapRefresh(od);
     const plan = swapPlan(od, S);
     const primary = plan.done ? `<span class="pill">${esc(plan.done)}</span>`
       : plan.act ? `<button class="primary" data-otc="${plan.act}" data-o="${od.o}">${esc(plan.label)}${plan.auto ? " (" + esc(LT("automatic", "automatic")) + ")" : ""}</button>`
       : `<span class="waiting"><span class="spin"></span>${esc(plan.wait || "")}</span>`;
-    main = stepperHtml(od, plan) + `<div class="nextact">${primary}${plan.hint ? `<div class="small" style="color:var(--danger)">${esc(plan.hint)}</div>` : ""}</div>`;
+    main = stepperHtml(od, plan) + `<div class="nextact">${primary}${plan.hint ? `<div class="small" style="color:var(--danger)">${esc(plan.hint)}</div>` : ""}${plan.note ? `<div class="small dim" style="margin-top:8px">${esc(plan.note)}</div>` : ""}</div>`;
     // INVARIANT (2026-12-20, "the dex is a user interface not a robot interface"): the step buttons (claim, settle, lock)
     // live in the ONE button above, chosen by swapPlan; More holds only reclaim / tip / release / "I already locked it"
     const spare = acts.filter((a) => /data-otc="(expire|boost|release|cancel|nadobind|ethrefund|solrefund|btcrefund)"/.test(a));

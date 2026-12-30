@@ -744,7 +744,14 @@
   "dex.lkFound": "You already locked the NADO for this swap. It is being recorded on the order.",
   "dex.lkCheck": "Couldn't check for an earlier lock just now. Try again in a moment.",
   "dex.rtLock": "NADO locked — confirming…",
-  "dex.tokUnread": "Couldn't read this token's details just now. Try again in a moment."
+  "dex.tokUnread": "Couldn't read this token's details just now. Try again in a moment.",
+  "dex.pChecking": "Checking your {a}…",
+  "dex.pNotHeld": "{a} is no longer in the swap",
+  "dex.pClaimLate": "The time to collect {a} ended on {d}",
+  "dex.pCollectBy": "Your {a} is waiting for you. Collect it by {d}.",
+  "dex.pCollectFee": "Your {a} is waiting for you. Collect it by {d}. The network fee is small and paid in {g}, so keep a little {g} in your wallet.",
+  "dex.pFeeAhead": "To collect your {a} at the end, keep a little {g} in your wallet for the network fee.",
+  "dex.ethFeeLow": "The network fee is about {e} ETH and this wallet holds {b} ETH. Send it a little ETH, then press the button again."
  },
  "cs": {
   "dex.followX": "Sledovat @nadochain na X",
@@ -1491,7 +1498,14 @@
   "dex.lkFound": "NADO pro tuto výměnu už máš zamčené. Právě se zapisuje k objednávce.",
   "dex.lkCheck": "Teď se nepodařilo ověřit dřívější zámek. Zkus to za chvíli znovu.",
   "dex.rtLock": "NADO zamčeno — potvrzuje se…",
-  "dex.tokUnread": "Údaje o tokenu se teď nepodařilo načíst. Zkuste to za chvíli znovu."
+  "dex.tokUnread": "Údaje o tokenu se teď nepodařilo načíst. Zkuste to za chvíli znovu.",
+  "dex.pChecking": "Kontroluji tvých {a}…",
+  "dex.pNotHeld": "{a} už ve směně není",
+  "dex.pClaimLate": "Čas na vyzvednutí {a} skončil {d}",
+  "dex.pCollectBy": "Čeká na tebe {a}. Vyzvedni si je do {d}.",
+  "dex.pCollectFee": "Čeká na tebe {a}. Vyzvedni si je do {d}. Síťový poplatek je malý a platí se v {g}, měj proto v peněžence trochu {g}.",
+  "dex.pFeeAhead": "Na závěrečné vyzvednutí {a} si nech v peněžence trochu {g} na síťový poplatek.",
+  "dex.ethFeeLow": "Síťový poplatek je asi {e} ETH a v této peněžence je {b} ETH. Pošli do ní trochu ETH a stiskni tlačítko znovu."
  },
  "es": {
   "dex.followX": "Sigue a @nadochain en X",
@@ -2238,7 +2252,14 @@
   "dex.lkFound": "Ya bloqueaste los NADO de este intercambio. Se están registrando en la orden.",
   "dex.lkCheck": "Ahora no se pudo comprobar si hay un bloqueo anterior. Inténtalo en un momento.",
   "dex.rtLock": "NADO bloqueado: confirmando…",
-  "dex.tokUnread": "No se pudieron leer los datos de este token ahora mismo. Inténtalo de nuevo en un momento."
+  "dex.tokUnread": "No se pudieron leer los datos de este token ahora mismo. Inténtalo de nuevo en un momento.",
+  "dex.pChecking": "Comprobando tus {a}…",
+  "dex.pNotHeld": "{a} ya no está en el intercambio",
+  "dex.pClaimLate": "El plazo para cobrar {a} terminó el {d}",
+  "dex.pCollectBy": "Tus {a} te esperan. Cóbralos antes del {d}.",
+  "dex.pCollectFee": "Tus {a} te esperan. Cóbralos antes del {d}. La comisión de red es pequeña y se paga en {g}, así que ten un poco de {g} en tu cartera.",
+  "dex.pFeeAhead": "Para cobrar tus {a} al final, ten un poco de {g} en tu cartera para la comisión de red.",
+  "dex.ethFeeLow": "La comisión de red es de unos {e} ETH y esta cartera tiene {b} ETH. Envíale un poco de ETH y pulsa de nuevo el botón."
  },
  "pt": {
   "dex.followX": "Seguir @nadochain no X",
@@ -2985,7 +3006,14 @@
   "dex.lkFound": "Já bloqueou os NADO desta troca. Estão a ser registados na ordem.",
   "dex.lkCheck": "Não foi possível verificar agora se há um bloqueio anterior. Tente dentro de momentos.",
   "dex.rtLock": "NADO bloqueado — a confirmar…",
-  "dex.tokUnread": "Não foi possível ler os dados deste token agora. Tente novamente em instantes."
+  "dex.tokUnread": "Não foi possível ler os dados deste token agora. Tente novamente em instantes.",
+  "dex.pChecking": "Verificando seus {a}…",
+  "dex.pNotHeld": "{a} não está mais na troca",
+  "dex.pClaimLate": "O prazo para receber {a} terminou em {d}",
+  "dex.pCollectBy": "Seus {a} estão à sua espera. Receba até {d}.",
+  "dex.pCollectFee": "Seus {a} estão à sua espera. Receba até {d}. A taxa de rede é pequena e paga em {g}, então mantenha um pouco de {g} na carteira.",
+  "dex.pFeeAhead": "Para receber seus {a} no final, mantenha um pouco de {g} na carteira para a taxa de rede.",
+  "dex.ethFeeLow": "A taxa de rede é de cerca de {e} ETH e esta carteira tem {b} ETH. Envie um pouco de ETH para ela e pressione o botão de novo."
  },
  "fr": {
   "dex.followX": "Suivre @nadochain sur X",
@@ -3732,7 +3760,14 @@
   "dex.lkFound": "Vous avez déjà verrouillé les NADO de cet échange. L'enregistrement sur l'ordre est en cours.",
   "dex.lkCheck": "Impossible de vérifier un verrou antérieur pour l'instant. Réessayez dans un moment.",
   "dex.rtLock": "NADO verrouillés — confirmation…",
-  "dex.tokUnread": "Impossible de lire les détails de ce jeton pour l'instant. Réessayez dans un moment."
+  "dex.tokUnread": "Impossible de lire les détails de ce jeton pour l'instant. Réessayez dans un moment.",
+  "dex.pChecking": "Vérification de vos {a}…",
+  "dex.pNotHeld": "{a} n'est plus dans l'échange",
+  "dex.pClaimLate": "Le délai pour récupérer {a} a pris fin le {d}",
+  "dex.pCollectBy": "Vos {a} vous attendent. Récupérez-les avant le {d}.",
+  "dex.pCollectFee": "Vos {a} vous attendent. Récupérez-les avant le {d}. Les frais de réseau sont faibles et payés en {g} : gardez un peu de {g} dans votre portefeuille.",
+  "dex.pFeeAhead": "Pour récupérer vos {a} à la fin, gardez un peu de {g} dans votre portefeuille pour les frais de réseau.",
+  "dex.ethFeeLow": "Les frais de réseau sont d'environ {e} ETH et ce portefeuille contient {b} ETH. Envoyez-y un peu d'ETH, puis appuyez de nouveau sur le bouton."
  },
  "de": {
   "dex.followX": "@nadochain auf X folgen",
@@ -4479,7 +4514,14 @@
   "dex.lkFound": "Du hast die NADO für diesen Tausch schon gesperrt. Sie werden gerade in der Order eingetragen.",
   "dex.lkCheck": "Eine frühere Sperre ließ sich gerade nicht prüfen. Versuch es gleich noch einmal.",
   "dex.rtLock": "NADO gesperrt — wird bestätigt…",
-  "dex.tokUnread": "Die Daten dieses Tokens konnten gerade nicht gelesen werden. Versuche es gleich noch einmal."
+  "dex.tokUnread": "Die Daten dieses Tokens konnten gerade nicht gelesen werden. Versuche es gleich noch einmal.",
+  "dex.pChecking": "Deine {a} werden geprüft…",
+  "dex.pNotHeld": "{a} ist nicht mehr im Tausch",
+  "dex.pClaimLate": "Die Frist zum Abholen von {a} endete am {d}",
+  "dex.pCollectBy": "Deine {a} warten auf dich. Hole sie bis {d} ab.",
+  "dex.pCollectFee": "Deine {a} warten auf dich. Hole sie bis {d} ab. Die Netzwerkgebühr ist klein und wird in {g} bezahlt, halte also etwas {g} in deiner Wallet bereit.",
+  "dex.pFeeAhead": "Um deine {a} am Ende abzuholen, halte etwas {g} für die Netzwerkgebühr in deiner Wallet bereit.",
+  "dex.ethFeeLow": "Die Netzwerkgebühr beträgt etwa {e} ETH, und diese Wallet enthält {b} ETH. Sende etwas ETH dorthin und drücke den Knopf erneut."
  },
  "it": {
   "dex.followX": "Segui @nadochain su X",
@@ -5226,7 +5268,14 @@
   "dex.lkFound": "Hai già bloccato i NADO per questo scambio. Li stiamo registrando sull'ordine.",
   "dex.lkCheck": "Ora non è stato possibile verificare un blocco precedente. Riprova tra poco.",
   "dex.rtLock": "NADO bloccati — conferma in corso…",
-  "dex.tokUnread": "Impossibile leggere i dati di questo token in questo momento. Riprova tra poco."
+  "dex.tokUnread": "Impossibile leggere i dati di questo token in questo momento. Riprova tra poco.",
+  "dex.pChecking": "Controllo dei tuoi {a}…",
+  "dex.pNotHeld": "{a} non è più nello scambio",
+  "dex.pClaimLate": "Il tempo per ritirare {a} è scaduto il {d}",
+  "dex.pCollectBy": "I tuoi {a} ti aspettano. Ritirali entro il {d}.",
+  "dex.pCollectFee": "I tuoi {a} ti aspettano. Ritirali entro il {d}. La commissione di rete è piccola e si paga in {g}, quindi tieni un po' di {g} nel portafoglio.",
+  "dex.pFeeAhead": "Per ritirare i tuoi {a} alla fine, tieni un po' di {g} nel portafoglio per la commissione di rete.",
+  "dex.ethFeeLow": "La commissione di rete è di circa {e} ETH e questo portafoglio contiene {b} ETH. Invia un po' di ETH, poi premi di nuovo il pulsante."
  },
  "ru": {
   "dex.followX": "Подписаться на @nadochain в X",
@@ -5973,7 +6022,14 @@
   "dex.lkFound": "Вы уже заблокировали NADO для этого обмена. Блокировка записывается в ордер.",
   "dex.lkCheck": "Сейчас не удалось проверить более раннюю блокировку. Повторите через минуту.",
   "dex.rtLock": "NADO заблокированы — подтверждается…",
-  "dex.tokUnread": "Сейчас не удалось прочитать данные этого токена. Попробуйте ещё раз через минуту."
+  "dex.tokUnread": "Сейчас не удалось прочитать данные этого токена. Попробуйте ещё раз через минуту.",
+  "dex.pChecking": "Проверяем ваши {a}…",
+  "dex.pNotHeld": "{a} больше нет в обмене",
+  "dex.pClaimLate": "Срок получения {a} истёк {d}",
+  "dex.pCollectBy": "Ваши {a} ждут вас. Заберите их до {d}.",
+  "dex.pCollectFee": "Ваши {a} ждут вас. Заберите их до {d}. Комиссия сети небольшая и платится в {g}, поэтому держите в кошельке немного {g}.",
+  "dex.pFeeAhead": "Чтобы в конце забрать {a}, держите в кошельке немного {g} на комиссию сети.",
+  "dex.ethFeeLow": "Комиссия сети около {e} ETH, а в этом кошельке {b} ETH. Отправьте на него немного ETH и нажмите кнопку снова."
  },
  "zh": {
   "dex.followX": "在 X 上关注 @nadochain",
@@ -6720,7 +6776,14 @@
   "dex.lkFound": "你已为这笔兑换锁定了 NADO，正在登记到订单上。",
   "dex.lkCheck": "暂时无法检查是否已有锁定，请稍后再试。",
   "dex.rtLock": "NADO 已锁定，正在确认…",
-  "dex.tokUnread": "暂时无法读取该代币的信息，请稍后再试。"
+  "dex.tokUnread": "暂时无法读取该代币的信息，请稍后再试。",
+  "dex.pChecking": "正在检查您的 {a}…",
+  "dex.pNotHeld": "{a} 已不在此兑换中",
+  "dex.pClaimLate": "领取 {a} 的期限已于 {d} 结束",
+  "dex.pCollectBy": "您的 {a} 正等您领取。请在 {d} 前领取。",
+  "dex.pCollectFee": "您的 {a} 正等您领取。请在 {d} 前领取。网络手续费很少，以 {g} 支付，请在钱包中留一点 {g}。",
+  "dex.pFeeAhead": "为了最后领取 {a}，请在钱包中留一点 {g} 支付网络手续费。",
+  "dex.ethFeeLow": "网络手续费约为 {e} ETH，而此钱包有 {b} ETH。请转入少量 ETH，然后再按一次按钮。"
  },
  "ja": {
   "dex.followX": "X で @nadochain をフォロー",
@@ -7467,7 +7530,14 @@
   "dex.lkFound": "このスワップの NADO はすでにロック済みです。注文に記録しています。",
   "dex.lkCheck": "以前のロックを確認できませんでした。少し待ってからお試しください。",
   "dex.rtLock": "NADO をロックしました — 確認中…",
-  "dex.tokUnread": "このトークンの情報を読み取れませんでした。少し待ってからもう一度お試しください。"
+  "dex.tokUnread": "このトークンの情報を読み取れませんでした。少し待ってからもう一度お試しください。",
+  "dex.pChecking": "{a} を確認しています…",
+  "dex.pNotHeld": "{a} はもうこのスワップにありません",
+  "dex.pClaimLate": "{a} の受け取り期限は {d} に終了しました",
+  "dex.pCollectBy": "{a} があなたを待っています。{d} までに受け取ってください。",
+  "dex.pCollectFee": "{a} があなたを待っています。{d} までに受け取ってください。ネットワーク手数料は少額で {g} で支払うため、ウォレットに少し {g} を入れておいてください。",
+  "dex.pFeeAhead": "最後に {a} を受け取るため、ネットワーク手数料用の {g} を少しウォレットに入れておいてください。",
+  "dex.ethFeeLow": "ネットワーク手数料は約 {e} ETH で、このウォレットの残高は {b} ETH です。少額の ETH を送ってから、もう一度ボタンを押してください。"
  },
  "ko": {
   "dex.followX": "X에서 @nadochain 팔로우",
@@ -8214,7 +8284,14 @@
   "dex.lkFound": "이 스왑의 NADO는 이미 잠겨 있습니다. 주문에 기록하는 중입니다.",
   "dex.lkCheck": "지금은 이전 잠금을 확인할 수 없습니다. 잠시 후 다시 시도하세요.",
   "dex.rtLock": "NADO 잠금 완료 — 확인 중…",
-  "dex.tokUnread": "지금은 이 토큰의 정보를 읽을 수 없습니다. 잠시 후 다시 시도하세요."
+  "dex.tokUnread": "지금은 이 토큰의 정보를 읽을 수 없습니다. 잠시 후 다시 시도하세요.",
+  "dex.pChecking": "{a} 확인 중…",
+  "dex.pNotHeld": "{a}은(는) 더 이상 스왑에 없습니다",
+  "dex.pClaimLate": "{a} 수령 기한이 {d}에 끝났습니다",
+  "dex.pCollectBy": "{a}이(가) 기다리고 있습니다. {d}까지 받으세요.",
+  "dex.pCollectFee": "{a}이(가) 기다리고 있습니다. {d}까지 받으세요. 네트워크 수수료는 적으며 {g}(으)로 지불하므로 지갑에 {g}을(를) 조금 남겨 두세요.",
+  "dex.pFeeAhead": "마지막에 {a}을(를) 받으려면 네트워크 수수료로 쓸 {g}을(를) 지갑에 조금 남겨 두세요.",
+  "dex.ethFeeLow": "네트워크 수수료는 약 {e} ETH이고 이 지갑에는 {b} ETH가 있습니다. ETH를 조금 보낸 뒤 버튼을 다시 누르세요."
  },
  "ar": {
   "dex.followX": "تابع @nadochain على X",
@@ -8961,7 +9038,14 @@
   "dex.lkFound": "لقد قفلت NADO لهذه المبادلة بالفعل، ويجري تسجيلها على الطلب.",
   "dex.lkCheck": "تعذّر الآن التحقق من وجود قفل سابق. حاول بعد لحظات.",
   "dex.rtLock": "تم قفل NADO — جارٍ التأكيد…",
-  "dex.tokUnread": "تعذّرت قراءة بيانات هذا الرمز الآن. حاول مرة أخرى بعد قليل."
+  "dex.tokUnread": "تعذّرت قراءة بيانات هذا الرمز الآن. حاول مرة أخرى بعد قليل.",
+  "dex.pChecking": "جارٍ التحقق من {a}…",
+  "dex.pNotHeld": "لم يعد {a} موجودًا في المبادلة",
+  "dex.pClaimLate": "انتهت مهلة استلام {a} في {d}",
+  "dex.pCollectBy": "{a} في انتظارك. استلمه قبل {d}.",
+  "dex.pCollectFee": "{a} في انتظارك. استلمه قبل {d}. رسوم الشبكة صغيرة وتُدفع بـ {g}، لذا احتفظ بقليل من {g} في محفظتك.",
+  "dex.pFeeAhead": "لاستلام {a} في النهاية، احتفظ بقليل من {g} في محفظتك لرسوم الشبكة.",
+  "dex.ethFeeLow": "رسوم الشبكة حوالي {e} ETH وتحتوي هذه المحفظة على {b} ETH. أرسل إليها قليلًا من ETH ثم اضغط الزر مرة أخرى."
  },
  "hi": {
   "dex.followX": "X पर @nadochain को फ़ॉलो करें",
@@ -9708,7 +9792,14 @@
   "dex.lkFound": "आप इस स्वैप के लिए NADO पहले ही लॉक कर चुके हैं। इसे ऑर्डर पर दर्ज किया जा रहा है।",
   "dex.lkCheck": "अभी पहले के लॉक की जाँच नहीं हो सकी। थोड़ी देर में फिर कोशिश करें।",
   "dex.rtLock": "NADO लॉक हुआ — पुष्टि हो रही है…",
-  "dex.tokUnread": "अभी इस टोकन का विवरण नहीं पढ़ा जा सका। थोड़ी देर में फिर कोशिश करें।"
+  "dex.tokUnread": "अभी इस टोकन का विवरण नहीं पढ़ा जा सका। थोड़ी देर में फिर कोशिश करें।",
+  "dex.pChecking": "आपके {a} की जाँच हो रही है…",
+  "dex.pNotHeld": "{a} अब स्वैप में नहीं है",
+  "dex.pClaimLate": "{a} लेने का समय {d} को समाप्त हो गया",
+  "dex.pCollectBy": "आपका {a} आपका इंतज़ार कर रहा है। इसे {d} तक ले लें।",
+  "dex.pCollectFee": "आपका {a} आपका इंतज़ार कर रहा है। इसे {d} तक ले लें। नेटवर्क शुल्क छोटा है और {g} में दिया जाता है, इसलिए वॉलेट में थोड़ा {g} रखें।",
+  "dex.pFeeAhead": "अंत में अपना {a} लेने के लिए, नेटवर्क शुल्क हेतु वॉलेट में थोड़ा {g} रखें।",
+  "dex.ethFeeLow": "नेटवर्क शुल्क लगभग {e} ETH है और इस वॉलेट में {b} ETH है। इसमें थोड़ा ETH भेजें, फिर बटन दोबारा दबाएँ।"
  },
  "tr": {
   "dex.followX": "X'te @nadochain'i takip et",
@@ -10455,7 +10546,14 @@
   "dex.lkFound": "Bu takas için NADO'yu zaten kilitledin. Emre kaydediliyor.",
   "dex.lkCheck": "Önceki bir kilit şu anda denetlenemedi. Birazdan yeniden dene.",
   "dex.rtLock": "NADO kilitlendi — onaylanıyor…",
-  "dex.tokUnread": "Bu token'ın bilgileri şu anda okunamadı. Birazdan tekrar deneyin."
+  "dex.tokUnread": "Bu token'ın bilgileri şu anda okunamadı. Birazdan tekrar deneyin.",
+  "dex.pChecking": "{a} kontrol ediliyor…",
+  "dex.pNotHeld": "{a} artık takasta değil",
+  "dex.pClaimLate": "{a} alma süresi {d} tarihinde doldu",
+  "dex.pCollectBy": "{a} seni bekliyor. {d} tarihine kadar al.",
+  "dex.pCollectFee": "{a} seni bekliyor. {d} tarihine kadar al. Ağ ücreti düşüktür ve {g} ile ödenir, bu yüzden cüzdanında biraz {g} bulundur.",
+  "dex.pFeeAhead": "Sonunda {a} alabilmek için cüzdanında ağ ücretine yetecek biraz {g} bulundur.",
+  "dex.ethFeeLow": "Ağ ücreti yaklaşık {e} ETH ve bu cüzdanda {b} ETH var. Cüzdana biraz ETH gönder, sonra düğmeye yeniden bas."
  },
  "id": {
   "dex.followX": "Ikuti @nadochain di X",
@@ -11202,7 +11300,14 @@
   "dex.lkFound": "Anda sudah mengunci NADO untuk swap ini. Sedang dicatat pada order.",
   "dex.lkCheck": "Belum bisa memeriksa kunci sebelumnya. Coba lagi sebentar lagi.",
   "dex.rtLock": "NADO terkunci — mengonfirmasi…",
-  "dex.tokUnread": "Detail token ini belum bisa dibaca saat ini. Coba lagi sebentar lagi."
+  "dex.tokUnread": "Detail token ini belum bisa dibaca saat ini. Coba lagi sebentar lagi.",
+  "dex.pChecking": "Memeriksa {a} kamu…",
+  "dex.pNotHeld": "{a} tidak lagi ada di pertukaran",
+  "dex.pClaimLate": "Waktu untuk mengambil {a} berakhir pada {d}",
+  "dex.pCollectBy": "{a} menunggumu. Ambil sebelum {d}.",
+  "dex.pCollectFee": "{a} menunggumu. Ambil sebelum {d}. Biaya jaringan kecil dan dibayar dengan {g}, jadi simpan sedikit {g} di dompetmu.",
+  "dex.pFeeAhead": "Untuk mengambil {a} di akhir, simpan sedikit {g} di dompetmu untuk biaya jaringan.",
+  "dex.ethFeeLow": "Biaya jaringan sekitar {e} ETH dan dompet ini berisi {b} ETH. Kirim sedikit ETH ke dompet ini, lalu tekan tombolnya lagi."
  },
  "vi": {
   "dex.followX": "Theo dõi @nadochain trên X",
@@ -11949,7 +12054,14 @@
   "dex.lkFound": "Bạn đã khóa NADO cho giao dịch hoán đổi này. Khóa đang được ghi vào lệnh.",
   "dex.lkCheck": "Hiện chưa kiểm tra được khóa trước đó. Hãy thử lại sau giây lát.",
   "dex.rtLock": "Đã khóa NADO — đang xác nhận…",
-  "dex.tokUnread": "Hiện chưa đọc được thông tin của token này. Hãy thử lại sau giây lát."
+  "dex.tokUnread": "Hiện chưa đọc được thông tin của token này. Hãy thử lại sau giây lát.",
+  "dex.pChecking": "Đang kiểm tra {a} của bạn…",
+  "dex.pNotHeld": "{a} không còn trong giao dịch hoán đổi",
+  "dex.pClaimLate": "Thời hạn nhận {a} đã kết thúc vào {d}",
+  "dex.pCollectBy": "{a} đang chờ bạn. Hãy nhận trước {d}.",
+  "dex.pCollectFee": "{a} đang chờ bạn. Hãy nhận trước {d}. Phí mạng nhỏ và trả bằng {g}, nên hãy giữ một ít {g} trong ví.",
+  "dex.pFeeAhead": "Để nhận {a} ở bước cuối, hãy giữ một ít {g} trong ví để trả phí mạng.",
+  "dex.ethFeeLow": "Phí mạng khoảng {e} ETH và ví này có {b} ETH. Hãy gửi thêm một ít ETH vào ví rồi nhấn lại nút."
  },
  "pl": {
   "dex.followX": "Obserwuj @nadochain na X",
@@ -12696,6 +12808,13 @@
   "dex.lkFound": "NADO dla tej wymiany są już zablokowane. Trwa zapisywanie ich w zleceniu.",
   "dex.lkCheck": "Nie udało się teraz sprawdzić wcześniejszej blokady. Spróbuj za chwilę.",
   "dex.rtLock": "NADO zablokowane — potwierdzanie…",
-  "dex.tokUnread": "Nie udało się teraz odczytać danych tego tokena. Spróbuj ponownie za chwilę."
+  "dex.tokUnread": "Nie udało się teraz odczytać danych tego tokena. Spróbuj ponownie za chwilę.",
+  "dex.pChecking": "Sprawdzanie Twoich {a}…",
+  "dex.pNotHeld": "{a} nie ma już w wymianie",
+  "dex.pClaimLate": "Czas na odbiór {a} minął {d}",
+  "dex.pCollectBy": "Czeka na Ciebie {a}. Odbierz do {d}.",
+  "dex.pCollectFee": "Czeka na Ciebie {a}. Odbierz do {d}. Opłata sieciowa jest mała i płatna w {g}, więc miej w portfelu trochę {g}.",
+  "dex.pFeeAhead": "Aby na końcu odebrać {a}, miej w portfelu trochę {g} na opłatę sieciową.",
+  "dex.ethFeeLow": "Opłata sieciowa to około {e} ETH, a w tym portfelu jest {b} ETH. Wyślij do niego trochę ETH i naciśnij przycisk ponownie."
  }
 }
