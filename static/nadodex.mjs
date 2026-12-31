@@ -122,6 +122,8 @@ export class NadoDex {
   }
   async swapOrder(id) { return (await this._get(this.exec, "/exec/amm/order?provisional=1&id=" + Number(id))).order; }
   async position(id) { return (await this._get(this.exec, "/exec/amm/position?provisional=1&id=" + Number(id))).position; }
+  /** What a wallet still has inside the pools, whichever device made it: { orders, positions }. */
+  mine(address = this.address) { return this._get(this.exec, "/exec/amm/mine?provisional=1&address=" + encodeURIComponent(address)); }
   balance(address = this.address) { return this._get(this.exec, "/exec/amm/balance?provisional=1&address=" + encodeURIComponent(address)); }
   async limitOrders(give = null, want = null) {
     return (await this._get(this.exec, "/exec/otc/intra?provisional=1" + (give != null ? "&give=" + give : "") + (want != null ? "&want=" + want : ""))).orders;

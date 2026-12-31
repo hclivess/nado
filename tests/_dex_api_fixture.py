@@ -134,6 +134,7 @@ class Chain:
             web.get("/exec/amm/pools", EN.h_amm_pools), web.get("/exec/amm/pool", EN.h_amm_pool),
             web.get("/exec/amm/quote", EN.h_amm_quote), web.get("/exec/amm/order", EN.h_amm_order),
             web.get("/exec/amm/position", EN.h_amm_position), web.get("/exec/amm/balance", EN.h_amm_balance),
+            web.get("/exec/amm/mine", EN.h_amm_mine),
             web.post("/exec/otc/mcp", EN.h_otc_mcp), web.get("/exec/otc/mcp", EN.h_otc_mcp)])
         return a
 

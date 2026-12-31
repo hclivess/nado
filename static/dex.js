@@ -230,7 +230,7 @@ function paintLiq() {
   const { p, pos, sym, plan } = lqNow(), live = p.rn > 0n && p.sup > 0n, tok = (u) => tokFromUnits(u, p.asset);
   const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
   const show = (id, on) => $(id).classList.toggle("hidden", !on);
-  set("lqSym", sym); $("lqPosId").innerHTML = LT("lqPosId", "Your position in this pool has the number {id}. It is kept in this browser; with your wallet key, that number finds the position again.", { id: `<span class="mono">${esc(String(posFor(p.id)))}</span>` });
+  set("lqSym", sym); $("lqPosId").innerHTML = LT("lqPosId", "Your position in this pool has the number {id}. The chain keeps it under your wallet's address, so you see it on every device where you use this wallet.", { id: `<span class="mono">${esc(String(posFor(p.id)))}</span>` });
   const bn = execUnits(), bt = tokenUnits(p.asset);
   set("lqBalN", bn == null ? "" : LT("swBal", "Balance {v}", { v: fromUnits(bn) })); set("lqBalT", bt == null ? "" : LT("swBal", "Balance {v}", { v: tok(bt) }));
   // the price these amounts go in at
@@ -629,6 +629,39 @@ async function doSwap() {
 //  * an order is called refused only after its last possible block (the wallet signs for tip + 300), and is still looked
 //    up for a while after: one that turns up, or a "done" one that is still there, comes back;
 //  * an order with coins to collect is always on the page, however old it is.
+// WHAT IS YOURS IS READ FROM THE CHAIN, on every device. The number of an order or of a liquidity position is chosen by the
+// page and was known only to the browser that chose it, so a second device, or a cleared browser, showed its owner nothing
+// (until 2026-12-31). The contract writes the owner beside each; /exec/amm/mine finds them by it.
+// INVARIANT: this only ever ADDS. An unanswered or failed read changes nothing, and an order the page already knows is left
+// to trackOrders; a position takes the place of this browser's number only where that number holds nothing.
+let mineAt = 0, mineFor = null;
+async function findMine() {
+  const me = dapp.me;
+  if (!me || (mineFor === me && Date.now() - mineAt < 60000)) return;
+  mineAt = Date.now(); mineFor = me;
+  let r = null;
+  try {
+    const q = await fetch(base() + "/exec/amm/mine?ns=" + dapp.ns + "&cid=" + CID + "&provisional=1&address=" + encodeURIComponent(me), { cache: "no-store" });
+    if (q.ok) r = await q.json();
+  } catch (e) { return; }
+  if (!r || dapp.me !== me) return;
+  const known = new Set([...lpRead(LS_SW, []), ...lpRead(LS_LPO, [])].map((o) => String(o.oid)));
+  for (const o of r.orders || []) if (!known.has(String(o.id))) {
+    const key = o.curve ? LS_LPO : LS_SW, os = lpRead(key, []);
+    // `asked`: the button offers it, the wallet is not opened by itself (the device that placed it may be asking already).
+    // Not `seen`: that is trackOrders' word, and a node a block behind would turn it into "collected"
+    os.push({ oid: o.id, pid: o.pool, side: o.side === "buy" ? 1 : 2, units: String(o.amount_units), at: o.batch_block, asset: o.asset, me, asked: true });
+    lpWrite(key, os);
+  }
+  const m = lpRead(LS_POS, {}), was = JSON.stringify(m), byPool = {};
+  for (const p of r.positions || []) (byPool[p.pool] = byPool[p.pool] || []).push(p);
+  for (const pid of Object.keys(byPool)) {
+    const own = pid + ":" + me, now = m[own] || m[pid];
+    if (!byPool[pid].some((p) => String(p.id) === String(now)))
+      m[own] = byPool[pid].reduce((a, b) => (Number(b.shares) > Number(a.shares) ? b : a)).id;
+  }
+  if (JSON.stringify(m) !== was) lpWrite(LS_POS, m);
+}
 const LS_SW = "nado_dex_swaps", SW_GIVEUP = 320, SW_KEEP = 2000, SW_ASK_AGAIN = 30;      // in blocks
 const swState = {};                                       // oid -> { k: block of its batch (0 = none), at: when read }
 async function swOrder(oid, maxAge = 6000) {
@@ -3774,6 +3807,7 @@ async function refresh() {
       const sto = await dapp.storage();
       if (sto) lastSto = sto;
     } catch (e) { /* transient relay blip — keep the last good view rather than blanking the page */ }
+    await findMine();
     await refreshAssets();
     await refreshSharedPrices();
     await refreshSharedHistory();

@@ -70,6 +70,31 @@ const SW = "nado_dex_swaps", button = (w, oid) => w.html().includes(`data-swc="$
   const claim = js.slice(js.indexOf("function lpClaim("), js.indexOf("// ---- create: three steps"));
   ok(!/done = true/.test(claim), "pressing Claim on the launchpad is not collecting"); }
 
+// ---- another device, or a cleared browser: the contract knows whose an order or a position is (findMine)
+{ const a = js.indexOf("let mineAt = 0"), b = js.indexOf('const LS_SW = "nado_dex_swaps"');
+  ok(a > 0 && b > a && /await findMine\(\);/.test(js.slice(b)), "the page asks the chain what is yours whenever it refreshes");
+  const device = async (answer, store = {}) => {
+    const dapp = { me: "me", ns: "default" }, clone = (v) => JSON.parse(JSON.stringify(v));
+    const find = new Function("fetch", "base", "dapp", "CID", "lpRead", "lpWrite", "LS_SW", "LS_LPO", "LS_POS", js.slice(a, b) + "\nreturn findMine;")(
+      async () => { if (!answer) throw new Error("offline"); return { ok: !answer.error, json: async () => answer }; }, () => "", dapp, "c",
+      (k, d) => (store[k] ? clone(store[k]) : d), (k, v) => { store[k] = clone(v); }, SW, "lpo", "pos");
+    await find(); return store;
+  };
+  const order = { id: 7, pool: 1, side: "buy", amount_units: 5, batch_block: 1001, claimable: true, asset: "9", curve: false };
+  const there = { orders: [order, { ...order, id: 8, side: "sell", curve: true }], positions: [{ id: 44, pool: 1, shares: 3 }, { id: 45, pool: 1, shares: 9 }] };
+  const fresh = await device(there);
+  ok(fresh[SW].length === 1 && fresh[SW][0].oid === 7 && fresh.lpo.length === 1 && fresh.lpo[0].side === 2, "an empty browser gets the pool swap and the launch order, each in its place");
+  ok(fresh.pos["1:me"] === 45, "and its liquidity position, the larger of two");
+  const w = world(); w.store = fresh; w.chain[7] = 1001; await w.tick(5000);
+  ok(button(w, 7) && w.calls.length === 0, "the coins are offered with a button, and the wallet is not opened by itself");
+  const kept = await device(there, { [SW]: [{ oid: 7, done: true, me: "me" }], pos: { 1: 44 } });
+  ok(kept[SW].length === 1 && kept[SW][0].done && kept.pos["1:me"] === undefined, "what this browser already knows is left as it is");
+  for (const bad of [null, { error: "busy" }]) {
+    const s = await device(bad, { pos: { 1: 5 } });
+    ok(!s[SW] && !s.lpo && s.pos[1] === 5, "a node that does not answer changes nothing"); }
+  const none = await device({ orders: [], positions: [] }, { pos: { 1: 5 } });
+  ok(none.pos[1] === 5, "nothing on the chain yet: this browser's number for the next deposit stays"); }
+
 { const w = world(); w.put(SW, { oid: 3, at: 1000 }); w.api.orderAnswered({ id: 3, poolId: 1 }, false); await w.tick(1001);
   ok(!w.html().includes("landing"), "an order the wallet did not send is not shown as landing"); }
 

@@ -201,6 +201,29 @@ def position(contract, storage, pos, digest_of=None):
             "pool_shares": sup, "owner_digest": str(_slot(s, D.POW, p))}
 
 
+def mine(contract, storage, digest, cursor):
+    """Everything a wallet still has inside the pools, found by the owner the contract wrote beside it: orders not
+    collected yet, and liquidity positions that hold something. The ids are random numbers the trader's own page chose,
+    so without this another browser (or a cleared one) had no way to find its owner's coins (2026-12-31)."""
+    s, want, orders, positions = _slots(contract), int(digest), [], []
+    for key, v in s.items():
+        field, k = divmod(int(key), 1 << 32)
+        if field not in (D.OOWN, D.POW) or int(v or 0) != want:
+            continue
+        if field == D.OOWN:
+            row = order(contract, k, cursor, storage)
+            if row and not row["claimed"]:
+                f = lambda name: _m(storage, name).get(str(row["pool"]))
+                orders.append({"id": k, "pool": row["pool"], "side": row["side"], "amount_units": row["amount_units"],
+                               "batch_block": row["batch_block"], "claimable": row["claimable"],
+                               "asset": str(f("ast") or 0), "curve": int(f("kind") or 0) == D.CURVE})
+        else:
+            row = position(contract, storage, k)
+            if row and (row["shares"] or row["pending_nado_units"] or row["pending_coin_units"]):
+                positions.append({n: row[n] for n in ("id", "pool", "shares", "pending_nado_units", "pending_coin_units")})
+    return {"orders": sorted(orders, key=lambda r: r["id"]), "positions": sorted(positions, key=lambda r: r["id"])}
+
+
 def index(base=""):
     return {
         "pools": base + "/exec/amm/pools",
@@ -208,6 +231,7 @@ def index(base=""):
         "quote": base + "/exec/amm/quote?pool=<pool>&side=buy|sell&amount=<decimal>",
         "order": base + "/exec/amm/order?id=<order id>",
         "position": base + "/exec/amm/position?id=<position id>",
+        "mine": base + "/exec/amm/mine?address=<address>",
         "trades": base + "/exec/dex_trades?pid=<pool>&trader=<address>&limit=200",
         "candles": base + "/exec/dex_candles?pid=<pool>&tf=300",
         "stats": base + "/exec/dex_stats",

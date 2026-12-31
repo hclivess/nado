@@ -88,7 +88,17 @@ async def main():
     s1 = await run(tr, f'console.log(JSON.stringify(await dex.swap({{ pool: {PID}, side: "buy", amount: "10" }})));')
     o = (await J(f"/exec/amm/order?id={s1['orderId']}"))["order"]
     T.check("swap: an obuy order in its block's batch, claimable once the block has passed", o["side"] == "buy" and o["claimable"], o)
+    # WHAT IS YOURS IS FOUND BY YOUR ADDRESS: the ids are random numbers only the placing page knew (2026-12-31)
+    m = await J(f"/exec/amm/mine?address={TR['address']}")
+    T.check("an uncollected order is found by its owner's address alone, with all a page needs to collect it",
+            [(r["id"], r["pool"], r["side"], r["asset"], r["claimable"], r["curve"]) for r in m["orders"]]
+            == [(s1["orderId"], PID, "buy", AID, True, False)] and m["positions"] == [], m)
+    m = await J(f"/exec/amm/mine?address={LP['address']}")
+    T.check("a liquidity position is found the same way, and nobody else's order is listed",
+            [(r["id"], r["pool"], r["shares"]) for r in m["positions"]] == [(liq["position"], PID, pos["shares"])]
+            and m["orders"] == [], m)
     await run(tr, f'console.log(JSON.stringify(await dex.claimSwap({s1["orderId"]})));')
+    T.check("a collected order is no longer listed", (await J(f"/exec/amm/mine?address={TR['address']}"))["orders"] == [])
     got = st.asset_balance(int(AID), TR["address"]) - tok0
     T.check("claimSwap: alone in its batch the buyer is paid EXACTLY the quote", got == want * U, (got, want * U))
     T.check("a claimed order reads as claimed", (await J(f"/exec/amm/order?id={s1['orderId']}"))["order"]["claimed"])

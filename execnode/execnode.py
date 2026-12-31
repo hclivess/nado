@@ -2916,6 +2916,19 @@ async def h_amm_position(request):
     return web.json_response({"cursor": st.cursor, "position": row})
 
 
+async def h_amm_mine(request):
+    """?address= -> its uncollected orders and its liquidity positions, whatever device made them (amm_api.mine)."""
+    st, c, err = _amm(request)
+    if err is not None:
+        return err
+    addr = request.query.get("address", "")
+    if not addr:
+        return web.json_response({"error": "?address= is required"}, status=400)
+    from execnode.runtimes import zkvm_addr_digest
+    row = amm_api.mine(c, st.decode_view(c), zkvm_addr_digest(addr), st.cursor)
+    return web.json_response({"address": addr, "cursor": st.cursor, **row})
+
+
 async def h_amm_balance(request):
     """?address= -> its EXCHANGE balances: NADO (the bridge balance every trade draws on) and each token, raw."""
     st, c, err = _amm(request)
@@ -4187,6 +4200,7 @@ async def main():
                     web.get("/exec/amm/quote", h_amm_quote),
                     web.get("/exec/amm/order", h_amm_order),
                     web.get("/exec/amm/position", h_amm_position),
+                    web.get("/exec/amm/mine", h_amm_mine),
                     web.get("/exec/amm/balance", h_amm_balance),
                     web.post("/exec/otc/mcp", h_otc_mcp),         # remote MCP server, read-only
                     web.get("/exec/otc/mcp", h_otc_mcp),
