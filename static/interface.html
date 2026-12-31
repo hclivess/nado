@@ -1394,12 +1394,14 @@ Trezor One and Model T have no secure element and cannot vouch.</div>
         <div id="msgConvList" class="msgconv-list"></div>
       </aside>
       <section class="msg-main">
-        <header class="msg-head hidden" id="msgHead">
+        <!-- INVARIANT: a conversation's own bar is a <div>. <header> is the page's top bar alone: theme.css draws the engraved
+             band across the whole screen under it, and a second one drew that band over the Messages page (2026-12-31). -->
+        <div class="msg-head hidden" id="msgHead">
           <button type="button" class="msg-back" id="msgBack" title="Back" data-i18n-title="msg.back" aria-label="Back">‹</button>
           <span class="msg-av" id="msgHeadAv"></span>
           <div class="msg-head-txt"><b id="msgHeadName"></b><span class="small faint" id="msgHeadSub"></span></div>
           <div class="msg-head-acts" id="msgHeadActs"></div>
-        </header>
+        </div>
         <div class="msg-newto hidden" id="msgNewTo">
           <span class="small faint" data-i18n="msg.to">To</span>
           <input id="msgTo" list="msgToList" placeholder="alias or NADO address" data-i18n-ph="msg.toPh" autocomplete="off" spellcheck="false">

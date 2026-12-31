@@ -176,6 +176,7 @@ header::after, .band {
 
 /* ---- header: mark, title | links, language, wallet. One order on every page, whatever order the parts arrive in ---- */
 header { position: relative; display: flex; align-items: center; gap: 8px; padding-bottom: 18px; margin-bottom: 16px; }
+/* INVARIANT: <header> means the page's one top bar. A bar inside a card is a <div>, or it gets this band across the screen. */
 /* INVARIANT: the band reaches both screen edges on every page, whatever column its header sits in. Ending it at the
  * column left a gap on each side of a phone screen (the operator, 2026-12-23) */
 header::after { position: absolute; left: calc(50% - 50vw); width: 100vw; bottom: 0; }
