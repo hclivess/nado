@@ -28,6 +28,7 @@ import time
 import urllib.parse
 
 from ops import foreign_sig as FS
+from ops.files import write_json
 
 RPC = {"ethereum": "https://ethereum-rpc.publicnode.com", "bnb": "https://bsc-rpc.publicnode.com",
        "base": "https://base-rpc.publicnode.com", "arbitrum": "https://arbitrum-one-rpc.publicnode.com",
@@ -118,12 +119,7 @@ class Verifier:
     def _remember(self, c, device, nado):
         self.devices.setdefault(str(c), {})[device] = nado
         if self.devices_file:
-            tmp = self.devices_file + ".tmp"
-            with open(tmp, "w") as f:
-                json.dump(self.devices, f)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp, self.devices_file)
+            write_json(self.devices_file, self.devices, durable=True)
 
     def _json(self, url):
         st, body = self.get(url)

@@ -219,6 +219,19 @@ def main():
     bad, _ = send([ix_refund_tok(carol.pubkey(), t2, carol.pubkey())], [carol])
     ok(not bad, "    a token refund cannot be redirected either")
 
+    # A stranger's token in the escrow: an account that still holds tokens cannot be closed, so paying out only the
+    # agreed amount left claim AND refund refused for good
+    def ix_gift(frm, lock, n):
+        return Instruction(TOKEN, bytes([3]) + struct.pack("<Q", n), [
+            AccountMeta(ata(frm), False, True), AccountMeta(ata(lock), False, True), AccountMeta(frm, True, False)])
+    dl3 = int(time.time()) + 700
+    t3 = pda_tok(H, bob.pubkey(), alice.pubkey(), dl3, 5 * 10**6)
+    good, err = send([ix_fund_tok(alice.pubkey(), t3, H, bob.pubkey(), dl3, 5 * 10**6), ix_gift(alice.pubkey(), t3, 1)], [alice])
+    ok(good, f"18. a lock funded, and one extra token unit sent into its escrow {'' if good else err}")
+    before = tok_bal(bob.pubkey())
+    good, err = send([ix_claim_tok(bob.pubkey(), t3, bob.pubkey(), secret)], [bob])
+    ok(good and tok_bal(bob.pubkey()) == before + 5 * 10**6 + 1, f"    the claim still goes through and pays all of it {'' if good else err}")
+
     print(f"\n[solana-htlc] {passed} passed, {failed} failed", flush=True)
     return 1 if failed else 0
 

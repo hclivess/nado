@@ -350,8 +350,16 @@ fn release_tokens<'a>(
         &ix_ata_create_idempotent(caller.key, to_ata.key, to.key, &lock.mint),
         &[caller.clone(), to_ata.clone(), to.clone(), mint_ai.clone(), system.clone(), token_prog.clone(), ata_prog.clone()],
     )?;
+    // ALL of it, not `lock.amount`: anyone may send the escrow a token, and the token program refuses to close an
+    // account that still holds one, so a single token from a stranger would block both the claim and the refund.
+    // An SPL token account keeps its balance in bytes 64..72.
+    let held = {
+        let d = lock_ata.try_borrow_data()?;
+        let b = d.get(64..72).ok_or(ProgramError::InvalidAccountData)?;
+        u64::from_le_bytes(b.try_into().unwrap())
+    };
     invoke_signed(
-        &ix_token_transfer(lock_ata.key, to_ata.key, lock_ai.key, lock.amount),
+        &ix_token_transfer(lock_ata.key, to_ata.key, lock_ai.key, held),
         &[lock_ata.clone(), to_ata.clone(), lock_ai.clone(), token_prog.clone()],
         &[&signer],
     )?;
