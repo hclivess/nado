@@ -1154,7 +1154,14 @@ const netOf = (od) => NETS[netKeyOf(od)] || null;
 const chainOf = (od) => (NETS[netKeyOf(od)] || {}).chain || netKeyOf(od);
 const erc20Names = {};                               // "0xtoken" -> {symbol, decimals}, read from the chain
 const coinOf = (od) => { const t = tokAddrOf(od);
-  if (t) return (erc20Names[tokNorm(t)] || {}).symbol || (tokensFor(netKeyOf(od))[tokNorm(t)] || {}).sym || "TOKEN";
+  if (t) {
+    // INVARIANT: a token names itself, and any contract may call itself USDC. Only an address on the checked list goes by its
+    // name alone; every other one always shows the address beside it (audit 2026-12-30).
+    const k = tokNorm(t), known = (SEED_TOKENS[netKeyOf(od)] || {})[k];
+    if (known) return known.sym;
+    const said = (erc20Names[k] || {}).symbol || (tokensFor(netKeyOf(od))[k] || {}).sym || "TOKEN";
+    return String(said).slice(0, 12) + " (" + t.slice(0, 6) + "…" + t.slice(-4) + ")";
+  }
   return (NETS[netKeyOf(od)] || {}).coin || netKeyOf(od).toUpperCase(); };
 const explorerOf = (od) => (NETS[netKeyOf(od)] || {}).explorer || "https://mempool.space";
 // your address per NETWORK — typed once, reused forever (a swap always pays you on the same network)
@@ -1179,7 +1186,8 @@ const SEED_TOKENS = {
     "0x514910771af9ca656af840dff83e8264ecf986ca": { sym: "LINK", dec: 18 },
     "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984": { sym: "UNI", dec: 18 },
     "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9": { sym: "AAVE", dec: 18 },
-    "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": { sym: "stETH", dec: 18 },
+    // INVARIANT: no token whose balances change by themselves (stETH) or that takes a fee on transfer: less arrives in the
+    // lock than was sent, so the lock can never meet the agreed amount and only its refund is left (audit 2026-12-30).
     "0x6982508145454ce325ddbe47a25d4ec3d2311933": { sym: "PEPE", dec: 18 },
     "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce": { sym: "SHIB", dec: 18 },
     "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2": { sym: "MKR", dec: 18 },
@@ -1276,7 +1284,7 @@ async function btcSpendFlow(od, mode) {
   if (mode === "claim" && !sHex) return alertBar(LT("noSecretYet", "The swap secret isn't available yet."));
   // A claim that lands after the deadline still publishes the secret; Bitcoin's CLTV clock is median-time-
   // past, which lags wall time by up to ~1h, so keep a wider margin than the other chains.
-  if (mode === "claim" && Math.floor(Date.now() / 1000) > Math.floor(Number(od.expf)) - 3600 - 900)
+  if (mode === "claim" && Math.floor(Date.now() / 1000) > await claimUntil(od, Math.floor(Number(od.expf)), 3600 + 900))
     return alertBar(LT("tooLate", "Too close to this lock's deadline — a claim that lands late would publish your secret and pay nothing."));
   try {
     const hex = mode === "claim"
@@ -1418,8 +1426,7 @@ const ethAddrOf = (field) => { const p = (field || "").split("|").pop(); return 
 // One in-page summary before any foreign-chain wallet popup (the BTC leg has its own with the fee):
 // what this does, how much, on which network, until when. A wallet popup shows calldata, not meaning.
 async function legConfirm(od, mode, netLabel) {
-  const coin = coinOf(od), dl = new Date(ethDeadline(od) * 1000);
-  const when = dl.toISOString().slice(0, 16).replace("T", " ") + "Z";
+  const coin = coinOf(od), when = utcMinute(ethDeadline(od));
   const amt = `${od.wamt} ${coin}`;
   const spec = mode === "fund"
     ? { title: LT("legLockT", "Lock {a}", { a: amt }), body: LT("legLockB", "Only the counterparty can take it, and only with the swap secret. If they never do, you reclaim it after {w}.", { w: when }), confirmText: LT("lock", "Lock") }
@@ -1469,7 +1476,7 @@ async function ethLeg(od, mode) {
       const sHex = await otcKnownSecret(od);
       if (!sHex) return alertBar(LT("noSecretYet", "The swap secret isn't available yet."));
       const nowS2 = Math.floor(Date.now() / 1000);
-      if (nowS2 > dl - 900)                              // a claim that misses the deadline still leaks s
+      if (nowS2 > await claimUntil(od, dl, 900))                              // a claim that misses the deadline still leaks s
         return alertBar(LT("tooLate", "Too close to this lock's deadline — a claim that lands late would publish your secret and pay nothing."));
       // Read the lock back before revealing: an underfunded or mis-parameterised lock must NOT buy the secret.
       const raw = await ethReq("eth_call", [{ to: htlc, data: (token ? htlcErc20Abi : htlcAbi).locks(key) }, "latest"]);
@@ -1519,7 +1526,7 @@ async function ethLegPage(od, mode) {
     if (mode === "claim") {
       secret = await otcKnownSecret(od);
       if (!secret) return alertBar(LT("noSecretYet", "The swap secret isn't available yet."));
-      if (Math.floor(Date.now() / 1000) > dl - 900)     // a claim that misses the deadline still leaks s
+      if (Math.floor(Date.now() / 1000) > await claimUntil(od, dl, 900))     // a claim that misses the deadline still leaks s
         return alertBar(LT("tooLate", "Too close to this lock's deadline — a claim that lands late would publish your secret and pay nothing."));
     }
     const k = ethPageKey(od);
@@ -1687,7 +1694,7 @@ async function solLeg(od, mode) {
     } else if (mode === "claim") {
       const sHex = await otcKnownSecret(od);
       if (!sHex) return alertBar(LT("noSecretYet", "The swap secret isn't available yet."));
-      if (Math.floor(Date.now() / 1000) > t.deadline - 900)
+      if (Math.floor(Date.now() / 1000) > await claimUntil(od, t.deadline, 900))
         return alertBar(LT("tooLate", "Too close to this lock's deadline — a claim that lands late would publish your secret and pay nothing."));
       // Read the escrow back before revealing anything: the secret buys nothing from an empty account.
       const info = await t.S.solLockInfo(t.rpc, t.program, t.address);
@@ -1968,6 +1975,7 @@ async function nadoHtlc(od) {
  *  INVARIANT: while this is not null the page never offers the lock again. Nothing on the order showed a lock in flight, so
  *  the button came back and a second press escrowed the same NADO twice (code review 2026-12-24). */
 const nadoTo = (od) => od.kind === OTC_ASK ? od.taker : od.maker;   // who claims the NADO
+const nadoFrom = (od) => od.kind === OTC_ASK ? od.maker : od.taker; // who locks it
 /** The kept lock, if it is for the order as it stands: a released order can be filled again by somebody else. */
 const keptLock = (od) => { const r = otcRec(od.o); return !od.hid && r.hid && r.hidFor === nadoTo(od) ? r : null; };
 async function ownLock(od) {
@@ -1980,7 +1988,7 @@ async function ownLock(od) {
   otcSaveRec(od.o, { hid: "" });                        // past the last block that could take it: that lock never happened
   return null;
 }
-const otcKeepLock = (o, txid, to) => otcSaveRec(o, { hid: txid, hidFor: to, hidBy: (dapp.cursor || 0) + 360 });   // 360 > TX_TARGET_MARGIN 300
+const otcKeepLock = (o, txid, to) => { delete LOCK_ASKED[o]; otcSaveRec(o, { hid: txid, hidFor: to, hidAt: 0, hidBy: (dapp.cursor || 0) + 360 }); };   // 360 > TX_TARGET_MARGIN 300
 /** A lock this account already made for the order whose txid never came back (the wallet tab was closed): found by the
  *  order's hashlock, in the mempool first (a lock lands exactly at its target block, up to half an hour away) and then on the
  *  chain. true = found and kept, false = there is none, null = could not be asked. */
@@ -1994,10 +2002,29 @@ async function findOwnLock(od) {
       if (r.status === 404) continue;                   // an account with no transactions in the range
       if (!r.ok) return null;
       const t = Object.values((await r.json())[name] || {}).find(mine);
-      if (t) { otcKeepLock(od.o, t.txid, to); return true; }
+      if (t) { otcKeepLock(od.o, t.txid, to); if (t.max_block) otcSaveRec(od.o, { hidAt: Number(t.max_block) }); return true; }
     }
     return false;
   } catch (e) { return null; }
+}
+/** Has this swap's secret already been shown on a chain? Then a claim gives nothing away, and the only limit is the lock's own
+ *  deadline. INVARIANT: the safety margin below protects a secret that is still private. Applied to a public one it told the
+ *  side being paid "too late" while their money was still there to take (audit 2026-12-30). */
+async function secretIsPublic(od) {
+  if (od.limbs.some((x) => Number(x) > 0)) return true;
+  const h = await nadoHtlc(od);
+  return !!h && h.status === "claimed" && /^[0-9a-f]{64}$/.test(h.preimage || "");
+}
+/** The last second a claim is sent: `margin` before the deadline, or right up to it once the secret is public. */
+const claimUntil = async (od, deadline, margin, open = 60) => deadline - ((await secretIsPublic(od)) ? open : margin);
+const LOCK_ASKED = {};                                  // order -> when findOwnLock was last asked, Infinity once there is no more to learn
+/** A lock made from another browser, or whose tab was closed, is found without anybody pressing anything, and a lock on its
+ *  way is looked up in the mempool for the block that takes it. At most once a minute per order, until answered. */
+async function lookForOwnLock(od) {
+  if (Date.now() - (LOCK_ASKED[od.o] || 0) < 60000) return;
+  LOCK_ASKED[od.o] = Date.now();
+  const found = await findOwnLock(od), kept = keptLock(od);
+  if (found !== null && (!kept || kept.hidAt)) LOCK_ASKED[od.o] = Infinity;
 }
 /** The swap secret from wherever it is known — checked against the order's hashlock before it is used. */
 async function otcKnownSecret(od) {
@@ -2040,7 +2067,7 @@ async function foreignLockState(od) {
       if (info.amount < t.lamports) bad.push(LT("badAmt", "amount short"));
       if ((info.mint || "") !== t.mint) bad.push(t.mint ? LT("badTok", "not this token") : LT("badNotSol", "a token lock, not SOL"));
       return bad.length ? { state: "short", html: `<span style="color:var(--danger)">${esc(LT("flMismatch", "DOES NOT MATCH: {m}", { m: bad.join("; ") }))}</span>` }
-        : { state: "funded", html: `<span style="color:var(--accent2)">${esc(LT("flVerified", "verified: {a} locked until {d}", { a: od.wamt + " " + coinOf(od), d: new Date(t.deadline * 1000).toISOString().slice(0, 16).replace("T", " ") + "Z" }))}</span>` };
+        : { state: "funded", html: `<span style="color:var(--accent2)">${esc(LT("flVerified", "verified: {a} locked until {d}", { a: od.wamt + " " + coinOf(od), d: utcMinute(t.deadline) }))}</span>` };
     }
     if (ch === "eth") {
       const token = tokAddrOf(od), htlc = token ? (net.erc20 || "") : ethHtlcFor(od);
@@ -2056,7 +2083,7 @@ async function foreignLockState(od) {
       if (!r.result) throw new Error((r.error && r.error.message) || "no answer");   // no answer is not "nothing locked"
       const words = String(r.result).replace(/^0x/, "").match(/.{64}/g) || [];
       const held = words.length ? BigInt("0x" + words[token ? 3 : 2]) : 0n;
-      if (held >= amtWei && amtWei > 0n) return { state: "funded", html: `<span style="color:var(--accent2)">${esc(LT("flVerifiedEth", "verified: {a} locked under this order's exact terms until {d}", { a: od.wamt + " " + coinOf(od), d: new Date(dl * 1000).toISOString().slice(0, 16).replace("T", " ") + "Z" }))}</span>` };
+      if (held >= amtWei && amtWei > 0n) return { state: "funded", html: `<span style="color:var(--accent2)">${esc(LT("flVerifiedEth", "verified: {a} locked under this order's exact terms until {d}", { a: od.wamt + " " + coinOf(od), d: utcMinute(dl) }))}</span>` };
       if (held > 0n) return { state: "short", html: `<span style="color:var(--danger)">${esc(LT("flUnderEth", "UNDERFUNDED: holds less than the agreed amount — do not lock your side"))}</span>` };
       const sec = await ethRevealed(od, net.rpc, htlc, key, token);
       return sec ? { state: "claimed", html: `<span style="color:var(--accent2)">${esc(LT("flClaimed", "claimed"))}</span>`, secret: sec } : { state: "none", html: "— " + esc(LT("flNoLockTerms", "nothing locked under these terms yet")) };
@@ -2187,7 +2214,9 @@ async function probeSwap(od) {
   SWAP[od.o] = Object.assign({}, st, cur || {}, { at: st.at, busy: true });   // the last answer stands while the next is on its way, never "none"
   try {
     if (od.hid) { const h = await nadoHtlc(od); st.nado = h ? h.status : "none"; st.nadoDoc = h; }
-    else { const h = await ownLock(od); st.own = h ? h.status : ""; if (h && h.status !== "sent") { st.nado = h.status; st.nadoDoc = h; } }
+    else {
+      if (Number(od.st) === 2 && nadoFrom(od) === dapp.me) await lookForOwnLock(od);
+      const h = await ownLock(od); st.own = h ? h.status : ""; if (h && h.status !== "sent") { st.nado = h.status; st.nadoDoc = h; } }
     // INVARIANT (2026-12-30): an open lock counts only when it is the agreed one. The page trusted the word "open" alone and
     // offered to pay for a lock that was short or payable to somebody else. "bad" is a lock the plan never builds on.
     if (st.nadoDoc && (st.nado === "open" || st.nado === "claimed")) {
@@ -2207,6 +2236,12 @@ async function probeSwap(od) {
   return st;
 }
 /** A deadline as text. An order can carry any number there, and a date out of range must never stop the page from drawing. */
+/** Which block takes a lock that was sent, and about when: half an hour of silence read as a lost payment (report 2026-12-30). */
+function lockOnItsWay(od, nado) {
+  const at = Number(otcRec(od.o).hidAt || 0), left = at - (dapp.cursor || 0);
+  if (!at || left <= 0) return LT("pLockSent", "Your {a} lock is on its way into a block", { a: nado });
+  return LT("pLockSentAt", "Your {a} lock is on its way: it lands in block {b}, in about {m} min", { a: nado, b: at, m: Math.max(1, Math.round(left * 6 / 60)) });
+}
 const utcMinute = (sec) => { const d = new Date(Number(sec || 0) * 1000); return isNaN(d) ? "—" : d.toISOString().slice(0, 16).replace("T", " ") + "Z"; };
 /** The one thing to do now for this swap, from the viewer's seat. */
 function swapPlan(od, S) {
@@ -2219,7 +2254,7 @@ function swapPlan(od, S) {
   const owesNado = sells ? isMaker : isTaker, owesF = !owesNado;
   const P = (o) => Object.assign({ step: 0 }, o);
   // the lock is sent, then recorded on the order by itself, and only an order with neither is offered it (see ownLock)
-  const lockNado = (step) => S.own === "sent" ? P({ wait: LT("pLockSent", "Your {a} lock is on its way into a block", { a: nado }), step })
+  const lockNado = (step) => S.own === "sent" ? P({ wait: lockOnItsWay(od, nado), step })
     : S.own ? (Date.now() - Number(otcRec(od.o).bindAt || 0) < 600000 ? P({ wait: LT("callBind", "Recording the NADO lock…"), step })
       : P({ act: "nadobind", label: LT("pRecordLock", "Record your lock"), auto: true, step }))
     : P({ act: "nadolock", label: LT("pLock", "Lock {a}", { a: nado }), step });
@@ -2491,7 +2526,7 @@ function otcRow(od, mine) {
       <div class="loantop">${pill} <b>#${od.o}</b> ${esc(disp(od.maker))} ${head}</div>
       ${main}
       <div class="loanterms">${od.prem > 0n ? esc(LT("rowStake", "maker has {n} NADO at stake", { n: rawToNado(od.prem.toString()) })) + " · " : ""}${od.bnty > 0n ? `<span class="pill">${esc(LT("rowTip", "+{n} NADO tip", { n: rawToNado(od.bnty.toString()) }))}</span> · ` : ""}${od.st <= 2 ? esc(expired ? LT("rowRefundable", "refundable now") : LT("rowExpires", "expires in {n} {n|one:block|other:blocks} (~{t})", { n: left, t: blocksToTime(left) })) : ""}
-        ${od.expf ? `· ${esc(LT("rowDeadlineF", "{c} deadline {d}", { c: coinOf(od), d: new Date(Number(od.expf) * 1000).toISOString().slice(0, 16).replace("T", " ") + "Z" }))}` : ""}</div>
+        ${od.expf ? `· ${esc(LT("rowDeadlineF", "{c} deadline {d}", { c: coinOf(od), d: utcMinute(od.expf) }))}` : ""}</div>
       <div class="loanwho dim small">${LT("rowOn", "on {n}", { n: `<b>${esc((netOf(od) || {}).label || od.wch)}</b>` })} · ${esc(sells ? LT("rowMakerGets", "maker receives {c} at", { c: coinOf(od) }) : LT("rowTakerGets", "taker receives {c} at", { c: coinOf(od) }))} ${esc((sells ? od.wadr : od.tadr || od.wadr).split("|")[0]) || esc("(" + LT("rowKeyPub", "swap key published") + ")")}</div>
       ${detail}${more}
     </div><div class="loanacts">${acts.join("")}</div></div>`;

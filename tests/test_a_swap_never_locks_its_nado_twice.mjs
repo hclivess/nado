@@ -20,6 +20,7 @@ const between = (a, b) => { const i = js.indexOf(a), j = js.indexOf(b, i); retur
 const code = between("const nadoTo = ", "/** The swap secret from wherever it is known");
 ok(!!code, "dex.js keeps the viewer's own lock");
 const plan = (js.match(/  const lockNado = [\s\S]*?;\n(?=  if \(od\.st === 5\))/) || [""])[0];
+const sentLine = between("function lockOnItsWay(", "const utcMinute = ");
 ok(!!plan, "the plan decides about the lock in one place");
 if (code && plan) {
   const T = "ab".repeat(16), H = "cd".repeat(32);
@@ -33,8 +34,8 @@ if (code && plan) {
       return { ok: !!w.mine, status: w.mine ? 200 : 404, json: async () => ({ transactions: w.mine }) };
     };
     const api = new Function("fetch", "base", "dapp", "otcRec", "otcSaveRec", "OTC_ASK", "LT", "nado",
-      code + `\nconst planOf = (od, S) => { const P = (o) => Object.assign({ step: 0 }, o);\n${plan}\nreturn lockNado(2); };\nreturn { ownLock, findOwnLock, keptLock, otcKeepLock, planOf };`)(
-      fetchFn, () => "", w.dapp, (o) => recs[o] || {}, (o, p) => { recs[o] = Object.assign(recs[o] || {}, p); }, 1, (k, d) => d, "5 NADO");
+      code + sentLine + `\nconst planOf = (od, S) => { const P = (o) => Object.assign({ step: 0 }, o);\n${plan}\nreturn lockNado(2); };\nreturn { ownLock, findOwnLock, keptLock, otcKeepLock, planOf };`)(
+      fetchFn, () => "", w.dapp, (o) => recs[o] || {}, (o, p) => { recs[o] = Object.assign(recs[o] || {}, p); }, 1, (k, d, v) => d.replace(/\{(\w)\}/g, (_, x) => v[x]), "5 NADO");
     api.state = async (od) => { const h = await api.ownLock(od); return api.planOf(od, { own: h ? h.status : "" }); };
     return api;
   };
@@ -60,6 +61,26 @@ if (code && plan) {
     const b = world({ dapp: { me: "me", cursor: 1000 }, ...x });
     ok((await b.findOwnLock(order())) === want && !!b.keptLock(order()) === (want === true), `a lock whose answer was lost, ${name}: ${want}`);
   }
+}
+if (code && plan) {
+  // the lookup nobody has to press for (report 2026-12-30: half an hour of silence read as a lost payment)
+  const lock = { recipient: "htlc_lock", sender: "me", txid: "ab".repeat(16), max_block: 1250, data: { claimant: "you", hashlock: "cd".repeat(32) } };
+  const od = { o: 7, kind: 1, maker: "me", taker: "you", hid: "", hsha: "cd".repeat(32), fillh: 900 };
+  const mk = (w) => new Function("fetch", "base", "dapp", "otcRec", "otcSaveRec", "OTC_ASK", "LT", code + sentLine + "return { lookForOwnLock, keptLock, lockOnItsWay, otcKeepLock };")(
+    async (u) => { w.asked++; if (w.down) throw new TypeError("down"); return { ok: true, status: 200, json: async () => ({ transaction_pool: w.pool, transactions: [] }) }; },
+    () => "", { me: "me", cursor: 1000 }, (o) => w.recs[o] || {}, (o, p) => { w.recs[o] = Object.assign(w.recs[o] || {}, p); }, 1,
+    (k, d, v) => d.replace(/\{(\w)\}/g, (_, x) => v[x]));
+  let w = { asked: 0, recs: {}, pool: [lock] }, a = mk(w);
+  await a.lookForOwnLock(od);
+  ok(!!a.keptLock(od), "a lock made in another browser is found with no button pressed");
+  ok(a.lockOnItsWay(od, "5 NADO") === "Your 5 NADO lock is on its way: it lands in block 1250, in about 25 min", "and the page says which block takes it and when");
+  const n = w.asked; await a.lookForOwnLock(od);
+  ok(w.asked === n, "an answered question is not asked again");
+  w = { asked: 0, recs: {}, pool: [lock] }; a = mk(w);
+  a.otcKeepLock(7, lock.txid, "you");
+  ok(/on its way into a block/.test(a.lockOnItsWay(od, "5 NADO")), "a lock just handed back has no block yet, and says so");
+  await a.lookForOwnLock(od);
+  ok(/block 1250/.test(a.lockOnItsWay(od, "5 NADO")), "its block is looked up");
 }
 const act = between('if (what === "nadolock") {', 'if (what === "nadorefund") {');
 ok(act.indexOf("findOwnLock(od)") > 0 && act.indexOf("findOwnLock(od)") < act.indexOf("dapp.htlcLock("), "the Lock press looks for an earlier lock before it asks the wallet");

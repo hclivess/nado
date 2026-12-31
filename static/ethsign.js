@@ -231,7 +231,9 @@ export const htlcErc20Abi = {
 };
 // A token's decimals/symbol, read straight from the contract (cached per url+token by the caller).
 export async function erc20Meta(url, token) {
-  const dec = await rpc(url, "eth_call", [{ to: token, data: erc20Abi.decimals() }, "latest"]).catch(() => "0x12");
+  // INVARIANT: decimals are read or the call fails. A guess of 18 for a token of 6 sizes a payment a million million times wrong.
+  const dec = await rpc(url, "eth_call", [{ to: token, data: erc20Abi.decimals() }, "latest"]);
+  if (!/^0x[0-9a-f]+$/i.test(dec || "") || BigInt(dec) > 77n) throw new Error("this token does not state its decimals");
   let sym = "TOKEN";
   try {                                              // symbol() is usually a dynamic string; some tokens use bytes32
     const raw = await rpc(url, "eth_call", [{ to: token, data: erc20Abi.symbol() }, "latest"]);
@@ -242,7 +244,7 @@ export async function erc20Meta(url, token) {
       sym = new TextDecoder().decode(b.slice(64, 64 + len)) || "TOKEN";
     }
   } catch (e) { /* keep the fallback */ }
-  return { decimals: Number(BigInt(dec || "0x12")), symbol: sym };
+  return { decimals: Number(BigInt(dec)), symbol: sym };
 }
 export const toUnitsDec = (amountStr, decimals) => {   // "1.25", 6 -> 1250000n  (no float maths)
   const s = String(amountStr).trim();
@@ -278,7 +280,9 @@ export async function pageLeg({ url, htlc, token, privHex, mode, claimant, refun
       needTok = amount;
     } else { gas = GAS_FALLBACK.fund; value = amount; }
   } else {
-    if (held < amount) return { error: mode === "claim" ? "short" : "nolock", key };
+    // INVARIANT: a refund needs only that something is there. A lock that received less than was sent is refunded in full by
+    // its contract, and judged by the agreed amount it could never be taken back (audit 2026-12-30).
+    if (mode === "claim" ? held < amount : held === 0n) return { error: mode === "claim" ? "short" : "nolock", key };
     gas = GAS_FALLBACK[mode + (token ? "Token" : "")];   // the same limit the send below uses
   }
   const [bal, tbal] = await Promise.all([ethBalance(url, me), token && needTok ? tokenBalance(url, token, me) : 0n]);
