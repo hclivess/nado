@@ -112,14 +112,17 @@ fn tray_icon(auto: bool) -> Icon {
 /// WINDOWS NAMES A NOTIFICATION AFTER ITS APP ID. Without one registered, every toast from this program showed up as
 /// PowerShell's, with PowerShell's icon (operator's trial, 2026-12-13). Registering an AppUserModelId under HKCU — a
 /// display name and an icon file — needs no installer and no admin rights.
+/// THE ICON IS A PNG: with the .ico this wrote until 2.3.38 a notification came up named NADO with an empty space where
+/// the icon belongs (the operator's Windows, 2026-12-31). INVARIANT: IconUri names a PNG, the form Microsoft documents.
 #[cfg(windows)]
 fn register_app_id() -> bool {
     use winreg::{enums::HKEY_CURRENT_USER, RegKey};
-    let ico = nr::dir().join("nado.ico");
-    if fs::create_dir_all(nr::dir()).is_err() || fs::write(&ico, ico_file()).is_err() { return false; }
+    let icon = nr::dir().join("nado.png");
+    if fs::create_dir_all(nr::dir()).is_err() || fs::write(&icon, png_file(96)).is_err() { return false; }
+    let _ = fs::remove_file(nr::dir().join("nado.ico"));
     let key = RegKey::predef(HKEY_CURRENT_USER).create_subkey(format!("Software\\Classes\\AppUserModelId\\{APP_ID}"));
     match key {
-        Ok((k, _)) => k.set_value("DisplayName", &"NADO").is_ok() && k.set_value("IconUri", &ico.display().to_string()).is_ok(),
+        Ok((k, _)) => k.set_value("DisplayName", &"NADO").is_ok() && k.set_value("IconUri", &icon.display().to_string()).is_ok(),
         Err(_) => false,
     }
 }

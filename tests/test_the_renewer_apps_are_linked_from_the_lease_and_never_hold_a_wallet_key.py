@@ -153,7 +153,7 @@ check('w.t("next"' in tray_body and "pub fn next_secs" in srcs["apps/nado-renew/
       "it says when it next renews, and when a pending Allow goes live")
 check("POLL_WAITING" in tray_body and "let want_allow = k == Some(Kind::NotAllowed);" in tray_body,
       "until allowed it looks every 10 s, and the Allow item shows only while it is needed")
-check("AppUserModelId" in tray_body and "n.app_id(APP_ID)" in tray_body and "ico_file()" in tray_body,
+check("AppUserModelId" in tray_body and "n.app_id(APP_ID)" in tray_body and "png_file(96)" in tray_body,
       "its notifications carry NADO's name and drop on Windows, not PowerShell's")
 check(all('include!("' in srcs[f] and "drop.rs" in srcs[f] for f in ("apps/nado-renew/build.rs", "apps/nado-tray/build.rs"))
       and 'include!("../../nado-renew/res/drop.rs")' in tray_body, "one drawing of the drop for the .exe icons, the tray and the notifications")

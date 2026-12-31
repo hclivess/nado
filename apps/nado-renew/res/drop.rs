@@ -66,24 +66,33 @@ pub fn dib(n: u32) -> Vec<u8> {
     out
 }
 
-
-/// A .ico file of the drop (every size), for Windows to show beside the tray's notifications.
+/// The drop as a PNG file, for Windows to show beside the tray's notifications. The pixels are stored uncompressed in one
+/// block (at most 65,535 bytes, so n <= 127), which needs no image library.
 #[allow(dead_code)]
-pub fn ico_file() -> Vec<u8> {
-    const SIZES: [u32; 5] = [16, 32, 48, 64, 256];
-    let imgs: Vec<Vec<u8>> = SIZES.iter().map(|&n| dib(n)).collect();
-    let mut out = Vec::new();
-    for v in [0u16, 1, SIZES.len() as u16] { out.extend_from_slice(&v.to_le_bytes()); }
-    let mut off = 6 + 16 * SIZES.len() as u32;
-    for (k, &n) in SIZES.iter().enumerate() {
-        let b = if n >= 256 { 0u8 } else { n as u8 };
-        out.extend_from_slice(&[b, b, 0, 0]);
-        out.extend_from_slice(&1u16.to_le_bytes());
-        out.extend_from_slice(&32u16.to_le_bytes());
-        out.extend_from_slice(&(imgs[k].len() as u32).to_le_bytes());
-        out.extend_from_slice(&off.to_le_bytes());
-        off += imgs[k].len() as u32;
+pub fn png_file(n: u32) -> Vec<u8> {
+    let rgba = drop_rgba(n);
+    let mut raw = Vec::new();
+    for row in rgba.chunks((n * 4) as usize) { raw.push(0u8); raw.extend_from_slice(row); }
+    let len = u16::try_from(raw.len()).expect("one stored block");
+    let (mut a, mut b) = (1u32, 0u32);
+    for &x in &raw { a = (a + x as u32) % 65521; b = (b + a) % 65521; }
+    let mut z = vec![0x78u8, 0x01, 0x01];
+    z.extend_from_slice(&len.to_le_bytes());
+    z.extend_from_slice(&(!len).to_le_bytes());
+    z.extend_from_slice(&raw);
+    z.extend_from_slice(&(b << 16 | a).to_be_bytes());
+    let mut head = Vec::new();
+    for v in [n, n] { head.extend_from_slice(&v.to_be_bytes()); }
+    head.extend_from_slice(&[8, 6, 0, 0, 0]);
+    let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
+    for (kind, body) in [(b"IHDR", &head), (b"IDAT", &z), (b"IEND", &Vec::new())] {
+        let mut part = kind.to_vec();
+        part.extend_from_slice(body);
+        let mut crc = !0u32;
+        for &x in &part { crc ^= x as u32; for _ in 0..8 { crc = if crc & 1 == 1 { crc >> 1 ^ 0xEDB8_8320 } else { crc >> 1 }; } }
+        out.extend_from_slice(&(body.len() as u32).to_be_bytes());
+        out.extend_from_slice(&part);
+        out.extend_from_slice(&(!crc).to_be_bytes());
     }
-    for i in imgs { out.extend_from_slice(&i); }
     out
 }
