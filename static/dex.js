@@ -1252,7 +1252,7 @@ async function btcSpendFlow(od, mode) {
   // Spend the coin that pays the AGREED amount, not merely the first one listed: claiming a dust output
   // publishes the swap secret while the real coin sits untouched (audit).
   // A reclaim takes back whatever is there, largest first: a payment in two halves, or a short one, is still the payer's.
-  const utxo = mode === "claim" ? (utxos || []).filter((u) => u.value >= need).sort((a, c) => a.value - c.value)[0]
+  const utxo = mode === "claim" ? (utxos || []).filter((u) => u.value >= need).sort((a, c) => (c.status.confirmed - a.status.confirmed) || a.value - c.value)[0]
     : (utxos || []).slice().sort((a, c) => c.value - a.value)[0];
   if (!utxo) {
     const most = Math.max(0, ...(utxos || []).map((u) => u.value));
@@ -1260,25 +1260,35 @@ async function btcSpendFlow(od, mode) {
       ? LT("btcNoCoin", "No coin here pays the agreed {a} {c} (largest: {m}). Claiming a smaller one would publish your secret for nothing.", { a: od.wamt, c: coinOf(od), m: most / 1e8 })
       : LT("btcNoReclaim", "Nothing here to reclaim (largest: {m}).", { m: most / 1e8 }));
   }
+  const early = mode === "claim" ? await claimTooEarly(od) : ""; if (early) return alertBar(early);
   if (!utxo.status.confirmed && !await uiConfirm({ title: LT("btcUnconfTitle", "That coin is still unconfirmed"),
     body: LT("btcUnconfBody", "It has not been confirmed yet, so this spend may not be accepted. Continue anyway?"), danger: true })) return;
   const rec = otcRec(od.o);
   if (!rec.k) return alertBar(LT("btcNoKey", "This browser doesn't hold the swap key for this order (use the device you posted/filled from, or scripts/otc_btc_leg.py)."));
   const payout = ((await uiPrompt({ title: LT("btcWhere", "Where should the coins go?"),
-    body: LT("btcWhereBody", "Your {c} address — this spend pays it directly.", { c: coinOf(od) }), placeholder: LT("addrPh", "address") })) || "").trim();
+    body: LT("btcWhereBody", "Your {c} address — this spend pays it directly.", { c: coinOf(od) }), placeholder: LT("addrPh", "address"), value: rec.pay || "" })) || "").trim();
   if (!payout) return;
   let outScriptHex;
   try { outScriptHex = await addressToScript(payout, (netOf(od) || {}).hrp || "bc"); } catch (e) { return alertBar(String(e.message || e)); }
-  let feeRate = 10;
-  try { feeRate = Math.max(1, (await (await fetch(`${explorerOf(od)}/api/v1/fees/recommended`)).json()).fastestFee); } catch (e) {}
+  otcSaveRec(od.o, { pay: payout });                     // a second try starts with the address already filled in
+  let feeRate = 0;
+  try { feeRate = Math.max(1, Number((await (await fetch(`${explorerOf(od)}/api/v1/fees/recommended`)).json()).fastestFee)) || 0; } catch (e) {}
+  // a claim races its deadline with the secret on show, so it never goes out on a guessed fee; a reclaim has all the time it needs
+  if (!feeRate && mode === "claim") return alertBar(LT("explDown2", "Explorer unreachable — try again."));
+  if (!feeRate) feeRate = 10;
   // The fee estimate comes from an explorer we do not control, so cap it: unbounded, a bad (or hostile)
   // estimate could burn most of the coin, and the only prior guard was "output > 0" (audit).
-  const feeSat = Math.min(feeRate * 160, Math.floor(utxo.value * 0.02), 200000);
+  // INVARIANT (2026-12-31): the cap was 2 %, which on a small coin is less than the network takes. The claim then sat
+  // unconfirmed with the secret already public. The full fee is paid up to a quarter of the coin, and a high one is said plainly.
+  const want = Math.ceil(feeRate * 160), feeSat = Math.min(want, Math.floor(utxo.value * 0.25), 200000), feePct = (feeSat / utxo.value * 100).toFixed(2);
+  const feeNote = feeSat < want ? LT("btcFeeLow", "The network asks about {w} sat right now and this pays {n} sat, so it may take long to confirm. If it misses the deadline, the coins can go back to the other side.", { w: want, n: feeSat })
+    : feeSat > utxo.value * 0.02 ? LT("btcFeeHigh", "The network fee takes {p}% of this coin. The fee does not depend on the amount, so small amounts pay a larger share.", { p: feePct }) : "";
   if (utxo.value - feeSat < 546) return alertBar(LT("btcDust", "This coin is too small to spend after fees."));
   if (!await uiConfirm({ title: mode === "claim" ? LT("btcClaimT", "Claim these coins") : LT("btcReclaimT", "Reclaim these coins"),
     rows: [{ k: LT("youGet", "You receive"), v: (utxo.value - feeSat) / 1e8 + " " + coinOf(od) },
            { k: LT("rowTo", "To"), v: payout.slice(0, 22) + (payout.length > 22 ? "…" : "") },
-           { k: LT("rowNetFee", "Network fee"), v: `${feeSat} sat (${(feeSat / utxo.value * 100).toFixed(2)}%)` }],
+           { k: LT("rowNetFee", "Network fee"), v: `${feeSat} sat (${feePct}%)` }],
+    warn: feeNote, danger: !!feeNote,
     confirmText: LT("send", "Send") })) return;
   const sHex = mode === "claim" ? await otcKnownSecret(od) : null;
   if (mode === "claim" && !sHex) return alertBar(LT("noSecretYet", "The swap secret isn't available yet."));
@@ -1431,7 +1441,8 @@ async function legConfirm(od, mode, netLabel) {
   const spec = mode === "fund"
     ? { title: LT("legLockT", "Lock {a}", { a: amt }), body: LT("legLockB", "Only the counterparty can take it, and only with the swap secret. If they never do, you reclaim it after {w}.", { w: when }), confirmText: LT("lock", "Lock") }
     : mode === "claim"
-    ? { title: LT("legClaimT", "Claim {a}", { a: amt }), body: LT("legClaimB", "Claiming publishes the swap secret on that chain — after this the counterparty can take the NADO side. This is what completes the swap."), confirmText: LT("claim", "Claim") }
+    ? { title: LT("legClaimT", "Claim {a}", { a: amt }), body: (await secretIsPublic(od)) ? LT("legClaimLast", "The other side already has its part. This pays you your {a} and finishes the swap.", { a: amt })
+        : LT("legClaimB", "Claiming publishes the swap secret on that chain — after this the counterparty can take the NADO side. This is what completes the swap."), confirmText: LT("claim", "Claim") }
     : { title: LT("legReclaimT", "Reclaim {a}", { a: amt }), body: LT("legReclaimB", "Returns your locked coins to the account that funded them. Only possible after the deadline."), confirmText: LT("reclaim", "Reclaim") };
   return uiConfirm(Object.assign(spec, { rows: [{ k: LT("amount", "Amount"), v: amt }, { k: LT("rowNetwork", "Network"), v: netLabel || coin }, { k: LT("rowDeadline", "Deadline"), v: when }] }));
 }
@@ -1478,6 +1489,7 @@ async function ethLeg(od, mode) {
       const nowS2 = Math.floor(Date.now() / 1000);
       if (nowS2 > await claimUntil(od, dl, 900))                              // a claim that misses the deadline still leaks s
         return alertBar(LT("tooLate", "Too close to this lock's deadline — a claim that lands late would publish your secret and pay nothing."));
+      const early = await claimTooEarly(od); if (early) return alertBar(early);
       // Read the lock back before revealing: an underfunded or mis-parameterised lock must NOT buy the secret.
       const raw = await ethReq("eth_call", [{ to: htlc, data: (token ? htlcErc20Abi : htlcAbi).locks(key) }, "latest"]);
       const words = (raw || "0x").replace(/^0x/, "").match(/.{64}/g) || [];
@@ -1528,6 +1540,7 @@ async function ethLegPage(od, mode) {
       if (!secret) return alertBar(LT("noSecretYet", "The swap secret isn't available yet."));
       if (Math.floor(Date.now() / 1000) > await claimUntil(od, dl, 900))     // a claim that misses the deadline still leaks s
         return alertBar(LT("tooLate", "Too close to this lock's deadline — a claim that lands late would publish your secret and pay nothing."));
+      const early = await claimTooEarly(od); if (early) return alertBar(early);
     }
     const k = ethPageKey(od);
     const step = (dryRun) => pageLeg({ url: net.rpc, htlc, token, privHex: k, mode, claimant: claimAddr, refundee: senderAddr, H: od.hsha, deadline: dl, amount, secret, dryRun });
@@ -1696,6 +1709,7 @@ async function solLeg(od, mode) {
       if (!sHex) return alertBar(LT("noSecretYet", "The swap secret isn't available yet."));
       if (Math.floor(Date.now() / 1000) > await claimUntil(od, t.deadline, 900))
         return alertBar(LT("tooLate", "Too close to this lock's deadline — a claim that lands late would publish your secret and pay nothing."));
+      const early = await claimTooEarly(od); if (early) return alertBar(early);
       // Read the escrow back before revealing anything: the secret buys nothing from an empty account.
       const info = await t.S.solLockInfo(t.rpc, t.program, t.address);
       if (!info) return alertBar(LT("solNoLock", "No lock exists at this swap's address yet — nothing to claim."));
@@ -2035,7 +2049,19 @@ async function otcKnownSecret(od) {
   if (h && h.status === "claimed" && /^[0-9a-f]{64}$/.test(h.preimage || "") && (await sha256Hex(h.preimage)) === od.hsha) return h.preimage;
   return null;
 }
-/** The FOREIGN lock as data: {state: none|funded|short|claimed|error, html} — read from the chain, never from the order. */
+// How deep a coin must lie before anybody acts on it: a block or two at the tip can still be replaced, and a payment with it.
+// INVARIANT (2026-12-31): "funded" means SETTLED. Read at the tip, a payment that is later undone had already bought the NADO
+// lock or the secret. A coin that is there but not deep enough is "pending", and so is one whose depth could not be read.
+const SETTLED = { btc: 2, eth: 12 };
+/** Why a claim must wait, or "" when it may go. A secret still private is shown only against a settled coin; one that is
+ *  already public gives nothing more away, so then the claim goes at once. */
+async function claimTooEarly(od) {
+  if (await secretIsPublic(od)) return "";
+  const st = (await foreignLockState(od)).state;
+  return st === "pending" ? LT("claimEarly", "This lock is still being confirmed. Claiming now would publish your secret too early. Try again in a few minutes.")
+    : st === "error" ? LT("explDown2", "Explorer unreachable — try again.") : "";
+}
+/** The FOREIGN lock as data: {state: none|funded|pending|short|claimed|refunded|error, html} — read from the chain, never from the order. */
 async function foreignLockState(od) {
   const ch = chainOf(od), net = netOf(od) || {};
   try {
@@ -2048,9 +2074,12 @@ async function foreignLockState(od) {
       const spent = Number(a.chain_stats.spent_txo_sum || 0) + Number(a.mempool_stats.spent_txo_sum || 0);
       // INVARIANT (2026-12-30): spent is not claimed. The payer's own reclaim spends it too; only the secret on Bitcoin says claimed.
       // And one coin pays the order: a claim spends a single coin, so two halves are "short", not "funded".
-      const secret = spent > 0 ? await btcFoundSecret(od) : null, whole = need > 0 && held.some((u) => u.value >= need);
+      const secret = spent > 0 ? await btcFoundSecret(od) : null, big = held.filter((u) => need > 0 && u.value >= need);
+      const tip = big.length ? Number(await (await fetch(`${explorerOf(od)}/api/blocks/tip/height`, { cache: "no-store" })).text().catch(() => "")) || 0 : 0;
+      const whole = big.some((u) => Number(u.status.block_height) > 0 && tip - Number(u.status.block_height) + 1 >= SETTLED.btc);
       if (whole) return { state: "funded", secret, html: `<span style="color:var(--accent2)">${esc(LT("btcConf", "CONFIRMED: {n} BTC locked", { n: conf / 1e8 }))}</span>` };
       if (secret) return { state: "claimed", secret, html: `<span style="color:var(--accent2)">${esc(LT("flSpent", "spent — claimed or reclaimed"))}</span>` };
+      if (big.length) return { state: "pending", html: esc(settlingText(od)) };
       if (need > 0 && coins.some((u) => u.value >= need)) return { state: "pending", html: esc(LT("btcUnconf", "UNCONFIRMED: {n} BTC in the mempool — wait for confirmations", { n: pend / 1e8 })) };
       if (conf > 0) return { state: "short", html: `<span style="color:var(--danger)">${esc(LT("btcUnder", "UNDERFUNDED: only {n} of the agreed {a} BTC", { n: conf / 1e8, a: od.wamt }))}</span>` };
       if (spent > 0) return { state: "refunded", html: esc(LT("flSpent", "spent — claimed or reclaimed")) };
@@ -2078,11 +2107,19 @@ async function foreignLockState(od) {
       const dec = token ? (await ethTokenMeta(token, net.rpc) || {}).decimals : 18;
       const amtWei = toUnitsDec(od.wamt, dec == null ? 18 : dec), dl = ethDeadline(od);
       const key = token ? htlcErc20Abi.lockKey(token, od.hsha, claimAddr, senderAddr, dl, amtWei) : htlcAbi.lockKey(od.hsha, claimAddr, senderAddr, dl, amtWei);
-      const r = await (await fetch(net.rpc, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: htlc, data: (token ? htlcErc20Abi : htlcAbi).locks(key) }, "latest"] }) })).json();
-      if (!r.result) throw new Error((r.error && r.error.message) || "no answer");   // no answer is not "nothing locked"
-      const words = String(r.result).replace(/^0x/, "").match(/.{64}/g) || [];
-      const held = words.length ? BigInt("0x" + words[token ? 3 : 2]) : 0n;
+      const heldAt = async (block) => {
+        const r = await (await fetch(net.rpc, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: htlc, data: (token ? htlcErc20Abi : htlcAbi).locks(key) }, block] }) })).json();
+        if (!r.result) throw new Error((r.error && r.error.message) || "no answer");   // no answer is not "nothing locked"
+        const words = String(r.result).replace(/^0x/, "").match(/.{64}/g) || [];
+        return words.length ? BigInt("0x" + words[token ? 3 : 2]) : 0n;
+      };
+      const held = await heldAt("latest");
+      if (held >= amtWei && amtWei > 0n) {
+        let deep = 0n;
+        try { const tip = await ethBlockNumber(net.rpc); if (tip > SETTLED.eth) deep = await heldAt("0x" + (tip - SETTLED.eth).toString(16)); } catch (e) {}
+        if (deep < amtWei) return { state: "pending", html: esc(settlingText(od)) };
+      }
       if (held >= amtWei && amtWei > 0n) return { state: "funded", html: `<span style="color:var(--accent2)">${esc(LT("flVerifiedEth", "verified: {a} locked under this order's exact terms until {d}", { a: od.wamt + " " + coinOf(od), d: utcMinute(dl) }))}</span>` };
       if (held > 0n) return { state: "short", html: `<span style="color:var(--danger)">${esc(LT("flUnderEth", "UNDERFUNDED: holds less than the agreed amount — do not lock your side"))}</span>` };
       const sec = await ethRevealed(od, net.rpc, htlc, key, token);
@@ -2243,12 +2280,17 @@ function lockOnItsWay(od, nado) {
   return LT("pLockSentAt", "Your {a} lock is on its way: it lands in block {b}, in about {m} min", { a: nado, b: at, m: Math.max(1, Math.round(left * 6 / 60)) });
 }
 const utcMinute = (sec) => { const d = new Date(Number(sec || 0) * 1000); return isNaN(d) ? "—" : d.toISOString().slice(0, 16).replace("T", " ") + "Z"; };
+const SETTLE_MIN = { btc: 20, eth: 3, sol: 1 };          // about how long that takes, said on the row
+const settlingText = (od) => LT("pSettling", "{a} is on its way. The network is still confirming it, usually about {t} min.", { a: od.wamt + " " + coinOf(od), t: SETTLE_MIN[chainOf(od)] || 3 });
 /** The one thing to do now for this swap, from the viewer's seat. */
 function swapPlan(od, S) {
   const me = dapp.me, isMaker = od.maker === me, isTaker = od.taker === me, sells = od.kind === OTC_ASK;
   const coin = coinOf(od), nado = rawToNado(od.namtRaw.toString()) + " NADO", fam = `${od.wamt} ${coin}`;
   const expired = otcLeft(od) <= 0, fexp = Number(od.expf) && Date.now() / 1000 >= Number(od.expf);
   const ch = chainOf(od), fundAct = ch === "btc" ? "btcsend" : ch === "eth" ? "ethfund" : "solfund";
+  // INVARIANT (2026-12-31): a Bitcoin claim asks where the coins go, so a person starts it. Started by the page, its open question
+  // held up every other swap's claim until somebody answered.
+  const selfClaims = ch !== "btc", collectBy = (secs) => ch === "btc" ? { note: LT("pCollectBy", "Your {a} is waiting for you. Collect it by {d}.", { a: fam, d: utcMinute(Number(od.expf) - secs) }) } : {};
   const claimF = ch === "btc" ? "btcclaim" : ch === "eth" ? "ethclaim" : "solclaim";
   const refundF = ch === "btc" ? "btcrefund" : ch === "eth" ? "ethrefund" : "solrefund";
   const owesNado = sells ? isMaker : isTaker, owesF = !owesNado;
@@ -2282,7 +2324,7 @@ function swapPlan(od, S) {
     if (!S.at || S.foreign === "error" || (S.foreign !== "none" && S.foreign !== "refunded" && !S.secret)) return P({ wait: LT("pChecking", "Checking your {a}…", { a: fam }), step: 5 });
     if (S.foreign === "none" || S.foreign === "refunded") return P({ done: LT("pNotHeld", "{a} is no longer in the swap", { a: fam }), step: 5 });
     if (fexp) return P({ done: LT("pClaimLate", "The time to collect {a} ended on {d}", { a: fam, d: by }), step: 5 });
-    return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: true, step: 5,
+    return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: selfClaims, step: 5,
       note: ch === "btc" ? LT("pCollectBy", "Your {a} is waiting for you. Collect it by {d}.", { a: fam, d: by })
         : LT("pCollectFee", "Your {a} is waiting for you. Collect it by {d}. The network fee is small and paid in {g}, so keep a little {g} in your wallet.", { a: fam, d: by, g: ch === "eth" ? "ETH" : "SOL" }) });
   }
@@ -2292,7 +2334,7 @@ function swapPlan(od, S) {
   const collectable = doc ? doc.status === "open" && doc.hashlock === od.hsha && doc.claimant === me && (dapp.cursor || 0) < Number(doc.expiry || 0) : nadoOpen && !expired;
   if (sells && isTaker && S.secret && collectable) return P({ act: "nadoclaim", label: LT("pClaim", "Claim {a}", { a: nado }), auto: true, step: 5 });
   if (owesNado && (doc ? doc.status === "open" && (dapp.cursor || 0) >= Number(doc.expiry || 0) : expired && nadoOpen)) return P({ act: "nadorefund", label: LT("pReclaimYour", "Reclaim your {a}", { a: nado }), step: 5 });
-  if (owesF && fexp && (fFunded || (ch === "btc" && S.foreign === "short"))) return P({ act: refundF, label: LT("pReclaimYour", "Reclaim your {a}", { a: fam }), step: 5 });
+  if (owesF && fexp && (fFunded || S.foreign === "pending" || (ch === "btc" && S.foreign === "short"))) return P({ act: refundF, label: LT("pReclaimYour", "Reclaim your {a}", { a: fam }), step: 5 });
   if (od.st === 4) {
     if (!S.at || S.foreign === "error") return P({ wait: LT("pChecking", "Checking your {a}…", { a: owesNado ? nado : fam }), step: 5 });
     if (!(owesNado ? doc && doc.status === "open" : fFunded || S.foreign === "short" || S.foreign === "pending")) return P({ done: LT("pRefunded", "Refunded"), step: 6 });
@@ -2318,35 +2360,37 @@ function swapPlan(od, S) {
     if (takerOwesNado && fillh && left <= 0 && fFunded) return P({ wait: LT("pTakerLate", "The other side has not locked in time. Your {a} is yours to reclaim from {d}.", { a: fam, d: utcMinute(od.expf) }), step: 3 });
     if (takerOwesNado && fFunded && !nadoOpen) return P({ wait: LT("pWaitTakerLockLeft", "Waiting for the taker to lock {a} (they have ~{t} left, then you can release)", { a: nado, t: blocksToTime(Math.max(0, left)) }), step: 3 });
   }
-  const confirming = LT("pConfirming", "{a} is on its way and waits for its first confirmation", { a: fam });
+  const confirming = P({ wait: S.foreign === "pending" ? settlingText(od) : "", step: sells ? 3 : 2 });   // both sides read the same
   // the secret-holder (the maker) funds FIRST: ASK = maker's NADO, BID = maker's foreign coin
   if (sells) {
     if (isMaker) {
       if (!od.hid) return lockNado(2);
+      if (S.foreign === "pending") return confirming;
       if (!fFunded) return P({ wait: LT("pWaitTakerLock", "Waiting for the taker to lock {a}", { a: fam }), step: 3, hint: S.foreign === "short" ? LT("hShortNoClaim", "their lock is short — do not claim") : "" });
-      if (S.secret) return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: true, step: 4 });
+      if (S.secret) return P(Object.assign({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: selfClaims, step: 4 }, collectBy(4500)));
       return P({ wait: LT("pNoSecret", "Your swap secret is not in this browser — restore it from your backup"), step: 4 });
     }
     if (isTaker) {
       if (!od.hid || !nadoOpen) return P({ wait: LT("pWaitMakerLock", "Waiting for the maker to lock {a}", { a: nado }), step: 2, hint: lockHint });
-      if (S.foreign === "pending") return P({ wait: confirming, step: 3 });
+      if (S.foreign === "pending") return confirming;
       if (!fFunded && !fClaimed) return P({ act: fundAct, label: LT("pLock", "Lock {a}", { a: fam }), step: 3, hint: S.foreign === "short" ? LT("hShortYours", "your lock is short of the agreed amount") : "" });
       if (!S.secret) return P({ wait: LT("pWaitOther", "Waiting for the other side to collect their {c}. Then your {a} comes to you by itself — keep this page open.", { c: coin, a: nado }), step: 4 });
       return P({ act: "nadoclaim", label: LT("pClaim", "Claim {a}", { a: nado }), auto: true, step: 5 });
     }
   } else {
     if (isMaker) {
-      if (S.foreign === "pending") return P({ wait: confirming, step: 2 });
+      if (S.foreign === "pending") return confirming;
       if (!fFunded && !fClaimed) return P({ act: fundAct, label: LT("pLock", "Lock {a}", { a: fam }), step: 2 });
       if (!od.hid || !nadoOpen) return P({ wait: LT("pWaitTakerLock", "Waiting for the taker to lock {a}", { a: nado }), step: 3, hint: lockHint });
       if (S.secret) return P({ act: "nadoclaim", label: LT("pClaim", "Claim {a}", { a: nado }), auto: true, step: 4 });
       return P({ wait: LT("pNoSecret", "Your swap secret is not in this browser — restore it from your backup"), step: 4 });
     }
     if (isTaker) {
+      if (S.foreign === "pending") return confirming;
       if (!fFunded) return P({ wait: LT("pWaitMakerLock", "Waiting for the maker to lock {a}", { a: fam }), step: 2, hint: S.foreign === "short" ? LT("hShortNoLock", "their lock is short — do not lock yours") : "" });
       if (!od.hid) return Object.assign(lockNado(3), ch === "btc" ? {} : { note: LT("pFeeAhead", "To collect your {a} at the end, keep a little {g} in your wallet for the network fee.", { a: fam, g: ch === "eth" ? "ETH" : "SOL" }) });
       if (!S.secret) return P({ wait: LT("pWaitOther", "Waiting for the other side to collect their {c}. Then your {a} comes to you by itself — keep this page open.", { c: "NADO", a: fam }), step: 4 });
-      return P({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: true, step: 5 });
+      return P(Object.assign({ act: claimF, label: LT("pClaim", "Claim {a}", { a: fam }), auto: selfClaims, step: 5 }, collectBy(60)));
     }
   }
   return P({ wait: "…", step: 0 });
@@ -2858,6 +2902,11 @@ async function otcAction(what, o, btn) {
     if (dapp.me !== owes) return alertBar(LT("lkNotYours", "The NADO side of this swap is not yours to lock."));
     if (!isAddress(String(to))) return alertBar(LT("lkNoAddr", "The counterparty's NADO address isn't visible yet — wait for their fill to land."));
     if (!HEX64.test(od.hsha || "") || hashReused(od)) return alertBar(LT("hashTwice", "This order shares its secret with another order of the same person, so it is not safe to use. Your coins stay with you."));
+    // the coin goes first on a buy order: no NADO is locked against one that is missing, short or still settling
+    if (!sells) {
+      const theirs = (await foreignLockState(od)).state;
+      if (theirs !== "funded") return alertBar(theirs === "pending" ? settlingText(od) : theirs === "error" ? LT("explDown2", "Explorer unreachable — try again.") : LT("pWaitMakerLock", "Waiting for the maker to lock {a}", { a: `${od.wamt} ${coinOf(od)}` }));
+    }
     // one lock per order: the page's own record first, then the chain (see ownLock, findOwnLock)
     const known = (await ownLock(od)) || (await findOwnLock(od));
     if (known === null) return alertBar(LT("lkCheck", "Couldn't check for an earlier lock just now. Try again in a moment."));

@@ -761,13 +761,17 @@
   "dex.lockBad": "The NADO lock on this order is not the one agreed: {m}. Nothing was sent.",
   "dex.lockLate": "Too little time is left on the NADO lock to finish this safely. Nothing was sent.",
   "dex.lockUnread": "The NADO lock could not be read right now. Nothing was sent. Try again in a minute.",
-  "dex.pConfirming": "{a} is on its way and waits for its first confirmation",
   "dex.pTakerLate": "The other side has not locked in time. Your {a} is yours to reclaim from {d}.",
   "dex.relLocked": "A lock may still exist for this order, so it stays as it is. Take your coins back first, then release it.",
   "dex.pLockBad": "Their NADO lock is not the one agreed: {m}. Your coins stay with you.",
   "dex.pLockBadYours": "Your NADO lock is not the one agreed: {m}. You can take it back when it ends.",
   "dex.swReady": "filled — your coins are ready to collect",
-  "dex.swNotYet": "not in a block yet. If the price moved past your limit, nothing is taken"
+  "dex.swNotYet": "not in a block yet. If the price moved past your limit, nothing is taken",
+  "dex.pSettling": "{a} is on its way. The network is still confirming it, usually about {t} min.",
+  "dex.claimEarly": "This lock is still being confirmed. Claiming now would publish your secret too early. Try again in a few minutes.",
+  "dex.btcFeeLow": "The network asks about {w} sat right now and this pays {n} sat, so it may take long to confirm. If it misses the deadline, the coins can go back to the other side.",
+  "dex.btcFeeHigh": "The network fee takes {p}% of this coin. The fee does not depend on the amount, so small amounts pay a larger share.",
+  "dex.legClaimLast": "The other side already has its part. This pays you your {a} and finishes the swap."
  },
  "cs": {
   "dex.followX": "Sledovat @nadochain na X",
@@ -1531,13 +1535,17 @@
   "dex.lockBad": "Zámek NADO u této objednávky neodpovídá dohodě: {m}. Nic nebylo odesláno.",
   "dex.lockLate": "Na zámku NADO zbývá příliš málo času na bezpečné dokončení. Nic nebylo odesláno.",
   "dex.lockUnread": "Zámek NADO teď nejde přečíst. Nic nebylo odesláno. Zkus to znovu za minutu.",
-  "dex.pConfirming": "{a} je na cestě a čeká na první potvrzení",
   "dex.pTakerLate": "Druhá strana nestihla zamknout včas. Svých {a} si můžeš vzít zpět od {d}.",
   "dex.relLocked": "Pro tuto objednávku možná ještě existuje zámek, proto zůstává beze změny. Nejdřív si vezmi zpět své mince, pak ji uvolni.",
   "dex.pLockBad": "Jejich zámek NADO neodpovídá dohodě: {m}. Tvé mince zůstávají u tebe.",
   "dex.pLockBadYours": "Tvůj zámek NADO neodpovídá dohodě: {m}. Po jeho skončení si ho můžeš vzít zpět.",
   "dex.swReady": "vyplněno — vaše mince jsou připravené k vyzvednutí",
-  "dex.swNotYet": "zatím není v bloku. Pokud se cena posunula za váš limit, nic se nestrhne"
+  "dex.swNotYet": "zatím není v bloku. Pokud se cena posunula za váš limit, nic se nestrhne",
+  "dex.pSettling": "{a} je na cestě. Síť platbu ještě potvrzuje, obvykle asi {t} min.",
+  "dex.claimEarly": "Tento zámek se ještě potvrzuje. Vyzvednutí teď by zveřejnilo vaše tajemství příliš brzy. Zkuste to znovu za pár minut.",
+  "dex.btcFeeLow": "Síť teď žádá asi {w} sat a tato platba nabízí {n} sat, takže potvrzení může trvat dlouho. Pokud nestihne termín, mohou se mince vrátit druhé straně.",
+  "dex.btcFeeHigh": "Síťový poplatek si vezme {p} % z této mince. Nezávisí na částce, takže malé částky platí větší podíl.",
+  "dex.legClaimLast": "Druhá strana už svou část má. Tímto dostanete {a} a výměna je hotová."
  },
  "es": {
   "dex.followX": "Sigue a @nadochain en X",
@@ -2301,13 +2309,17 @@
   "dex.lockBad": "El bloqueo de NADO de esta orden no es el acordado: {m}. No se ha enviado nada.",
   "dex.lockLate": "Queda muy poco tiempo en el bloqueo de NADO para terminar con seguridad. No se ha enviado nada.",
   "dex.lockUnread": "Ahora mismo no se puede leer el bloqueo de NADO. No se ha enviado nada. Inténtalo de nuevo en un minuto.",
-  "dex.pConfirming": "{a} está en camino y espera su primera confirmación",
   "dex.pTakerLate": "La otra parte no bloqueó a tiempo. Puedes recuperar tus {a} a partir del {d}.",
   "dex.relLocked": "Puede que aún exista un bloqueo para esta orden, así que queda como está. Recupera primero tus monedas y luego libérala.",
   "dex.pLockBad": "Su bloqueo de NADO no es el acordado: {m}. Tus monedas se quedan contigo.",
   "dex.pLockBadYours": "Tu bloqueo de NADO no es el acordado: {m}. Puedes recuperarlo cuando termine.",
   "dex.swReady": "completado: tus monedas están listas para recoger",
-  "dex.swNotYet": "aún no está en un bloque. Si el precio superó tu límite, no se cobra nada"
+  "dex.swNotYet": "aún no está en un bloque. Si el precio superó tu límite, no se cobra nada",
+  "dex.pSettling": "{a} está en camino. La red aún lo está confirmando, normalmente unos {t} min.",
+  "dex.claimEarly": "Este bloqueo aún se está confirmando. Cobrar ahora publicaría tu secreto demasiado pronto. Inténtalo de nuevo en unos minutos.",
+  "dex.btcFeeLow": "La red pide ahora unos {w} sat y esto paga {n} sat, así que puede tardar en confirmarse. Si no llega antes del plazo, las monedas pueden volver a la otra parte.",
+  "dex.btcFeeHigh": "La comisión de red se lleva el {p}% de esta moneda. No depende del importe, así que los importes pequeños pagan una parte mayor.",
+  "dex.legClaimLast": "La otra parte ya tiene lo suyo. Esto te paga tus {a} y completa el intercambio."
  },
  "pt": {
   "dex.followX": "Seguir @nadochain no X",
@@ -3071,13 +3083,17 @@
   "dex.lockBad": "O bloqueio de NADO desta ordem não é o combinado: {m}. Nada foi enviado.",
   "dex.lockLate": "Resta pouco tempo no bloqueio de NADO para concluir com segurança. Nada foi enviado.",
   "dex.lockUnread": "Não foi possível ler o bloqueio de NADO agora. Nada foi enviado. Tente de novo em um minuto.",
-  "dex.pConfirming": "{a} está a caminho e aguarda a primeira confirmação",
   "dex.pTakerLate": "A outra parte não bloqueou a tempo. Você pode recuperar seus {a} a partir de {d}.",
   "dex.relLocked": "Talvez ainda exista um bloqueio para esta ordem, então ela fica como está. Recupere primeiro suas moedas e depois libere-a.",
   "dex.pLockBad": "O bloqueio de NADO da outra parte não é o combinado: {m}. Suas moedas ficam com você.",
   "dex.pLockBadYours": "Seu bloqueio de NADO não é o combinado: {m}. Você pode recuperá-lo quando terminar.",
   "dex.swReady": "executado — suas moedas estão prontas para recolher",
-  "dex.swNotYet": "ainda não está em um bloco. Se o preço passou do seu limite, nada é cobrado"
+  "dex.swNotYet": "ainda não está em um bloco. Se o preço passou do seu limite, nada é cobrado",
+  "dex.pSettling": "{a} está a caminho. A rede ainda está confirmando, normalmente cerca de {t} min.",
+  "dex.claimEarly": "Este bloqueio ainda está sendo confirmado. Resgatar agora publicaria o seu segredo cedo demais. Tente de novo em alguns minutos.",
+  "dex.btcFeeLow": "A rede pede agora cerca de {w} sat e isto paga {n} sat, então pode demorar a confirmar. Se perder o prazo, as moedas podem voltar para a outra parte.",
+  "dex.btcFeeHigh": "A taxa de rede leva {p}% desta moeda. Ela não depende do valor, então valores pequenos pagam uma parte maior.",
+  "dex.legClaimLast": "A outra parte já recebeu a dela. Isto paga {a} a você e conclui a troca."
  },
  "fr": {
   "dex.followX": "Suivre @nadochain sur X",
@@ -3841,13 +3857,17 @@
   "dex.lockBad": "Le verrou NADO de cet ordre n'est pas celui convenu : {m}. Rien n'a été envoyé.",
   "dex.lockLate": "Il reste trop peu de temps sur le verrou NADO pour terminer en sécurité. Rien n'a été envoyé.",
   "dex.lockUnread": "Le verrou NADO est illisible pour le moment. Rien n'a été envoyé. Réessaie dans une minute.",
-  "dex.pConfirming": "{a} est en route et attend sa première confirmation",
   "dex.pTakerLate": "L'autre partie n'a pas verrouillé à temps. Tu peux récupérer tes {a} à partir du {d}.",
   "dex.relLocked": "Un verrou existe peut-être encore pour cet ordre, il reste donc tel quel. Récupère d'abord tes pièces, puis libère-le.",
   "dex.pLockBad": "Son verrou NADO n'est pas celui convenu : {m}. Tes pièces restent chez toi.",
   "dex.pLockBadYours": "Ton verrou NADO n'est pas celui convenu : {m}. Tu pourras le récupérer à son terme.",
   "dex.swReady": "exécuté — vos pièces sont prêtes à être récupérées",
-  "dex.swNotYet": "pas encore dans un bloc. Si le prix a dépassé votre limite, rien n'est prélevé"
+  "dex.swNotYet": "pas encore dans un bloc. Si le prix a dépassé votre limite, rien n'est prélevé",
+  "dex.pSettling": "{a} est en route. Le réseau le confirme encore, en général environ {t} min.",
+  "dex.claimEarly": "Ce verrou est encore en cours de confirmation. Récupérer maintenant publierait votre secret trop tôt. Réessayez dans quelques minutes.",
+  "dex.btcFeeLow": "Le réseau demande environ {w} sat en ce moment et ceci paie {n} sat : la confirmation peut être longue. Si l'échéance est manquée, les pièces peuvent revenir à l'autre partie.",
+  "dex.btcFeeHigh": "Les frais de réseau prennent {p} % de cette pièce. Ils ne dépendent pas du montant, donc les petits montants paient une part plus grande.",
+  "dex.legClaimLast": "L'autre partie a déjà reçu sa part. Ceci vous verse vos {a} et termine l'échange."
  },
  "de": {
   "dex.followX": "@nadochain auf X folgen",
@@ -4611,13 +4631,17 @@
   "dex.lockBad": "Die NADO-Sperre dieser Order ist nicht die vereinbarte: {m}. Es wurde nichts gesendet.",
   "dex.lockLate": "Die NADO-Sperre läuft zu bald ab, um das sicher abzuschließen. Es wurde nichts gesendet.",
   "dex.lockUnread": "Die NADO-Sperre ist gerade nicht lesbar. Es wurde nichts gesendet. Versuch es in einer Minute noch einmal.",
-  "dex.pConfirming": "{a} ist unterwegs und wartet auf die erste Bestätigung",
   "dex.pTakerLate": "Die Gegenseite hat nicht rechtzeitig gesperrt. Deine {a} kannst du ab {d} zurückholen.",
   "dex.relLocked": "Für diese Order besteht möglicherweise noch eine Sperre, daher bleibt sie unverändert. Hol zuerst deine Coins zurück und gib sie dann frei.",
   "dex.pLockBad": "Die NADO-Sperre der Gegenseite ist nicht die vereinbarte: {m}. Deine Coins bleiben bei dir.",
   "dex.pLockBadYours": "Deine NADO-Sperre ist nicht die vereinbarte: {m}. Du kannst sie nach Ablauf zurückholen.",
   "dex.swReady": "ausgeführt — deine Coins liegen zum Abholen bereit",
-  "dex.swNotYet": "noch in keinem Block. Hat der Preis dein Limit überschritten, wird nichts abgebucht"
+  "dex.swNotYet": "noch in keinem Block. Hat der Preis dein Limit überschritten, wird nichts abgebucht",
+  "dex.pSettling": "{a} ist unterwegs. Das Netzwerk bestätigt es noch, meist etwa {t} Min.",
+  "dex.claimEarly": "Diese Sperre wird noch bestätigt. Jetzt abzuholen würde dein Geheimnis zu früh veröffentlichen. Versuche es in ein paar Minuten noch einmal.",
+  "dex.btcFeeLow": "Das Netzwerk verlangt gerade etwa {w} sat und dies zahlt {n} sat, die Bestätigung kann also lange dauern. Wird die Frist verpasst, können die Coins an die andere Seite zurückgehen.",
+  "dex.btcFeeHigh": "Die Netzwerkgebühr nimmt {p} % dieses Coins. Sie hängt nicht vom Betrag ab, daher zahlen kleine Beträge einen größeren Anteil.",
+  "dex.legClaimLast": "Die andere Seite hat ihren Teil schon. Damit bekommst du deine {a} und der Tausch ist fertig."
  },
  "it": {
   "dex.followX": "Segui @nadochain su X",
@@ -5381,13 +5405,17 @@
   "dex.lockBad": "Il blocco NADO di questo ordine non è quello concordato: {m}. Non è stato inviato nulla.",
   "dex.lockLate": "Sul blocco NADO resta troppo poco tempo per finire in sicurezza. Non è stato inviato nulla.",
   "dex.lockUnread": "Al momento il blocco NADO non è leggibile. Non è stato inviato nulla. Riprova tra un minuto.",
-  "dex.pConfirming": "{a} è in arrivo e attende la prima conferma",
   "dex.pTakerLate": "L'altra parte non ha bloccato in tempo. Puoi riprendere i tuoi {a} dal {d}.",
   "dex.relLocked": "Per questo ordine potrebbe esistere ancora un blocco, quindi resta com'è. Riprendi prima le tue monete, poi rilascialo.",
   "dex.pLockBad": "Il blocco NADO dell'altra parte non è quello concordato: {m}. Le tue monete restano a te.",
   "dex.pLockBadYours": "Il tuo blocco NADO non è quello concordato: {m}. Puoi riprenderlo alla scadenza.",
   "dex.swReady": "eseguito — le tue monete sono pronte da riscuotere",
-  "dex.swNotYet": "non ancora in un blocco. Se il prezzo ha superato il tuo limite, non viene prelevato nulla"
+  "dex.swNotYet": "non ancora in un blocco. Se il prezzo ha superato il tuo limite, non viene prelevato nulla",
+  "dex.pSettling": "{a} è in arrivo. La rete lo sta ancora confermando, di solito circa {t} min.",
+  "dex.claimEarly": "Questo blocco è ancora in fase di conferma. Riscuotere ora pubblicherebbe il tuo segreto troppo presto. Riprova tra qualche minuto.",
+  "dex.btcFeeLow": "La rete chiede ora circa {w} sat e questo paga {n} sat, quindi la conferma può richiedere tempo. Se manca la scadenza, le monete possono tornare all'altra parte.",
+  "dex.btcFeeHigh": "La commissione di rete prende il {p}% di questa moneta. Non dipende dall'importo, quindi gli importi piccoli pagano una quota maggiore.",
+  "dex.legClaimLast": "L'altra parte ha già ricevuto la sua quota. Questo ti paga {a} e completa lo scambio."
  },
  "ru": {
   "dex.followX": "Подписаться на @nadochain в X",
@@ -6151,13 +6179,17 @@
   "dex.lockBad": "Блокировка NADO в этом ордере не та, о которой договорились: {m}. Ничего не отправлено.",
   "dex.lockLate": "До конца блокировки NADO слишком мало времени, чтобы завершить безопасно. Ничего не отправлено.",
   "dex.lockUnread": "Сейчас не удаётся прочитать блокировку NADO. Ничего не отправлено. Попробуй ещё раз через минуту.",
-  "dex.pConfirming": "{a} в пути, ожидается первое подтверждение",
   "dex.pTakerLate": "Другая сторона не успела заблокировать средства. Твои {a} можно вернуть с {d}.",
   "dex.relLocked": "Для этого ордера ещё может существовать блокировка, поэтому он остаётся как есть. Сначала верни свои монеты, затем освободи его.",
   "dex.pLockBad": "Блокировка NADO другой стороны не та, о которой договорились: {m}. Твои монеты остаются у тебя.",
   "dex.pLockBadYours": "Твоя блокировка NADO не та, о которой договорились: {m}. Её можно вернуть, когда она закончится.",
   "dex.swReady": "исполнено — ваши монеты готовы к получению",
-  "dex.swNotYet": "ещё не в блоке. Если цена вышла за ваш лимит, ничего не списывается"
+  "dex.swNotYet": "ещё не в блоке. Если цена вышла за ваш лимит, ничего не списывается",
+  "dex.pSettling": "{a} уже в пути. Сеть ещё подтверждает платёж, обычно около {t} мин.",
+  "dex.claimEarly": "Эта блокировка ещё подтверждается. Если забрать сейчас, ваш секрет станет известен слишком рано. Попробуйте снова через несколько минут.",
+  "dex.btcFeeLow": "Сеть сейчас просит около {w} sat, а здесь платится {n} sat, поэтому подтверждение может занять много времени. Если срок будет пропущен, монеты могут вернуться другой стороне.",
+  "dex.btcFeeHigh": "Комиссия сети забирает {p}% этой монеты. Она не зависит от суммы, поэтому малые суммы платят большую долю.",
+  "dex.legClaimLast": "Другая сторона уже получила свою часть. Так вы получите {a}, и обмен завершится."
  },
  "zh": {
   "dex.followX": "在 X 上关注 @nadochain",
@@ -6921,13 +6953,17 @@
   "dex.lockBad": "此订单的 NADO 锁定与约定不符：{m}。没有发送任何内容。",
   "dex.lockLate": "NADO 锁定的剩余时间太短，无法安全完成。没有发送任何内容。",
   "dex.lockUnread": "目前无法读取 NADO 锁定。没有发送任何内容。请一分钟后重试。",
-  "dex.pConfirming": "{a} 正在途中，等待首次确认",
   "dex.pTakerLate": "对方未能及时锁定。你可以从 {d} 起取回你的 {a}。",
   "dex.relLocked": "此订单可能仍有锁定，因此保持不变。请先取回你的币，再释放订单。",
   "dex.pLockBad": "对方的 NADO 锁定与约定不符：{m}。你的币仍在你手中。",
   "dex.pLockBadYours": "你的 NADO 锁定与约定不符：{m}。到期后你可以取回。",
   "dex.swReady": "已成交 — 您的币可以领取了",
-  "dex.swNotYet": "尚未进入区块。如果价格超出您的限制，不会扣除任何资产"
+  "dex.swNotYet": "尚未进入区块。如果价格超出您的限制，不会扣除任何资产",
+  "dex.pSettling": "{a} 正在路上。网络仍在确认,通常约需 {t} 分钟。",
+  "dex.claimEarly": "此锁定仍在确认中。现在领取会过早公开你的交换秘密。请几分钟后再试。",
+  "dex.btcFeeLow": "网络目前要求约 {w} sat,而这笔支付 {n} sat,因此确认可能需要较长时间。如果错过期限,这些币可能会退回给对方。",
+  "dex.btcFeeHigh": "网络手续费占这枚币的 {p}%。手续费与金额无关,所以小额支付的占比更高。",
+  "dex.legClaimLast": "对方已经拿到自己的部分。这一步会把 {a} 付给你,并完成兑换。"
  },
  "ja": {
   "dex.followX": "X で @nadochain をフォロー",
@@ -7691,13 +7727,17 @@
   "dex.lockBad": "この注文の NADO ロックは合意した内容と異なります：{m}。何も送信されていません。",
   "dex.lockLate": "NADO ロックの残り時間が短く、安全に完了できません。何も送信されていません。",
   "dex.lockUnread": "現在 NADO ロックを読み取れません。何も送信されていません。1分後にもう一度お試しください。",
-  "dex.pConfirming": "{a} は送信中で、最初の承認を待っています",
   "dex.pTakerLate": "相手は期限内にロックしませんでした。{a} は {d} から取り戻せます。",
   "dex.relLocked": "この注文のロックがまだ残っている可能性があるため、そのままにします。先にコインを取り戻してから解放してください。",
   "dex.pLockBad": "相手の NADO ロックは合意した内容と異なります：{m}。コインはあなたの手元に残ります。",
   "dex.pLockBadYours": "あなたの NADO ロックは合意した内容と異なります：{m}。期限が来たら取り戻せます。",
   "dex.swReady": "約定しました — コインを受け取れます",
-  "dex.swNotYet": "まだブロックに入っていません。価格が指定の範囲を超えた場合、何も引き落とされません"
+  "dex.swNotYet": "まだブロックに入っていません。価格が指定の範囲を超えた場合、何も引き落とされません",
+  "dex.pSettling": "{a} は送金中です。ネットワークが確認しています。通常は約 {t} 分です。",
+  "dex.claimEarly": "このロックはまだ確認中です。今受け取ると、シークレットが早く公開されすぎます。数分後にもう一度お試しください。",
+  "dex.btcFeeLow": "ネットワークは現在約 {w} sat を求めていますが、この支払いは {n} sat のため、確認に時間がかかることがあります。期限に間に合わないと、コインが相手に戻る可能性があります。",
+  "dex.btcFeeHigh": "ネットワーク手数料はこのコインの {p}% です。金額に関係なく決まるため、少額ほど割合が大きくなります。",
+  "dex.legClaimLast": "相手はすでに自分の分を受け取っています。これで {a} があなたに支払われ、交換が完了します。"
  },
  "ko": {
   "dex.followX": "X에서 @nadochain 팔로우",
@@ -8461,13 +8501,17 @@
   "dex.lockBad": "이 주문의 NADO 잠금이 합의한 내용과 다릅니다: {m}. 아무것도 전송되지 않았습니다.",
   "dex.lockLate": "NADO 잠금의 남은 시간이 너무 짧아 안전하게 마칠 수 없습니다. 아무것도 전송되지 않았습니다.",
   "dex.lockUnread": "지금은 NADO 잠금을 읽을 수 없습니다. 아무것도 전송되지 않았습니다. 1분 후 다시 시도하세요.",
-  "dex.pConfirming": "{a} 전송 중이며 첫 번째 확인을 기다리고 있습니다",
   "dex.pTakerLate": "상대방이 제때 잠그지 않았습니다. {d}부터 {a}를 돌려받을 수 있습니다.",
   "dex.relLocked": "이 주문의 잠금이 아직 남아 있을 수 있어 그대로 둡니다. 먼저 코인을 돌려받은 다음 해제하세요.",
   "dex.pLockBad": "상대방의 NADO 잠금이 합의한 내용과 다릅니다: {m}. 코인은 그대로 보유하고 있습니다.",
   "dex.pLockBadYours": "내 NADO 잠금이 합의한 내용과 다릅니다: {m}. 기한이 끝나면 돌려받을 수 있습니다.",
   "dex.swReady": "체결됨 — 코인을 수령할 수 있습니다",
-  "dex.swNotYet": "아직 블록에 포함되지 않았습니다. 가격이 한도를 벗어났다면 아무것도 차감되지 않습니다"
+  "dex.swNotYet": "아직 블록에 포함되지 않았습니다. 가격이 한도를 벗어났다면 아무것도 차감되지 않습니다",
+  "dex.pSettling": "{a}이(가) 전송 중입니다. 네트워크가 아직 확인하고 있으며 보통 약 {t}분 걸립니다.",
+  "dex.claimEarly": "이 잠금은 아직 확인 중입니다. 지금 수령하면 비밀값이 너무 일찍 공개됩니다. 몇 분 후 다시 시도하세요.",
+  "dex.btcFeeLow": "네트워크는 현재 약 {w} sat을 요구하지만 이 거래는 {n} sat을 지불하므로 확인이 오래 걸릴 수 있습니다. 기한을 놓치면 코인이 상대방에게 돌아갈 수 있습니다.",
+  "dex.btcFeeHigh": "네트워크 수수료가 이 코인의 {p}%를 차지합니다. 수수료는 금액과 무관하므로 소액일수록 비율이 커집니다.",
+  "dex.legClaimLast": "상대방은 이미 자기 몫을 받았습니다. 이것으로 {a}을(를) 받고 교환이 완료됩니다."
  },
  "ar": {
   "dex.followX": "تابع @nadochain على X",
@@ -9231,13 +9275,17 @@
   "dex.lockBad": "قفل NADO في هذا الأمر ليس القفل المتفق عليه: {m}. لم يُرسل أي شيء.",
   "dex.lockLate": "الوقت المتبقي على قفل NADO أقل من أن يكتمل هذا بأمان. لم يُرسل أي شيء.",
   "dex.lockUnread": "تتعذر قراءة قفل NADO الآن. لم يُرسل أي شيء. حاول مرة أخرى بعد دقيقة.",
-  "dex.pConfirming": "{a} في الطريق بانتظار التأكيد الأول",
   "dex.pTakerLate": "لم يقفل الطرف الآخر في الوقت المحدد. يمكنك استرداد {a} ابتداءً من {d}.",
   "dex.relLocked": "قد يكون هناك قفل قائم لهذا الأمر، لذلك يبقى كما هو. استرد عملاتك أولاً ثم حرره.",
   "dex.pLockBad": "قفل NADO لدى الطرف الآخر ليس المتفق عليه: {m}. تبقى عملاتك معك.",
   "dex.pLockBadYours": "قفل NADO الخاص بك ليس المتفق عليه: {m}. يمكنك استرداده عند انتهائه.",
   "dex.swReady": "تم التنفيذ — عملاتك جاهزة للاستلام",
-  "dex.swNotYet": "ليس في كتلة بعد. إذا تجاوز السعر حدّك فلن يُخصم شيء"
+  "dex.swNotYet": "ليس في كتلة بعد. إذا تجاوز السعر حدّك فلن يُخصم شيء",
+  "dex.pSettling": "{a} في الطريق. ما زالت الشبكة تؤكده، وعادةً يستغرق ذلك نحو {t} دقيقة.",
+  "dex.claimEarly": "ما زال هذا القفل قيد التأكيد. الاستلام الآن سينشر سرّك مبكرًا جدًا. حاول مجددًا بعد بضع دقائق.",
+  "dex.btcFeeLow": "تطلب الشبكة الآن نحو {w} sat وهذه المعاملة تدفع {n} sat، لذلك قد يتأخر التأكيد. إذا فات الموعد النهائي فقد تعود العملات إلى الطرف الآخر.",
+  "dex.btcFeeHigh": "تأخذ رسوم الشبكة {p}% من هذه العملة. لا تعتمد الرسوم على المبلغ، لذلك تدفع المبالغ الصغيرة نسبة أكبر.",
+  "dex.legClaimLast": "حصل الطرف الآخر على نصيبه بالفعل. بهذا تستلم {a} وتكتمل المبادلة."
  },
  "hi": {
   "dex.followX": "X पर @nadochain को फ़ॉलो करें",
@@ -10001,13 +10049,17 @@
   "dex.lockBad": "इस ऑर्डर का NADO लॉक तय किया गया लॉक नहीं है: {m}। कुछ भी नहीं भेजा गया।",
   "dex.lockLate": "इसे सुरक्षित रूप से पूरा करने के लिए NADO लॉक पर बहुत कम समय बचा है। कुछ भी नहीं भेजा गया।",
   "dex.lockUnread": "NADO लॉक अभी पढ़ा नहीं जा सका। कुछ भी नहीं भेजा गया। एक मिनट में फिर कोशिश करें।",
-  "dex.pConfirming": "{a} रास्ते में है और पहली पुष्टि का इंतज़ार है",
   "dex.pTakerLate": "दूसरे पक्ष ने समय पर लॉक नहीं किया। आप {d} से अपने {a} वापस ले सकते हैं।",
   "dex.relLocked": "इस ऑर्डर का लॉक अभी मौजूद हो सकता है, इसलिए यह वैसा ही रहेगा। पहले अपने कॉइन वापस लें, फिर इसे रिलीज़ करें।",
   "dex.pLockBad": "दूसरे पक्ष का NADO लॉक तय किया गया लॉक नहीं है: {m}। आपके कॉइन आपके पास ही हैं।",
   "dex.pLockBadYours": "आपका NADO लॉक तय किया गया लॉक नहीं है: {m}। इसके खत्म होने पर आप इसे वापस ले सकते हैं।",
   "dex.swReady": "पूरा हुआ — आपके कॉइन लेने के लिए तैयार हैं",
-  "dex.swNotYet": "अभी किसी ब्लॉक में नहीं है। यदि कीमत आपकी सीमा से आगे गई, तो कुछ नहीं कटेगा"
+  "dex.swNotYet": "अभी किसी ब्लॉक में नहीं है। यदि कीमत आपकी सीमा से आगे गई, तो कुछ नहीं कटेगा",
+  "dex.pSettling": "{a} रास्ते में है। नेटवर्क अभी इसकी पुष्टि कर रहा है, आम तौर पर लगभग {t} मिनट लगते हैं।",
+  "dex.claimEarly": "इस लॉक की पुष्टि अभी हो रही है। अभी लेने से आपका सीक्रेट बहुत जल्दी सार्वजनिक हो जाएगा। कुछ मिनट बाद फिर कोशिश करें।",
+  "dex.btcFeeLow": "नेटवर्क अभी लगभग {w} sat माँग रहा है और यह {n} sat देता है, इसलिए पुष्टि में देर लग सकती है। समय-सीमा निकल गई तो सिक्के दूसरे पक्ष को लौट सकते हैं।",
+  "dex.btcFeeHigh": "नेटवर्क शुल्क इस सिक्के का {p}% लेता है। यह राशि पर निर्भर नहीं करता, इसलिए छोटी राशि पर हिस्सा बड़ा होता है।",
+  "dex.legClaimLast": "दूसरे पक्ष को उसका हिस्सा मिल चुका है। इससे आपको {a} मिलते हैं और अदला-बदली पूरी होती है।"
  },
  "tr": {
   "dex.followX": "X'te @nadochain'i takip et",
@@ -10771,13 +10823,17 @@
   "dex.lockBad": "Bu emirdeki NADO kilidi anlaşılan kilit değil: {m}. Hiçbir şey gönderilmedi.",
   "dex.lockLate": "NADO kilidinde bunu güvenle bitirmek için çok az süre kaldı. Hiçbir şey gönderilmedi.",
   "dex.lockUnread": "NADO kilidi şu anda okunamıyor. Hiçbir şey gönderilmedi. Bir dakika sonra tekrar dene.",
-  "dex.pConfirming": "{a} yolda ve ilk onayını bekliyor",
   "dex.pTakerLate": "Karşı taraf zamanında kilitlemedi. {a} tutarını şu tarihten itibaren geri alabilirsin: {d}.",
   "dex.relLocked": "Bu emir için hâlâ bir kilit olabilir, bu yüzden olduğu gibi kalıyor. Önce coinlerini geri al, sonra emri serbest bırak.",
   "dex.pLockBad": "Karşı tarafın NADO kilidi anlaşılan kilit değil: {m}. Coinlerin sende kalır.",
   "dex.pLockBadYours": "NADO kilidin anlaşılan kilit değil: {m}. Süresi bitince geri alabilirsin.",
   "dex.swReady": "gerçekleşti — coinleriniz alınmaya hazır",
-  "dex.swNotYet": "henüz bir blokta değil. Fiyat limitinizi aştıysa hiçbir şey alınmaz"
+  "dex.swNotYet": "henüz bir blokta değil. Fiyat limitinizi aştıysa hiçbir şey alınmaz",
+  "dex.pSettling": "{a} yolda. Ağ hâlâ onaylıyor, genellikle yaklaşık {t} dk sürer.",
+  "dex.claimEarly": "Bu kilit hâlâ onaylanıyor. Şimdi almak gizli anahtarınızı çok erken yayımlar. Birkaç dakika sonra tekrar deneyin.",
+  "dex.btcFeeLow": "Ağ şu anda yaklaşık {w} sat istiyor, bu işlem ise {n} sat ödüyor; onay uzun sürebilir. Son süre kaçarsa paralar karşı tarafa dönebilir.",
+  "dex.btcFeeHigh": "Ağ ücreti bu paranın %{p} kadarını alıyor. Ücret tutara bağlı değildir, bu yüzden küçük tutarlarda pay daha büyüktür.",
+  "dex.legClaimLast": "Karşı taraf kendi payını aldı. Bu işlem size {a} öder ve takası tamamlar."
  },
  "id": {
   "dex.followX": "Ikuti @nadochain di X",
@@ -11541,13 +11597,17 @@
   "dex.lockBad": "Kunci NADO pada order ini bukan yang disepakati: {m}. Tidak ada yang dikirim.",
   "dex.lockLate": "Sisa waktu kunci NADO terlalu sedikit untuk menyelesaikan ini dengan aman. Tidak ada yang dikirim.",
   "dex.lockUnread": "Kunci NADO belum bisa dibaca saat ini. Tidak ada yang dikirim. Coba lagi dalam satu menit.",
-  "dex.pConfirming": "{a} sedang dalam perjalanan dan menunggu konfirmasi pertama",
   "dex.pTakerLate": "Pihak lain tidak mengunci tepat waktu. {a} milikmu bisa diambil kembali mulai {d}.",
   "dex.relLocked": "Mungkin masih ada kunci untuk order ini, jadi dibiarkan apa adanya. Ambil kembali koinmu dulu, lalu lepaskan.",
   "dex.pLockBad": "Kunci NADO mereka bukan yang disepakati: {m}. Koinmu tetap padamu.",
   "dex.pLockBadYours": "Kunci NADO milikmu bukan yang disepakati: {m}. Kamu bisa mengambilnya kembali saat berakhir.",
   "dex.swReady": "terisi — koin Anda siap diambil",
-  "dex.swNotYet": "belum masuk blok. Jika harga melewati batas Anda, tidak ada yang diambil"
+  "dex.swNotYet": "belum masuk blok. Jika harga melewati batas Anda, tidak ada yang diambil",
+  "dex.pSettling": "{a} sedang dalam perjalanan. Jaringan masih mengonfirmasinya, biasanya sekitar {t} menit.",
+  "dex.claimEarly": "Kunci ini masih dikonfirmasi. Mengklaim sekarang akan membuka rahasia Anda terlalu cepat. Coba lagi dalam beberapa menit.",
+  "dex.btcFeeLow": "Jaringan saat ini meminta sekitar {w} sat dan ini membayar {n} sat, jadi konfirmasi bisa lama. Jika melewati tenggat, koin dapat kembali ke pihak lain.",
+  "dex.btcFeeHigh": "Biaya jaringan mengambil {p}% dari koin ini. Biaya tidak bergantung pada jumlah, jadi jumlah kecil membayar bagian lebih besar.",
+  "dex.legClaimLast": "Pihak lain sudah menerima bagiannya. Ini membayar {a} kepada Anda dan menyelesaikan pertukaran."
  },
  "vi": {
   "dex.followX": "Theo dõi @nadochain trên X",
@@ -12311,13 +12371,17 @@
   "dex.lockBad": "Khóa NADO của lệnh này không đúng như thỏa thuận: {m}. Chưa có gì được gửi đi.",
   "dex.lockLate": "Khóa NADO còn quá ít thời gian để hoàn tất an toàn. Chưa có gì được gửi đi.",
   "dex.lockUnread": "Hiện chưa đọc được khóa NADO. Chưa có gì được gửi đi. Hãy thử lại sau một phút.",
-  "dex.pConfirming": "{a} đang được chuyển và chờ xác nhận đầu tiên",
   "dex.pTakerLate": "Bên kia không khóa kịp thời gian. Bạn có thể lấy lại {a} từ {d}.",
   "dex.relLocked": "Có thể vẫn còn khóa cho lệnh này nên lệnh được giữ nguyên. Hãy lấy lại coin trước, rồi mới giải phóng lệnh.",
   "dex.pLockBad": "Khóa NADO của họ không đúng như thỏa thuận: {m}. Coin vẫn ở chỗ bạn.",
   "dex.pLockBadYours": "Khóa NADO của bạn không đúng như thỏa thuận: {m}. Bạn có thể lấy lại khi khóa hết hạn.",
   "dex.swReady": "đã khớp — coin của bạn sẵn sàng để nhận",
-  "dex.swNotYet": "chưa vào khối nào. Nếu giá vượt giới hạn của bạn, không có gì bị trừ"
+  "dex.swNotYet": "chưa vào khối nào. Nếu giá vượt giới hạn của bạn, không có gì bị trừ",
+  "dex.pSettling": "{a} đang trên đường. Mạng vẫn đang xác nhận, thường mất khoảng {t} phút.",
+  "dex.claimEarly": "Khóa này vẫn đang được xác nhận. Nhận ngay bây giờ sẽ công khai bí mật của bạn quá sớm. Hãy thử lại sau vài phút.",
+  "dex.btcFeeLow": "Mạng hiện yêu cầu khoảng {w} sat còn giao dịch này trả {n} sat, nên có thể lâu mới được xác nhận. Nếu lỡ hạn, số coin có thể quay về bên kia.",
+  "dex.btcFeeHigh": "Phí mạng chiếm {p}% số coin này. Phí không phụ thuộc vào số tiền, nên số tiền nhỏ chịu tỷ lệ lớn hơn.",
+  "dex.legClaimLast": "Bên kia đã nhận phần của họ. Bước này trả {a} cho bạn và hoàn tất giao dịch đổi."
  },
  "pl": {
   "dex.followX": "Obserwuj @nadochain na X",
@@ -13081,12 +13145,16 @@
   "dex.lockBad": "Blokada NADO w tym zleceniu nie zgadza się z umową: {m}. Nic nie wysłano.",
   "dex.lockLate": "Na blokadzie NADO zostało za mało czasu, by bezpiecznie to dokończyć. Nic nie wysłano.",
   "dex.lockUnread": "Nie można teraz odczytać blokady NADO. Nic nie wysłano. Spróbuj ponownie za minutę.",
-  "dex.pConfirming": "{a} jest w drodze i czeka na pierwsze potwierdzenie",
   "dex.pTakerLate": "Druga strona nie zablokowała środków na czas. Swoje {a} możesz odzyskać od {d}.",
   "dex.relLocked": "Dla tego zlecenia może jeszcze istnieć blokada, więc zostaje bez zmian. Najpierw odzyskaj swoje monety, a potem je zwolnij.",
   "dex.pLockBad": "Blokada NADO drugiej strony nie zgadza się z umową: {m}. Twoje monety zostają u ciebie.",
   "dex.pLockBadYours": "Twoja blokada NADO nie zgadza się z umową: {m}. Możesz ją odzyskać, gdy się skończy.",
   "dex.swReady": "zrealizowane — twoje monety czekają na odbiór",
-  "dex.swNotYet": "jeszcze nie w bloku. Jeśli cena przekroczyła twój limit, nic nie zostanie pobrane"
+  "dex.swNotYet": "jeszcze nie w bloku. Jeśli cena przekroczyła twój limit, nic nie zostanie pobrane",
+  "dex.pSettling": "{a} jest w drodze. Sieć jeszcze to potwierdza, zwykle około {t} min.",
+  "dex.claimEarly": "Ta blokada jest jeszcze potwierdzana. Odbiór teraz ujawniłby Twój sekret za wcześnie. Spróbuj ponownie za kilka minut.",
+  "dex.btcFeeLow": "Sieć żąda teraz około {w} sat, a ta płatność daje {n} sat, więc potwierdzenie może potrwać długo. Jeśli minie termin, monety mogą wrócić do drugiej strony.",
+  "dex.btcFeeHigh": "Opłata sieciowa zabiera {p}% tej monety. Nie zależy od kwoty, więc małe kwoty płacą większy udział.",
+  "dex.legClaimLast": "Druga strona ma już swoją część. To wypłaca Ci {a} i kończy wymianę."
  }
 }
