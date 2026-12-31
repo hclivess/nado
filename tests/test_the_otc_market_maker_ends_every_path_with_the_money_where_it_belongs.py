@@ -24,7 +24,7 @@ def check(name, good, detail=""):
 
 class Chain:
     def __init__(s):
-        s.cur = 1000; s.od = {}; s.locks = {}; s.sent = []; s.eth_match = False; s.receipt = None; s.n = 0
+        s.cur = 1000; s.od = {}; s.locks = {}; s.sent = []; s.eth_match = False; s.settled = True; s.receipt = None; s.n = 0
 
     def install(s):
         M.PRIV = tempfile.mkdtemp(prefix="otcmm-")
@@ -56,7 +56,7 @@ class Chain:
         def eth(cmd, *a):
             s.sent.append(("eth_" + cmd,))
             if cmd == "show":
-                return {"matchesTerms": s.eth_match}
+                return {"matchesTerms": s.eth_match, "settled": s.eth_match and s.settled}
             s.n += 1; return {"txid": "0xclaim" if s.n == 1 else f"0xclaim{s.n}"}
         M.eth = eth
 
@@ -111,8 +111,11 @@ check("lock refunded: done", r.get("done") == "expired" and r.get("lock_end") ==
 c = Chain(); c.install(); r = rec(l1_lock="L", taker="T", refundee="0xrefund")
 c.locks["L"] = {"status": "open", "expiry": 2000}
 c.od = {"st": 2, "expn": 2000, "namt": 10 ** 9, "taker": "T", "tadr": "0xrefund", "hid": "L"}
-c.eth_match = True; run(c, r)
-check("matching ETH lock: claimed", len(sent(c, "eth_claim")) == 1 and r.get("claim_tx") == "0xclaim")
+# the claim publishes the secret that takes our NADO: never on a lock Ethereum could still drop
+c.eth_match = True; c.settled = False; run(c, r, 3)
+check("matching ETH lock in a fresh block: our secret stays ours", not sent(c, "eth_claim") and not r.get("claim_tx"), c.sent)
+c.settled = True; run(c, r)
+check("matching ETH lock, settled: claimed", len(sent(c, "eth_claim")) == 1 and r.get("claim_tx") == "0xclaim")
 c.receipt = None; run(c, r, 2, now=100)
 check("claim pending: no second claim, no settle yet", len(sent(c, "eth_claim")) == 1 and not sent(c, "settle"))
 c.receipt = 1; run(c, r, now=200)

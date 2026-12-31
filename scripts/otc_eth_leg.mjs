@@ -27,6 +27,7 @@ const args = Object.fromEntries(process.argv.slice(3).join(" ").split("--").filt
   .map((s) => { const [k, ...v] = s.trim().split(/\s+/); return [k, v.join(" ")]; }));
 const cmd = process.argv[2];
 const need = (k) => { if (!args[k]) { console.error("missing --" + k); process.exit(2); } return args[k]; };
+const SETTLED_BLOCKS = 12;                                 // the depth static/dex.js counts as settled (SETTLED.eth)
 const solBin = (file = "HtlcEth.bin") => "0x" + (function () {
   try { return readFileSync(join(HERE, file), "utf8").trim(); }
   catch (e) { console.error(`${file} not found — build it with /root/tools/solc --bin --optimize`); process.exit(2); }
@@ -65,10 +66,20 @@ try {
   } else if (cmd === "show") {
     // read the lock back under the exact key the terms imply — the counterparty's check before funding
     const key = await keyOf();
-    const r = await E.rpc(need("rpc"), "eth_call", [{ to: need("htlc"), data: (tok ? E.htlcErc20Abi : E.htlcAbi).locks(key) }, "latest"]);
-    const words = String(r || "0x").replace(/^0x/, "").match(/.{64}/g) || [];
-    const held = words.length ? BigInt("0x" + words[tok ? 3 : 2]) : 0n;
-    console.log(JSON.stringify({ key: "0x" + key, held: held.toString(), matchesTerms: held >= await amountOf() && held > 0n }));
+    const heldAt = async (block) => {
+      const r = await E.rpc(need("rpc"), "eth_call", [{ to: need("htlc"), data: (tok ? E.htlcErc20Abi : E.htlcAbi).locks(key) }, block]);
+      const words = String(r || "0x").replace(/^0x/, "").match(/.{64}/g) || [];
+      return words.length ? BigInt("0x" + words[tok ? 3 : 2]) : 0n;
+    };
+    const held = await heldAt("latest"), want = await amountOf(), matchesTerms = held >= want && held > 0n;
+    // INVARIANT: `settled` = the lock was already there SETTLED_BLOCKS ago. A lock in the newest block can still be reorged
+    // out, so nothing that cannot be taken back (above all a secret) may rest on matchesTerms alone. Unreadable = not settled.
+    let settled = false;
+    if (matchesTerms) try {
+      const tip = Number(await E.rpc(need("rpc"), "eth_blockNumber", []));
+      settled = tip > SETTLED_BLOCKS && await heldAt("0x" + (tip - SETTLED_BLOCKS).toString(16)) >= want;
+    } catch (e) { console.error("settled:", e.message); }
+    console.log(JSON.stringify({ key: "0x" + key, held: held.toString(), matchesTerms, settled }));
   } else if (cmd === "claim") {
     const key = await keyOf();
     const data = tok ? E.htlcErc20Abi.claim(key, need("secret")) : E.htlcAbi.claim(key, need("secret"));

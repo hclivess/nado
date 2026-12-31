@@ -491,6 +491,10 @@ def claim_eth(rec, o, refundee, now):
         return False
     if now > rec["expf"] - 1800:
         once(rec, "flag_close", f"#{o} ETH lock found but too close to its deadline to claim safely"); return False
+    # INVARIANT: the claim publishes our secret, and the secret takes our NADO. Never send the first one on ETH that Ethereum
+    # could still drop: only once the lock is settled. A repeat (claim_at) has nothing left to hide.
+    if not rec.get("claim_at") and not sh.get("settled"):
+        once(rec, "flag_settling", f"#{o} the buyer's ETH is locked; claimed once Ethereum has settled it"); return True
     # ONE ETH tx of ours in flight at a time: the public RPC is load-balanced, and a backend that has not seen our last
     # tx hands out the same "pending" nonce, so the second tx REPLACES the first (measured 2026-11-04: two refunds sent
     # 30 s apart shared nonce 12 and only the second mined). A claim waits for the other order's claim to mine.
