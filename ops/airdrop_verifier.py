@@ -8,8 +8,9 @@ verifier. A claim is granted ONLY when every one of these holds, and each refusa
      the wallet, bound to this campaign and this payee, so it cannot be replayed elsewhere or redirected;
   3. neither that wallet nor that NADO identity was paid by this campaign (the contract's own once-only cells, read
      back through the exec index) — and none is in flight from here (`pending`, the minutes until finality);
-  4. the NADO address is a REGISTERED identity with an attested device — one device, one claim per campaign: what keeps
-     "anyone with an active wallet" from being farmed with bought or freshly made wallets;
+  4. the NADO address is a REGISTERED identity with an attested device, and that DEVICE (devbind.handle, the key consensus
+     binds on) has claimed for no other address in this campaign: what keeps "anyone with an active wallet" from being
+     farmed with bought or freshly made wallets. A device may move to a new address, so counting addresses is not enough;
   5. the wallet is ACTIVE on its own network: at least the campaign's min_tx transactions (an EVM chain: sent transactions,
      the account nonce ON THAT CHAIN; Solana: signatures; Bitcoin: confirmed transactions; TON: the wallet's seqno;
      Cosmos Hub: the account sequence; Starknet: the account nonce), read from a public endpoint.
@@ -19,7 +20,10 @@ spend one campaign's budget in per-claim slices.
 
 Every network read is injected (`get`, `post_json`), so tests run with no network. NOT consensus.
 """
+import hashlib
 import json
+import os
+import threading
 import time
 import urllib.parse
 
@@ -100,10 +104,26 @@ def activity(network, address, need, get, post_json):
 
 
 class Verifier:
-    def __init__(self, key, node, exec_url, get, post_json, submit, validate_address, now=time.time):
+    def __init__(self, key, node, exec_url, get, post_json, submit, validate_address, now=time.time, devices=None):
         self.key, self.node, self.exec = key, node.rstrip("/"), exec_url.rstrip("/")
         self.get, self.post_json, self.submit, self.valid, self.now = get, post_json, submit, validate_address, now
         self.pending = {}                 # (campaign, "w"|"i", key) -> time granted here
+        self.lock = threading.Lock()      # claims run in worker threads: the last look and the grant are one step
+        self.devices_file = devices       # {campaign: {device digest: the address it claimed for}}, kept across restarts
+        self.devices = {}
+        if devices and os.path.exists(devices):
+            with open(devices) as f:      # an unreadable file stops the service: forgetting who claimed would pay twice
+                self.devices = json.load(f)
+
+    def _remember(self, c, device, nado):
+        self.devices.setdefault(str(c), {})[device] = nado
+        if self.devices_file:
+            tmp = self.devices_file + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(self.devices, f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, self.devices_file)
 
     def _json(self, url):
         st, body = self.get(url)
@@ -158,8 +178,11 @@ class Verifier:
         acc = self._json(self.node + "/get_account?address=" + urllib.parse.quote(nado))
         if acc is None:
             return {"result": False, "reason": "unavailable"}
-        if acc.get("registered") != 1 or not acc.get("devbind"):
+        # THE HANDLE, never the mere presence of `devbind`: the node sends that object for every address, device or not
+        handle = (acc.get("devbind") or {}).get("handle")
+        if acc.get("registered") != 1 or not isinstance(handle, str) or not handle:
             return {"result": False, "reason": "not_registered"}
+        device = hashlib.blake2b(handle.encode(), digest_size=16).hexdigest()
         # 5. an active wallet on its own network
         need = int(rules.get("min_tx") or 1)
         n = activity(network, FS.normalize(network, address), need, self.get, self.post_json)
@@ -167,8 +190,14 @@ class Verifier:
             return {"result": False, "reason": "network_unavailable"}
         if n < need:
             return {"result": False, "reason": "not_active", "have": n, "need": need}
-        txid = self.submit({"op": "call", "contract": k["cid"], "method": "grant", "args": [c, nado, wk]})
-        if not txid:
-            return {"result": False, "reason": "unavailable"}
-        self.pending[(c, "w", wk)] = self.pending[(c, "i", nado)] = t
+        with self.lock:
+            if (c, "w", wk) in self.pending or (c, "i", nado) in self.pending or \
+                    self.devices.get(str(c), {}).get(device, nado) != nado:
+                return {"result": False, "reason": "already_claimed"}
+            # written BEFORE the grant is sent: a crash in between costs a retry by the same address, never a second payout
+            self._remember(c, device, nado)
+            txid = self.submit({"op": "call", "contract": k["cid"], "method": "grant", "args": [c, nado, wk]})
+            if not txid:
+                return {"result": False, "reason": "unavailable"}
+            self.pending[(c, "w", wk)] = self.pending[(c, "i", nado)] = t
         return {"result": True, "txid": txid, "amount": str(k.get("per")), "asset": str(k.get("asset") or "0")}

@@ -135,7 +135,7 @@ check("a creator sees their open campaigns beside their lists", {11, 13, 14} <= 
 
 # ---- 5 ---------------------------------------------------------------------------------------------------------------
 NADO_OK, NADO_NEW = W("A").lower(), W("N").lower()
-ACC = {NADO_OK: {"registered": 1, "devbind": "x"}, NADO_NEW: {"registered": 0}}
+ACC = {NADO_OK: {"registered": 1, "devbind": {"handle": "android:one"}}, NADO_NEW: {"registered": 0}}
 NET = {"eth": 9, "sol": 1}
 answers = {"exec": True}
 
@@ -183,7 +183,21 @@ other = (7).to_bytes(32, "big")
 addr7 = "0x" + keccak256(PrivateKey(other).public_key.format(compressed=False)[1:])[-20:].hex()
 check("...and checked after the signature: a valid wallet with an unregistered identity",
       reason(13, "ethereum", addr7, NADO_NEW, eth_sign(other, FS.claim_message(13, NADO_NEW))) == "not_registered")
-ACC[NADO_NEW] = {"registered": 1, "devbind": "x"}
+def claim7():
+    return V.claim(13, "ethereum", addr7, NADO_NEW, eth_sign(other, FS.claim_message(13, NADO_NEW))).get("reason")
+
+
+ACC[NADO_NEW] = {"registered": 1, "devbind": {"mode": "lease", "handle": None}}        # what the node sends for no device
+check("a registered identity with NO device is refused", claim7() == "not_registered")
+n_sent = len(sent)
+ACC[NADO_NEW] = {"registered": 1, "devbind": {"handle": "android:one"}}                # the first claimer's device, moved
+check("a device that claimed for one address is refused for its next address", claim7() == "already_claimed" and len(sent) == n_sent)
+dev_file = os.path.join(os.environ["HOME"], "devices.json")
+V1 = Verifier({"address": VER}, "http://node", "http://exec", get, post_json, lambda p: None, validate_address, devices=dev_file)
+V1._remember(13, *next(iter(V.devices["13"].items())))
+V2 = Verifier({"address": VER}, "http://node", "http://exec", get, post_json, lambda p: "tx", validate_address, devices=dev_file)
+check("...also after the service restarts", V2.claim(13, "ethereum", addr7, NADO_NEW, eth_sign(other, FS.claim_message(13, NADO_NEW))).get("reason") == "already_claimed")
+ACC[NADO_NEW] = {"registered": 1, "devbind": {"handle": "android:two"}}
 NET["eth"] = 1
 r_in = V.claim(13, "ethereum", addr7, NADO_NEW, eth_sign(other, FS.claim_message(13, NADO_NEW)))
 check("an inactive wallet (fewer transactions than the campaign asks) is refused, with how many", r_in.get("reason") == "not_active" and r_in.get("have") == 1 and r_in.get("need") == 3, r_in)

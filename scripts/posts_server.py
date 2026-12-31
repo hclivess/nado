@@ -56,6 +56,7 @@ PREVIEW_BOTS = re.compile(r"TelegramBot|WhatsApp|Twitterbot|facebookexternalhit|
                           r"redditbot|Bluesky|Cardyb|SkypeUriPreview|Iframely|Embedly|vkShare|Viber|Mastodon|Pinterest|"
                           r"Googlebot|bingbot|Applebot|Signal", re.I)
 OG_IMAGE = WALLET_URL + "static/og-invite.png"
+LINKS_PAGE = 1000                                                  # nado.py /referral_links answers at most this many rows
 _hits = {}
 NOW = None                                                         # the clock (None: the real one; a test sets its own)
 
@@ -151,7 +152,8 @@ class Judge:
         self.send = send or self._send
         # THE CROSS-NETWORK AIRDROP VERIFIER (#224, ops/airdrop_verifier.py): open campaigns name this key as their verifier
         from ops.airdrop_verifier import Verifier
-        self.airdrop = Verifier(self.key, self.node, self.exec, get, http_post_json, self._submit_call, validate_address)
+        self.airdrop = Verifier(self.key, self.node, self.exec, get, http_post_json, self._submit_call, validate_address,
+                                devices=os.path.join(data, "airdrop_devices.json"))
 
     # -- the node ----------------------------------------------------------------------------------------------------------
     def node_json(self, path):
@@ -232,6 +234,19 @@ class Judge:
         self.book.paid(kind, newcomer, to, raw, txid, now(), t)
         return True
 
+    def links(self, since):
+        """Every link row from `since` on. The node answers at most LINKS_PAGE rows, oldest first, so a full page is followed
+        by the next: reading one page only would stop every payout after the first thousand newcomers."""
+        rows = {}
+        while True:
+            d = self.node_json(f"/referral_links?since={since}")
+            page = (d.get("links") if isinstance(d, dict) else None) or []
+            fresh = [x for x in page if x.get("newcomer") not in rows]
+            rows.update((x.get("newcomer"), x) for x in fresh)
+            if len(page) < LINKS_PAGE or not fresh:
+                return list(rows.values())
+            since = max(int(x.get("height", since)) for x in page)
+
     # -- one round of work --------------------------------------------------------------------------------------------------
     def round(self):
         """Pay every newcomer's referrer, then confirm every payout. EACH ITEM ON ITS OWN: one bad answer is logged and
@@ -239,10 +254,9 @@ class Judge:
         b = self.book
         start = b.start_at(self.tip())
         if start is not None:
-            d = self.node_json(f"/referral_links?since={int(start)}")
-            links = d.get("links") if isinstance(d, dict) else None
+            links = self.links(int(start))
             bal = self.faucet_balance()
-            for kind, newcomer, to, raw in b.to_pay(links or [], now()):
+            for kind, newcomer, to, raw in b.to_pay(links, now()):
                 if bal is None or raw > bal:
                     break                                      # unfunded (or unknown): they wait, nothing lost
                 try:

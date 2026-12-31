@@ -74,7 +74,7 @@ def fake_get(url, headers=None):
             return 200, json.dumps({"block_number": TIP[0]})
         if "/referral_links" in url:
             since = int(url.split("since=")[1])
-            return 200, json.dumps({"since": since, "links": [l for l in LINKS if l["height"] >= since]})
+            return 200, json.dumps({"since": since, "links": [l for l in LINKS if l["height"] >= since][:S.LINKS_PAGE]})
         if "/get_account" in url:                          # a device-registered identity: every address but UNREG
             return 200, json.dumps({"balance": 7 * RAW, "registered": 0 if url.endswith(UNREG) else 1})
         return 404, ""
@@ -117,6 +117,12 @@ TIP[0] += 10; J.round()
 check("3. a newcomer pays +2.5 to its referrer and +2.5 to itself, from the faucet, one call each",
       CREDIT.get(REF) == HALF and CREDIT.get(A) == HALF and len(SENT) == 2
       and {k for k, _t, _a in SENT} == {PP.payout_key("ref|" + A), PP.payout_key("welcome|" + A)}, (CREDIT, SENT))
+page, S.LINKS_PAGE = S.LINKS_PAGE, 2
+extra = [{"newcomer": addr(), "referrer": REF, "height": TIP[0] + i} for i in range(5)]
+LINKS.extend(extra)
+check("3. newcomers past the node's page limit are read too", {x["newcomer"] for x in extra} <= {x["newcomer"] for x in J.links(J.book.s["start_height"])})
+del LINKS[-5:]
+S.LINKS_PAGE = page
 n = len(SENT); TIP[0] += 10; J.round()
 check("3. ...and is never paid again", len(SENT) == n, SENT[n:])
 # a call lost before it landed: confirmed by post_paid, resent with the SAME key, pays once
