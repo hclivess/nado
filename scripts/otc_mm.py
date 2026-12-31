@@ -92,6 +92,7 @@ BID_BLOCKS = 14400                  # ≈ 1 day: a bid's ETH deadline sits past 
 BID_PART_MIN_NADO = 2               # a part smaller than this is not worth the ETH gas of funding it: released
 REFILL_S = 60                       # how often the watcher tops the ladder up — one rung a pass
 NOT_POSTED_BLOCKS = 200             # a position whose order is still not on the book this long after posting never landed
+LOCK_SETTLED_BLOCKS = 60                   # past the last block a lock could land in, plus the reorg depth (45): it is not coming
 RAW = 10 ** 10
 
 
@@ -139,11 +140,14 @@ def blob(kd, payload, label):
     return tx
 
 
-def l1(kd, recipient, amount, data, label, fee=MIN_TX_FEE):
+def l1(kd, recipient, amount, data, label, fee=MIN_TX_FEE, before=None):
+    """`before(tx)` runs once the transaction has its id and has NOT been sent (see the NADO lock in step)."""
     t = tip()
     d = draft_transaction(kd["address"], recipient, amount, kd["public_key"], int(time.time()), data, t + 40)
     d["chain_id"] = CHAIN_ID
     tx = create_transaction(d, kd["private_key"], fee)
+    if before:
+        before(tx)
     r = post_json(L1 + "/submit_transaction", tx)
     if not r.get("result"):
         raise RuntimeError(f"{label} refused: {r.get('message')}")
@@ -467,6 +471,37 @@ def parts(kd, now=None):
     return out
 
 
+def claim_eth(rec, o, refundee, now):
+    """Take the buyer's ETH if it is locked on our terms. False: there is nothing there for us (any more)."""
+    from decimal import Decimal
+    wei = str(int(Decimal(rec["foreign"]) * 10 ** 18))      # exact: a float of "0.00496" is not 0.00496
+    terms = ["--rpc", ETH_RPC, "--htlc", HTLC, "--hash", rec["hashlock"], "--claimant", PAYOUT,
+             "--refundee", refundee, "--deadline", str(rec["expf"]), "--value", wei]
+    try:
+        sh = eth("show", *terms)
+    except Exception as e:
+        log(f"#{o} eth show: {e}"); return True             # unknown: nothing is decided on it
+    if not sh.get("matchesTerms"):
+        # INVARIANT: once our secret is out anyone may send the claim, and it always pays PAYOUT; the buyer's own refund
+        # opens only at the deadline. ETH that left the lock before then was paid to us: never treat it as unpaid.
+        if rec.get("claim_at") and now < rec["expf"] and int(sh.get("held") or 0) == 0:
+            if now > rec["claim_at"] + 600:                   # not on one early look: an RPC backend can lag
+                rec["claim_ok"] = True; save(rec); log(f"#{o} the ETH left the lock before its deadline: it was claimed to {PAYOUT}")
+            return True
+        return False
+    if now > rec["expf"] - 1800:
+        once(rec, "flag_close", f"#{o} ETH lock found but too close to its deadline to claim safely"); return False
+    # ONE ETH tx of ours in flight at a time: the public RPC is load-balanced, and a backend that has not seen our last
+    # tx hands out the same "pending" nonce, so the second tx REPLACES the first (measured 2026-11-04: two refunds sent
+    # 30 s apart shared nonce 12 and only the second mined). A claim waits for the other order's claim to mine.
+    if eth_busy(o):                                           # a claim, fund or refund of another order unmined
+        return True
+    c = eth("claim", "--key", eth_key(), *terms, "--secret", rec["secret"])
+    rec["claim_tx"] = c.get("txid") or str(c); rec["claim_at"] = now; save(rec)
+    log(f"#{o} CLAIMED {rec['foreign']} ETH -> {PAYOUT} ({rec['claim_tx']})")
+    return True
+
+
 def step(kd, rec, now=None):
     """One pass over one of our orders. EVERY PATH ENDS WITH THE MONEY WHERE IT BELONGS (e2e 2026-11-04):
       open, then expired          -> expire the order (it leaves the book) -> done
@@ -482,6 +517,21 @@ def step(kd, rec, now=None):
     o = rec["oid"]; od = order(o); st = int(od["st"] or 0); cur = int(root()["cursor"])
     lock = htlc(rec["l1_lock"]) if rec.get("l1_lock") else {}
     paid = rec.get("claim_ok")
+    # INVARIANT: the claim's receipt is read before anything is decided, whatever the order's state. A claim shows the
+    # secret to everyone, so its order can be closed by somebody else first: read only on a filled order, a claim that had
+    # paid us was then followed by a refund of the NADO it paid for, and a reverted one was never sent again (audit 2026-12-30).
+    if rec.get("claim_tx") and not paid:                      # a claim is out: did it succeed?
+        r = eth_receipt(rec["claim_tx"])
+        if r == 1:
+            rec["claim_ok"] = paid = True; save(rec); log(f"#{o} ETH claim confirmed ({rec['claim_tx'][:12]}…)")
+        elif r == 0 or (r is None and now - rec.get("claim_at", now) > 900):
+            log(f"#{o} ETH claim {'reverted' if r == 0 else 'not mined after 15 min'} — retrying")
+            rec.pop("claim_tx"); save(rec)
+        else:
+            return
+    if st in (3, 4, 5) and rec.get("claim_at") and not paid and now <= rec["expf"] - 1800 \
+            and claim_eth(rec, o, rec.get("refundee") or (od["tadr"] or "").split("|")[-1], now):
+        return                                                # the ETH is still there for us: taken before anything is closed
     if st in (3, 4, 5):                                       # the order is closed; our L1 lock must be too
         if lock.get("status") == "open":
             if paid:
@@ -536,49 +586,32 @@ def step(kd, rec, now=None):
             once(rec, "flag_late", f"#{o} filled too late to lock safely; it will expire")
             return
         # the lock is the order's OWN amount (namt, raw) — int(rec["nado"]) crashed on a fractional order (e2e 2026-11-04)
-        lk = l1(kd, "htlc_lock", int(od["namt"]), {"claimant": taker, "hashlock": rec["hashlock"], "expiry": rec["expn"]}, "htlc_lock")
-        rec["l1_lock"] = lk["txid"]; rec["taker"] = taker; rec["refundee"] = refundee; save(rec)
+        # INVARIANT: the lock's id is on disk BEFORE the lock is sent. Written after it, a lost reply or a restart in
+        # between made the next pass lock the same order's NADO a second time (audit 2026-12-30).
+        def remember(tx):
+            rec.update(l1_lock=tx["txid"], lock_until=int(tx["max_block"]), taker=taker, refundee=refundee); save(rec)
+        lk = l1(kd, "htlc_lock", int(od["namt"]), {"claimant": taker, "hashlock": rec["hashlock"], "expiry": rec["expn"]}, "htlc_lock",
+                before=remember)
         log(f"#{o} filled by {taker[:12]}… — locked {int(od['namt']) / RAW} NADO ({lk['txid'][:12]}…)")
         return
     if not od["hid"]:
+        if not lock.get("status") and rec.get("lock_until") and tip() > rec["lock_until"] + LOCK_SETTLED_BLOCKS:
+            # it never landed and no longer can (its last block is buried): only now may another lock be sent
+            for k in ("l1_lock", "lock_until"):
+                rec.pop(k)
+            save(rec); log(f"#{o} the NADO lock never landed — locking again")
+            return
         if lock.get("status") and due(rec, "bind_sent"):
             blob(kd, {"op": "call", "contract": OTC, "method": "bind", "args": [o, rec["l1_lock"]]}, "bind")
             log(f"#{o} bind sent")
         return
-    from decimal import Decimal
-    wei = str(int(Decimal(rec["foreign"]) * 10 ** 18))      # exact: a float of "0.00496" is not 0.00496
-    terms = ["--rpc", ETH_RPC, "--htlc", HTLC, "--hash", rec["hashlock"], "--claimant", PAYOUT,
-             "--refundee", refundee, "--deadline", str(rec["expf"]), "--value", wei]
-    if rec.get("claim_tx") and not paid:                      # a claim is out: did it succeed?
-        r = eth_receipt(rec["claim_tx"])
-        if r == 1:
-            rec["claim_ok"] = paid = True; save(rec); log(f"#{o} ETH claim confirmed ({rec['claim_tx'][:12]}…)")
-        elif r == 0 or (r is None and now - rec.get("claim_at", now) > 900):
-            log(f"#{o} ETH claim {'reverted' if r == 0 else 'not mined after 15 min'} — retrying")
-            rec.pop("claim_tx"); save(rec)
-        else:
-            return
     if paid:                                                  # we hold the secret: close the order ourselves
         if due(rec, "settle_sent"):
-            blob(kd, {"op": "call", "contract": OTC, "method": "settle", "args": [o, *O.vm_hashlock_parts(rec["secret"])]}, "settle")
+            # INVARIANT: settle takes the secret's five limbs (O.preimage_limbs), post and arm the hashlock's eight parts
+            blob(kd, {"op": "call", "contract": OTC, "method": "settle", "args": [o, *O.preimage_limbs(rec["secret"])]}, "settle")
             log(f"#{o} settle sent")
         return
-    try:
-        sh = eth("show", *terms)
-    except Exception as e:
-        log(f"#{o} eth show: {e}"); return
-    if not sh.get("matchesTerms"):
-        return
-    if now > rec["expf"] - 1800:
-        once(rec, "flag_close", f"#{o} ETH lock found but too close to its deadline to claim safely"); return
-    # ONE ETH tx of ours in flight at a time: the public RPC is load-balanced, and a backend that has not seen our last
-    # tx hands out the same "pending" nonce, so the second tx REPLACES the first (measured 2026-11-04: two refunds sent
-    # 30 s apart shared nonce 12 and only the second mined). A claim waits for the other order's claim to mine.
-    if eth_busy(o):                                           # a claim, fund or refund of another order unmined
-        return
-    c = eth("claim", "--key", eth_key(), *terms, "--secret", rec["secret"])
-    rec["claim_tx"] = c.get("txid") or str(c); rec["claim_at"] = now; save(rec)
-    log(f"#{o} CLAIMED {rec['foreign']} ETH -> {PAYOUT} ({rec['claim_tx']})")
+    claim_eth(rec, o, refundee, now)
 
 
 ETH_ADDR = __import__("re").compile(r"0x[0-9a-fA-F]{40}")
@@ -703,7 +736,8 @@ def step_bid(kd, rec, now=None):
         once(rec, "flag_wait_bind", f"#{o} ETH funded — waiting for the seller's NADO lock"); return
     if rec.get("nado_ok"):                                    # the NADO is ours: close the order with the secret
         if due(rec, "settle_sent"):
-            blob(kd, {"op": "call", "contract": OTC, "method": "settle", "args": [o, *O.vm_hashlock_parts(rec["secret"])]}, "settle")
+            # INVARIANT: settle takes the secret's five limbs (O.preimage_limbs), post and arm the hashlock's eight parts
+            blob(kd, {"op": "call", "contract": OTC, "method": "settle", "args": [o, *O.preimage_limbs(rec["secret"])]}, "settle")
             log(f"#{o} settle sent")
         return
     bad = [why for why, ok in (

@@ -38,8 +38,15 @@ class Chain:
         M.eth_receipt = lambda txid: s.receipts.get(txid, s.receipt)
         M.log = lambda *a: None
 
-        def l1(kd, rcp, amount, data, label, fee=M.MIN_TX_FEE):
+        s.lost = False                                        # the next lock is sent, and its reply (and it) is lost
+        M.tip = lambda: s.cur
+
+        def l1(kd, rcp, amount, data, label, fee=M.MIN_TX_FEE, before=None):
             s.n += 1; tid = f"l1tx{s.n}"; s.sent.append((rcp, amount, data, fee))
+            if before:
+                before({"txid": tid, "max_block": s.cur + 40})
+            if s.lost:
+                raise TimeoutError("no reply")
             if rcp == "htlc_lock":
                 s.locks[tid] = {"status": "open", "expiry": data["expiry"], "amount": amount}
             return {"txid": tid}
@@ -111,7 +118,7 @@ check("claim pending: no second claim, no settle yet", len(sent(c, "eth_claim"))
 c.receipt = 1; run(c, r, now=200)
 st = sent(c, "settle")
 check("claim confirmed: we settle the order ourselves with the secret's limbs",
-      r.get("claim_ok") and len(st) == 1 and st[0][1] == [5, *M.O.vm_hashlock_parts("cd" * 32)], st)
+      r.get("claim_ok") and len(st) == 1 and st[0][1] == [5, *M.O.preimage_limbs("cd" * 32)], st)
 c.od["st"] = 3; c.locks["L"]["status"] = "claimed"; run(c, r)
 check("settled, taker claimed the NADO: done", r.get("done") == "settled" and r.get("lock_end") == "claimed", r)
 
@@ -137,6 +144,47 @@ c.od = {"st": 3, "expn": 2000, "namt": 10 ** 9, "taker": "T", "tadr": "0xr", "hi
 run(c, r); check("paid, settled, taker yet to claim: waits", not r.get("done") and not sent(c, "htlc_refund"))
 c.cur = 2000; run(c, r)
 check("paid and the taker never claimed: never refunded, flagged", not sent(c, "htlc_refund") and r.get("done") == "paid_taker_unclaimed", r)
+
+# 5b. the settle call is one the contract takes: order id + the secret's five limbs, by its own ABI (it was sent the eight
+# pieces of the hashlock until 2026-12-31, and this test pinned that)
+check("settle's arguments are exactly those its ABI names",
+      len([5, *M.O.preimage_limbs("cd" * 32)]) == len(M.O.ABI["settle"]["args"]))
+
+# 5c. a lock whose reply is lost is not sent twice: its id was on disk first, and another goes out only once it cannot land
+c = Chain(); c.install(); r = rec()
+c.od = {"st": 2, "expn": 2000, "namt": 10 ** 9, "taker": "T", "tadr": "0xr", "hid": None}
+c.lost = True
+try:
+    run(c, r)
+except TimeoutError:
+    pass
+c.lost = False
+on_disk = json.load(open(M.rec_path(r["oid"])))
+check("the lock's id is on disk although the reply was lost", on_disk.get("l1_lock") == "l1tx1", on_disk)
+run(c, on_disk, 3); c.cur += 100; run(c, on_disk)
+check("no second lock while the first can still land", len(sent(c, "htlc_lock")) == 1, c.sent)
+c.cur += 1; run(c, on_disk, 2)
+check("once it no longer can: one new lock", len(sent(c, "htlc_lock")) == 2 and on_disk["l1_lock"] == "l1tx2", c.sent)
+
+# 5d. somebody else closes the order (the secret is public with our claim) before we read our claim's receipt
+def closed_early(**k):
+    c = Chain(); c.install(); r = rec(l1_lock="L", taker="T", refundee="0xr", claim_tx="0xclaim", claim_at=10, **k)
+    c.locks["L"] = {"status": "open", "expiry": 2000}; c.cur = 2000
+    c.od = {"st": 4, "expn": 2000, "namt": 10 ** 9, "taker": "T", "tadr": "0xr", "hid": "L"}
+    return c, r
+c, r = closed_early(); run(c, r, now=20)
+check("claim still pending: the NADO is not refunded", not sent(c, "htlc_refund") and not r.get("done"), c.sent)
+c.receipt = 1; run(c, r, now=30)
+check("the claim paid us: the NADO is never refunded", not sent(c, "htlc_refund") and r.get("done") == "paid_taker_unclaimed", (c.sent, r))
+c, r = closed_early(); c.receipt = 0; c.eth_match = True; run(c, r, now=20)
+check("the claim reverted and the ETH is still there: claimed again, nothing refunded",
+      len(sent(c, "eth_claim")) == 1 and not sent(c, "htlc_refund"), c.sent)
+c, r = closed_early(); c.receipt = 0; run(c, r, 2, now=20)
+check("the ETH left the lock before its deadline: no refund on the first look", not sent(c, "htlc_refund") and not r.get("claim_ok"), c.sent)
+run(c, r, 2, now=700)
+check("... and then it counts as paid", r.get("claim_ok") and not sent(c, "htlc_refund"), (c.sent, r))
+c, r = closed_early(); c.receipt = 0; run(c, r, now=3001)
+check("never paid and the ETH deadline is over: our NADO comes home", len(sent(c, "htlc_refund")) == 1, c.sent)
 
 # 6. filled too late to lock safely: no lock, logged once, then the expiry path
 c = Chain(); c.install(); r = rec()
@@ -439,7 +487,7 @@ check("…not re-sent within 2 minutes", len(sent(c, "htlc_claim")) == 1)
 c.locks["LK"]["status"] = "claimed"; M.step(KDB, r, now=W + 2)
 st = sent(c, "settle")
 check("the lock reads claimed: NADO bought, and we settle the order with the secret's limbs (the bond goes home)",
-      r.get("nado_ok") and len(st) == 1 and st[0][1] == [9, *M.O.vm_hashlock_parts("cd" * 32)], c.sent)
+      r.get("nado_ok") and len(st) == 1 and st[0][1] == [9, *M.O.preimage_limbs("cd" * 32)], c.sent)
 c.od["st"] = 3; M.step(KDB, r, now=W + 30 * 3600)
 check("settled: done, and the ETH is never refunded — even past its deadline (it is the seller's, paid for)",
       r.get("done") == "settled" and not e.sent("refund"), (r, e.calls))
