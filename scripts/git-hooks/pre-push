@@ -37,12 +37,16 @@ done
 [ "$fail" = 0 ] || { echo "pre-push: refused — every change ships with its test"; exit 1; }
 # test_static_versions is here because nothing else ran it: three COMMENTS that spelled out the version query kept it
 # red for five days (6227e20b .. #186), and a red test nobody runs hides the next real hand-written stamp. 2 s.
+# The guards run in an empty environment, but keep git settings the caller passed that way (safe.directory, when root pushes
+# a tree the node's account owns). INVARIANT: without them `git ls-files` lists nothing and a guard has nothing to check.
+git_env=(); while IFS= read -r v; do git_env+=("$v"); done < <(env | grep -E '^GIT_CONFIG_(COUNT|KEY_[0-9]+|VALUE_[0-9]+)=' || true)
 echo "pre-push: core guards"
 for g in tests/test_no_undefined_names.py tests/test_pyflakes_clean.py tests/test_every_script_a_page_loads_parses.py tests/test_gate_reroll_transfer.py tests/test_tests_are_isolated.py \
          tests/test_every_file_in_tests_is_run_or_declared.py \
          tests/test_tests_never_touch_live_exec_state.py \
+         tests/test_every_actor_manifest_is_valid_and_pins_its_code.py \
          tests/test_static_versions.py; do
-  env -i PATH="$PATH" HOME="$(mktemp -d)" "$PY" "$g" > /tmp/pre-push-guard.log 2>&1 || { echo "  FAIL $g"; tail -5 /tmp/pre-push-guard.log; fail=1; }
+  env -i PATH="$PATH" HOME="$(mktemp -d)" "${git_env[@]}" "$PY" "$g" > /tmp/pre-push-guard.log 2>&1 || { echo "  FAIL $g"; tail -5 /tmp/pre-push-guard.log; fail=1; }
 done
 node tests/i18n_coverage.mjs > /tmp/pre-push-guard.log 2>&1 || { echo "  FAIL i18n coverage"; tail -5 /tmp/pre-push-guard.log; fail=1; }
 if [ "${#changed_tests[@]}" -gt 0 ]; then
