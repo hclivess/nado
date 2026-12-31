@@ -85,7 +85,7 @@ NADO leg, a BID maker the foreign one), so the secret does not have to exist at 
   on: bind, settle, release, expire and boost treat it exactly as they treat a whole fill. fill() (whole) needs an
   untouched order, so the parent's own hashlock is only ever used by a whole fill.
 """
-from execnode import zkpy
+from execnode import zkpy, zkvmasm
 from execnode.games import _lib
 
 MK, KIND, MAKER, ESC, NAMT, WCH, WAMT, WADR, HSHA, HVM = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
@@ -718,7 +718,7 @@ def build():
         m.label("bdone")
         m.ret(esc)
 
-    return c.build()
+    return zkvmasm.assemble_contract(_lib.value_free(c.source(), ABI))   # #283: coins sent to a method that takes none come back
 
 
 ABI = {
@@ -732,6 +732,7 @@ ABI = {
     "settle": {"args": ["orderId", "l0", "l1", "l2", "l3", "l4"]},
     "bind":   {"args": ["orderId", "l1HtlcId"]},
     "expire": {"args": ["orderId"]},
+    "release": {"args": ["orderId"]},
     "boost":  {"args": ["orderId"], "value": True},
     "set_premium": {"args": ["orderId"], "value": True},
     "post_intra": {"args": ["orderId", "giveAsset", "giveAmt", "wantAsset", "wantAmt", "expiryN"], "value": True},

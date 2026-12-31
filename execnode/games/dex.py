@@ -87,7 +87,8 @@ CARRY: a batch closes when the cursor is merely DIFFERENT from its key (never "l
 cursor restarted lower closes every open batch instead of freezing it; the window test (cursor - LBLK < WINDOW)
 wraps past the field's top for a lower cursor and reads "closed" too. Orders and batches are plain-id slot-keyed.
 """
-from execnode import zkpy
+from execnode import zkpy, zkvmasm
+from execnode.games import _lib
 
 AST, RN, RT, SUP, LIST = 1, 2, 3, 4, 9
 POW, PPOOL, PSH, PPN, PPT = 5, 6, 7, 10, 11
@@ -717,7 +718,7 @@ def build():
         m.pay(m.caller(), npay)
         m.ret(npay)
 
-    return c.build()
+    return zkvmasm.assemble_contract(_lib.value_free(c.source(), ABI))   # #283: coins sent to a method that takes none come back
 
 
 ABI = {

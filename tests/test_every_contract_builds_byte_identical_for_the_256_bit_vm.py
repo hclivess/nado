@@ -42,7 +42,8 @@ PINS = {
     # game contracts in tests/test_nado_sent_to_a_game_method_that_takes_none_comes_back.py, each upgraded in place on
     # its cid. Payable methods are byte-identical; the old pins are in git history (4ea4f960).
     # autogame re-pinned 2026-12-25: retire() plays out a committed leg whose dice are down before it retires the run.
-    "autogame": "f881c090e2bf1be92a05593e557bf5c5", "battleship": "b6bb31ad2a6cb9e4fd9364230fa96ad6",
+    # 2026-12-31 (#283): autogame, dex, nft, otc and sovereign re-pinned: coins sent to a method that takes none come back
+    "autogame": "349310ff9c3fa694dec0ae069d1f00f2", "battleship": "b6bb31ad2a6cb9e4fd9364230fa96ad6",
     # battleship re-pinned DELIBERATELY on 2026-12-25: join refuses a cancelled table; again on 2026-12-30: bounded ids,
     # an unplayed game refunds, a day to collect
     # (tests/test_a_cancelled_table_takes_no_new_stake_in_any_two_player_game.py); was 0a7a160cec08433a663e27b3e7e4a2b0
@@ -58,7 +59,7 @@ PINS = {
     # exec node holds for 08b256c6278ef1f6... (/exec/contract) hashes to this value.
     # 2026-12-24: a clearing is capped instead of refused, so an open batch can always be cleared (_clear, sell); upgraded in place
     # 2026-12-30: every launch order carries the least it accepts, and a pool deposit names its least shares and keeps the rest pending
-    "dex": "32a015205548acb383b8f2d1b83d07d2",
+    "dex": "483d5da0c266f2515dd937aaa15aae20",
     # The eight sealed duels (sixfold, twentyfold, crossweave, eightbox, trailpaws, flipside, wheelwright, reelwork),
     # 2026-12-30: an opener takes a table back in two calls, so a run already sent still meets the seal (_sealed.py).
     # sixfold, 2026-12-22 (#249): replaced farkle IN PLACE on farkle's cid (farkle's storage was empty; its last pin was
@@ -96,7 +97,7 @@ PINS = {
     "trailpaws": "753545316d860feb6d761a11f0de189b",
     # 2026-12-30: a collection offer buys only what was in the collection when it was made, and a sale keeps the royalty
     # rate it was put up under
-    "nft": "eaea0447782a907cd3788dc8944aa305",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
+    "nft": "3f9766e5a81ee0d91ad09bfd8aad4b82",   # 2026-11-01: the NFT marketplace (new; no earlier build to match)
     # pets, re-pinned DELIBERATELY on 2026-12-20 (old pin 18f3cf11760a07b9709292abbf678550 — MEASURED first: the code the
     # exec node held for 46490de9bfb9db59... hashed to it): fuse charges the essence it was always priced in (FUSE_ESSENCE,
     # the page's "Fusing costs"), upgraded in place; tests/test_pets_homestead.py pins all four materials exactly.
@@ -106,7 +107,7 @@ PINS = {
     # in-place upgrade mid-swap changes nothing (tests/test_an_order_fills_in_parts_each_under_its_own_secret.py).
     # otc, re-pinned DELIBERATELY on 2026-12-31 (old pin 2229337cd6693fb4c9c22e86cf4a8bab): a released buy order closes and
     # pays its maker instead of going back on the book under the same secret (tests/test_otc_order_book_contract.py, C2).
-    "otc": "1be34b74641bff3ba6d64e69e4504ad4",
+    "otc": "a9f0739bd37e615ab08a04d9ac5a60b1",
     # pets, re-pinned DELIBERATELY on 2026-12-21 (old pin 25fc06c764e9425ed2038e323bf31570): #249 deterministic rules —
     # the gene is H(egg id) and the price follows its tier, training is a progress meter, battles are open and settle on
     # accept, finds and rerolls follow public counters. In-place upgrade of cid 46490de9...
@@ -135,7 +136,7 @@ PINS = {
     # Rules: the same sealed-duel test.
     "flipside": "ae3f820eed8d380e08dbe69adee748a0", "wheelwright": "8535b718ced1bd91f41636044050bbee",
     "reelwork": "c45b854a17ff6bf7f7a16d00d4a34d2e",
-    "sovereign": "5679201159937d06742117e164d2c2c2", "stormhold": "0d20e965adce4e35db6e3500879969fa",
+    "sovereign": "1bf7e8bfed0fad2a85fb9ba12e106dd4", "stormhold": "0d20e965adce4e35db6e3500879969fa",
     "tictactoe": "75d495e336e6d77583525a1fe377646f",
 }
 EXAMPLE_PINS = {"commit_box": "e614388f12a6b5c7105dd3c3f57ca1bf", "counter": "f6f94cddd27ea718cf4a9d0d11486c86",

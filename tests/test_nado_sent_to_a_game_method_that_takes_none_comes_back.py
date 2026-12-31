@@ -29,7 +29,9 @@ from execnode.games import _lib                                         # noqa: 
 
 GAMES = ["battleship", "bet", "chess", "flipside", "connect4", "crossweave", "eightbox", "trailpaws", "hexholm",
          "lend", "minelayer", "pets", "pool", "reversi", "wheelwright", "scrapline", "sixfold", "reelwork", "stormhold", "twentyfold",
-         "tictactoe"]
+         "tictactoe",
+         # 2026-12-31 (#283): the exchange, the swaps, the art market and the two world games kept such coins too
+         "dex", "nft", "otc", "autogame", "sovereign"]
 
 FAILED = []
 

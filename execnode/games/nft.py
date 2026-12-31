@@ -49,7 +49,7 @@ Storage (field * 2^32 + id; counts at field 0):
   sale s (1..): 120 kind(1 listing 2 offer 3 auction 4 dutch) 121 asset 122 units 123 amount 124 buyer 125 seller
                 126 height 127 LIST
 """
-from execnode import zkpy
+from execnode import zkpy, zkvmasm
 from execnode.games import _lib
 
 CNT_COLLS, CNT_TOKENS, CNT_PROFILES, CNT_LISTINGS, CNT_OFFERS, CNT_AUCTIONS, CNT_DUTCH, CNT_SALES = 1, 2, 3, 4, 5, 6, 7, 8
@@ -535,7 +535,7 @@ def build():
     with c.method("profile_of") as m:
         m.ret(m.at(zkpy.hash(K_PRO, m.arg(0))).get())
 
-    return c.build()
+    return zkvmasm.assemble_contract(_lib.value_free(c.source(), ABI))   # #283: coins sent to a method that takes none come back
 
 
 # ---- the carry (tools/carry.py, doc/stwo/g5-carry.md) --------------------------------------------------------------

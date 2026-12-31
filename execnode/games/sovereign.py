@@ -25,6 +25,7 @@ carried it is the only cost — so the contract needs no per-action validation, 
 No escrow, no house: Sovereign is a free strategy world; the L1 tx fee both funds and rate-limits it.
 """
 from execnode import zkvmasm
+from execnode.games import _lib
 
 MC = 1                       # log length (single slot)
 LA, LC, LE, LT = 10, 11, 12, 13
@@ -78,7 +79,7 @@ ABI = {
 
 
 def build():
-    return zkvmasm.assemble_contract(SRC)
+    return zkvmasm.assemble_contract(_lib.value_free(SRC, ABI))   # #283: coins sent to a method that takes none come back
 
 
 # ---- the gen-29 reroll carry: DELIBERATELY NO CARRY RULE (tools/carry.py, doc/stwo/g5-carry.md) ---------------------

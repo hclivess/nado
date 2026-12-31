@@ -28,7 +28,7 @@ WORD-WRAP DISCIPLINE. Subtraction wraps at 2^256 (the gen-29 VM word; Goldilocks
 subtraction of a player- or roll-controlled quantity goes through `csub` (select(a<b, 0, a-b)), never a bare
 `-`. This is the class of bug that produced the banked-table drain; check it first in any diff.
 """
-from execnode import zkpy
+from execnode import zkpy, zkvmasm
 from execnode.games import _lib
 from execnode.zkpy import hash as zhash, lo32, select
 
@@ -1354,7 +1354,7 @@ def build():
                                   max_n=DAILY_HEAD + DAILY_STEPS, max_score=DAILY_MAX_SCORE, e_ts=E_TS))
     c.asm("anchor", _lib.daily_anchor(A_H, A_V, DCNT_SLOT, DLIST))
 
-    return c.build()
+    return zkvmasm.assemble_contract(_lib.value_free(c.source(), ABI))   # #283: coins sent to a method that takes none come back
 
 
 # ── the rules, emitted for the browser ───────────────────────────────────────────────────────────
