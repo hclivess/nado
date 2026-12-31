@@ -40,7 +40,6 @@ from loops.message_loop import MessageClient
 from loops.peer_loop import PeerClient
 from memserver import MemServer
 from ops.account_ops import get_account, fetch_totals, get_bonded_registry, get_hard_finality as _ghf, get_finalized_height
-from ops.address_ops import is_address
 from signatures import (unhex as _mldsa_unhex, verify_with_key as _verify_with_key,
                         backend_name as _pq_backend_name,
                         backend_degraded_reason as _pq_backend_reason)
@@ -1276,71 +1275,12 @@ async def account(request):
 
 
 def _account_mempool_summary(addr):
-    """The address's pending (mempool) activity summary — shared by /get_account_mempool and /wallet_view.
-    Pure in-memory pool scan + at most a few alias lookups; expired leftovers are skipped."""
+    """The address's pending (mempool) activity summary — shared by /get_account_mempool and /wallet_view. The rules
+    live in ops/mempool_summary.py; this hands them the live pool and the L1 record of what is already paid out."""
     lb = memserver.latest_block if isinstance(memserver.latest_block, dict) else {}
-    height = int(lb.get("block_number") or 0)
-    from ops import alias_ops
-    free_in = free_out = exec_in = exec_out = 0
-    # HALT-CLASS belt (audit 2026-07): read UNVALIDATED payload numbers through a safe coercion. A
-    # non-int data field used to make this O(mempool) scan's bare int() raise, and the one outer
-    # except returned 403 for EVERY address while the poison sat in the pool. Admission now rejects
-    # such a blob so it cannot be pooled; this keeps the endpoint up even if one somehow were.
-    def _si(x):
-        return int(x) if isinstance(x, int) and not isinstance(x, bool) else 0
-    txs = []
-    for tx in list(memserver.transaction_pool):
-        if not isinstance(tx, dict):
-            continue
-        if int(tx.get("max_block") or 0) <= height:
-            continue    # expired leftover — can never enter a block, so it isn't "confirming"
-        sender, recipient = tx.get("sender"), tx.get("recipient")
-        amount, fee = int(tx.get("amount") or 0), int(tx.get("fee") or 0)
-        data = tx.get("data") if isinstance(tx.get("data"), dict) else {}
-        fi = fo = ei = eo = 0
-        # exits proven straight to data["addr"] (bridge/shield claims), whoever submitted them
-        if recipient in ("bridge_withdraw", "unshield") and data.get("addr") == addr:
-            fi += _si(data.get("amount"))
-        if sender == addr:
-            if recipient == "withdraw":            # matured unbond claim: bonded -> spendable
-                fi += _si(data.get("amount"))
-            elif recipient == "bridge":            # L1 -> exec (playable) deposit
-                fo += amount + fee
-                ei += amount
-            elif recipient == "blob":              # exec call: the fee leaves L1; a value escrows from playable
-                fo += fee
-                op = data.get("op")
-                if op == "call":
-                    eo += _si(data.get("value"))
-                elif op == "bridge_withdraw":      # playable -> L1 (lands via a later bridge_withdraw claim)
-                    eo += _si(data.get("amount"))
-            elif recipient == "unbond":            # a request is free; taking it back (op: cancel) pays the fee
-                fo += fee
-            elif recipient in ("bridge_withdraw", "unshield", "register", "heartbeat",
-                               "msgkey", "attest", "commit", "reveal", "settle", "slash",
-                               "xmsg", "htlc_claim", "invite_claim", "invite_refund"):
-                pass                               # fee-exempt / no spendable movement (exit credits handled above)
-            else:                                  # plain send, bond, shield, alias, htlc_lock, ...
-                fo += amount + fee
-                if recipient == addr:
-                    fi += amount                   # self-send: only the fee actually leaves
-        else:
-            # incoming: direct address match, or a send addressed to one of the address's aliases
-            to = recipient
-            if to and not is_address(to):
-                to = alias_ops.resolve_alias(recipient) or recipient
-            if to == addr:
-                fi += amount
-        if fi or fo or ei or eo:
-            free_in += fi; free_out += fo; exec_in += ei; exec_out += eo
-            if len(txs) < 50:
-                txs.append({"txid": tx.get("txid"), "sender": sender, "recipient": recipient,
-                            "amount": amount, "fee": fee, "op": data.get("op") if data else None,
-                            "free_in": fi, "free_out": fo, "exec_in": ei, "exec_out": eo})
-    out = {"address": addr, "height": height,
-           "free_in": free_in, "free_out": free_out, "exec_in": exec_in, "exec_out": exec_out,
-           "txs": txs}
-    return out
+    from ops import alias_ops, mempool_summary
+    return mempool_summary.summarize(memserver.transaction_pool, addr, int(lb.get("block_number") or 0),
+                                     resolve_alias=alias_ops.resolve_alias)
 
 
 async def account_mempool(request):

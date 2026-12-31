@@ -53,6 +53,7 @@ function fakeEl(id) {
                  toggle: (c, on) => { if (on === undefined ? !cls.has(c) : on) cls.add(c); else cls.delete(c); } },
     hidden: () => cls.has("hidden") };
 }
+const shelf = () => { const m = new Map(); return { getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)) }; };
 function wallet(opts) {
   const ev = { submits: [], logs: [], fetches: [] };
   const els = new Map();
@@ -60,6 +61,7 @@ function wallet(opts) {
   const exec = { resp: opts.exec };          // function(url) -> response body, or null for "unreachable"
   const env = {
     state: { wallet: { address: ME, publicKey: "pk", privateKey: "sk" }, latest: relay.tip },
+    localStorage: opts.storage || shelf(),
     CHAIN_ID: "test", TX_INCLUSION_DELAY: 8, TX_TARGET_MARGIN: 300,
     $: (id) => { if (!els.has(id)) els.set(id, fakeEl(id)); return els.get(id); },
     execBase: () => "http://exec", relayBase: () => "http://relay",
@@ -119,6 +121,24 @@ const listing = (pending) => ({ address: ME, pending, settled_root: SETTLED, set
   await w.refreshCashOuts();
   check("once the record is gone the wallet says received", w.ev.logs.some(([k, m]) => k === "ok" && m === "Cash-out received: +300 NADO is in your spendable balance."), JSON.stringify(w.ev.logs));
   check("... and the panel hides", w.el("cashOutPanel").hidden());
+}
+{ // 2b. the wallet tab and a game's background signer are two pages of one wallet: one cash-out, one claim
+  const storage = shelf(), exec = () => listing([rec("1", 300, SETTLED)]);
+  const tab = wallet({ exec, storage }), signer = wallet({ exec, storage });
+  await tab.refreshCashOuts();
+  const again = await signer.claimCashOuts(await signer.fetchCashOuts(), { only: "1" });
+  check("a second page does not claim the same cash-out again", tab.ev.submits.length === 1 && signer.ev.submits.length === 0, signer.ev.submits.length);
+  check("... and answers with the claim already on its way", again.submitted === 1 && again.txid === "tx0", JSON.stringify(again));
+  const both = shelf(), a = wallet({ exec, storage: both }), b = wallet({ exec, storage: both });
+  await Promise.all([a.refreshCashOuts(), b.refreshCashOuts()]);
+  check("two pages polling at the same moment send one claim", a.ev.submits.length + b.ev.submits.length === 1, a.ev.submits.length + b.ev.submits.length);
+  let no = true; const st = shelf();
+  const r1 = wallet({ exec, storage: st, submit: () => no ? { result: false, message: "busy" } : { result: true } });
+  await r1.refreshCashOuts(); no = false; await r1.refreshCashOuts();
+  check("a refused claim is not held back from the next try", r1.ev.submits.length === 2, r1.ev.submits.length);
+  const none = wallet({ exec, storage: { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } } });
+  await none.refreshCashOuts(); await none.refreshCashOuts();
+  check("without browser storage the page still claims once", none.ev.submits.length === 1, none.ev.submits.length);
 }
 { // 3. a proof against a root the relay does not hold as settled is re-fetched, never submitted as is
   const w = wallet({ exec: (url) => listing([rec("1", 300, url.includes("&root=" + SETTLED) ? SETTLED : OLD)]) });

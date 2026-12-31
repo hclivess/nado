@@ -2833,6 +2833,21 @@ function cashOutWaitBlocks(d) {
   return Math.max(0, every - into) + TX_INCLUSION_DELAY * 2;
 }
 
+/** The claims on their way, {nonce: {until, txid, amount}}, for this address on this chain. INVARIANT: kept in the
+ *  browser's storage, not in the page: the wallet tab, a game's background signer and a reload are separate pages of one
+ *  wallet, and each sent its own claim of the same cash-out while this lived in page memory (user report 2026-12-31:
+ *  5 NADO shown as 10 on the way). Without storage it falls back to the page's own copy. */
+const cashGateKey = () => "nado_cash_claims:" + CHAIN_ID + ":" + state.wallet.address;
+function cashGate() {
+  try { const g = JSON.parse(localStorage.getItem(cashGateKey()) || "null"); if (g && typeof g === "object") return g; } catch (e) {}
+  return state._cashGate || {};
+}
+function setCashGate(nonce, entry) {
+  const g = cashGate();
+  if (entry) g[nonce] = entry; else delete g[nonce];
+  state._cashGate = g;
+  try { localStorage.setItem(cashGateKey(), JSON.stringify(g)); } catch (e) {}
+}
 /** Claim every provable, not-in-flight record in `d` (opts.only: one nonce). Each submitted nonce is held until its claim
  *  has had time to land (the record stays listed until the claim FINALIZES, so without the gate every poll would
  *  rebuild it with a fresh txid — the duplicate-claim bug the dividend and unbond claims both shipped once). Returns
@@ -2852,19 +2867,24 @@ async function claimCashOuts(d, opts = {}) {
     if (d.pending.some((p) => p.proof && p.state_root !== settledRoot)) d = (await fetchCashOuts(settledRoot)) || d;
     const latest = await getLatestBlock();
     if (!latest) { out.err = "relay unavailable"; return out; }
-    if (!state._cashGate) state._cashGate = {};
     for (const p of d.pending) {
       if (out.submitted >= CASH_CLAIMS_PER_TICK) break;
       if (opts.only && String(p.nonce) !== String(opts.only)) continue;
       if (!p.proof || p.state_root !== settledRoot) { if (opts.only) out.err = "not settled yet"; continue; }
-      const g = state._cashGate[p.nonce];
+      const g = cashGate()[p.nonce];
       if (g && latest.block_number < g.until) { if (opts.only) { out.txid = g.txid; out.submitted++; } continue; }   // already on its way
-      const { res, tx } = await submitResilient(async () => buildBridgeClaimTx(state.wallet, state.wallet.address, p.amount,
+      /* held from BEFORE the send, so a second page polling during it does not send its own */
+      setCashGate(p.nonce, { until: latest.block_number + 2, txid: "", amount: String(p.amount) });
+      let sent;
+      try { sent = await submitResilient(async () => buildBridgeClaimTx(state.wallet, state.wallet.address, p.amount,
         p.nonce, p.proof, latest.block_number + TX_TARGET_MARGIN, nowSeconds(), guardFrom(latest.block_number)));
+      } catch (e) { setCashGate(p.nonce, null); throw e; }
+      const { res, tx } = sent;
       if (res && res.data && res.data.result) {
-        state._cashGate[p.nonce] = { until: latest.block_number + CASH_RESEND_HOLD_BLOCKS, txid: tx.txid, amount: String(p.amount) };
+        setCashGate(p.nonce, { until: latest.block_number + CASH_RESEND_HOLD_BLOCKS, txid: tx.txid, amount: String(p.amount) });
         out.submitted++; out.txid = tx.txid;
       } else {
+        setCashGate(p.nonce, null);
         out.err = (res && res.data && res.data.message) || "rejected";
       }
     }
@@ -2881,10 +2901,10 @@ async function refreshCashOuts() {
   const pending = d.pending;
   // LANDED: a nonce we claimed that the exec node no longer lists finalized on L1 — the first true "received"
   const listed = new Set(pending.map((p) => String(p.nonce)));
-  for (const [n, g] of Object.entries(state._cashGate || {})) {
+  for (const [n, g] of Object.entries(cashGate())) {
     if (listed.has(String(n))) continue;
     log("ok", i18("cash.received", "Cash-out received: +{a} NADO is in your spendable balance.", { a: rawToNado(BigInt(g.amount || 0)) }));
-    delete state._cashGate[n];
+    setCashGate(n, null);
   }
   panel.classList.toggle("hidden", !pending.length);
   if (!pending.length) return;
@@ -2892,7 +2912,7 @@ async function refreshCashOuts() {
   $("cashOutAmt").textContent = nadoShort(total) + " NADO"; $("cashOutAmt").title = rawToNado(total) + " NADO";
   if (pending.some((p) => p.proof)) await claimCashOuts(d).catch(() => {});
   const tip = Number(state.latest) || 0;
-  const inflight = pending.filter((p) => { const g = (state._cashGate || {})[p.nonce]; return g && tip < g.until; });
+  const inflight = pending.filter((p) => { const g = cashGate()[p.nonce]; return g && tip < g.until; });
   const ready = pending.filter((p) => p.proof && !inflight.includes(p));
   const btn = $("btnClaimCashOut");
   let line;
