@@ -4236,9 +4236,15 @@ const REG_PENDING_RE = /registration already pending/i;
 // One register per account per epoch: this answer means one has LANDED in this epoch, so the account is in.
 // INVARIANT: no path that submits a register shows it as a failure or reports it as one (sign-up report 2026-12-26: a second
 // Allow, two seconds after the first one's registration landed, read "The phone's link could not be used").
-const REG_LANDED_RE = /already recerted|one register per epoch|already registered/i;
+// INVARIANT: never the bare words "already registered": the node's refusal of the first signing key's app ("... renews phones that
+// are already registered — remove it, install the current one ...", ANDROID_STORE_KEY_HEIGHT) carries them, and a phone that had to
+// change its app read "just registered, tap Allow again in a few minutes", every time it tried (users' report 2027-01-01).
+const REG_LANDED_RE = /already recerted|one register per epoch/i;
 // the node's own words (ops/device_attest.android_app_device); tests/test_an_outdated_nado_app_is_told_to_update.mjs pins both sides
 const APP_OLD_RE = /NADO app is older than the chain/i;
+// the first signing key's app on a phone it cannot sign up (ops/transaction_ops, register): an update cannot cure it, since a phone
+// refuses an update signed with another key, so the old one is removed and today's installed
+const APP_REPLACE_RE = /this version of the NADO app renews phones/i;
 const APP_PROFILE_RE = /NADO app vouches from the phone's main profile/i;
 function pendingLandsBy() { return state.latest + POSW_TARGET_MARGIN; }
 // THE PHONE'S BIND: one register with the app's statement, signed by this wallet. It lands EXACTLY at the block the
@@ -4270,6 +4276,7 @@ async function renewPhoneBind(ph) {
     // told to "open Allow again"). INVARIANT: the card names what the owner has to change; "open Allow again" is only for a
     // link that a new one replaces.
     if (APP_OLD_RE.test(m || "")) throw Object.assign(new Error(i18("renew.appOld", "The network needs a newer NADO app. Update it, then open it and tap Allow again.")), { updateApp: true });
+    if (APP_REPLACE_RE.test(m || "")) throw Object.assign(new Error(i18("renew.appReplace", "This phone has the first NADO app, which only renews. Remove it, install the current one, then open it and tap Allow.")), { updateApp: "replace" });
     if (APP_PROFILE_RE.test(m || "")) throw new Error(i18("renew.mainProfile", "The NADO app vouches from the phone's main profile. Open it there (not in a work profile, a secure folder or a second space) and tap Allow again."));
     return false;
   }
@@ -4294,7 +4301,7 @@ function renewOfferIdle(note, updateApp) {
   show("renewOfferProgress", false);
   const b = $("btnRenewAllow");
   b.disabled = false;
-  b.textContent = updateApp ? i18("renew.appUpdate", "Update the NADO app") : note ? i18("renew.retry", "Try again") : i18("renew.allow", "Allow");
+  b.textContent = updateApp === "replace" ? i18("renew.appGet", "Get the current NADO app") : updateApp ? i18("renew.appUpdate", "Update the NADO app") : note ? i18("renew.retry", "Try again") : i18("renew.allow", "Allow");
   $("renewOfferNote").textContent = note || "";
   $("renewOfferNote").className = note ? "small value warn" : "small faint";
 }
@@ -4307,8 +4314,9 @@ async function renewOfferAllow() {
   const o = state.renewOffer;
   if (o && o.updateApp) {                                    // this link stays refused; the updated app opens a new one
     // an app this old carries the first key: a phone already registered updates it, any other starts with today's app (#263)
-    const db = state.latest && state.latest.devbind;
-    offerAppDownload("android", true, db && db.cls === "android-key" ? ANDROID_FIRST_APP : undefined);
+    // INVARIANT: a phone told to replace its app always gets today's: the first one is the app the chain just refused.
+    const db = state.devbindFor === o.addr ? state.devbind : null;          // state.latest is a block number, never the account
+    offerAppDownload("android", true, o.updateApp !== "replace" && db && db.cls === "android-key" ? ANDROID_FIRST_APP : undefined);
     return;
   }
   if (!o || o.addr !== (state.wallet && state.wallet.address) || !renewOfferValid(o) || !renewOfferLive(o) || o.busy) return;
@@ -4349,7 +4357,7 @@ async function renewOfferAllow() {
       return;
     }
     o.busy = false; renewOfferIdle(i18("renew.notLanded", "The network has not included it yet — it may still land. Check again in a minute, or try again."));
-  } catch (e) { o.busy = false; log("err", e.message); o.updateApp = !!e.updateApp; renewOfferIdle(e.message, o.updateApp); }
+  } catch (e) { o.busy = false; log("err", e.message); o.updateApp = e.updateApp || false; renewOfferIdle(e.message, o.updateApp); }
 }
 function renewOfferClose() {
   state.renewOffer = null;

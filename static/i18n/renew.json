@@ -42,7 +42,9 @@
   "renew.justLanded": "This account has just registered, so it is in. If the NADO app still asks, tap Allow there again in a few minutes.",
   "renew.appOld": "The network needs a newer NADO app. Update it, then open it and tap Allow again.",
   "renew.appUpdate": "Update the NADO app",
-  "renew.mainProfile": "The NADO app vouches from the phone's main profile. Open it there (not in a work profile, a secure folder or a second space) and tap Allow again."
+  "renew.mainProfile": "The NADO app vouches from the phone's main profile. Open it there (not in a work profile, a secure folder or a second space) and tap Allow again.",
+  "renew.appReplace": "This phone has the first NADO app, which only renews. Remove it, install the current one, then open it and tap Allow.",
+  "renew.appGet": "Get the current NADO app"
  },
  "cs": {
   "renew.title": "Nechat tento počítač obnovovat za vás?",
@@ -87,7 +89,9 @@
   "renew.justLanded": "Tento účet se právě zaregistroval, takže je zapojený. Pokud se aplikace NADO ještě ptá, klepněte v ní za pár minut znovu na Povolit.",
   "renew.appOld": "Síť potřebuje novější aplikaci NADO. Aktualizujte ji, pak ji otevřete a znovu klepněte na Povolit.",
   "renew.appUpdate": "Aktualizovat aplikaci NADO",
-  "renew.mainProfile": "Aplikace NADO se zaručuje z hlavního profilu telefonu. Otevřete ji tam (ne v pracovním profilu, zabezpečené složce ani druhém prostoru) a znovu klepněte na Povolit."
+  "renew.mainProfile": "Aplikace NADO se zaručuje z hlavního profilu telefonu. Otevřete ji tam (ne v pracovním profilu, zabezpečené složce ani druhém prostoru) a znovu klepněte na Povolit.",
+  "renew.appReplace": "V tomto telefonu je první aplikace NADO, která umí jen obnovovat. Odeberte ji, nainstalujte aktuální, otevřete ji a klepněte na Povolit.",
+  "renew.appGet": "Stáhnout aktuální aplikaci NADO"
  },
  "es": {
   "renew.title": "¿Dejar que este equipo renueve por ti?",
@@ -132,7 +136,9 @@
   "renew.justLanded": "Esta cuenta acaba de registrarse, así que ya participa. Si la app NADO aún lo pide, vuelve a tocar Permitir allí en unos minutos.",
   "renew.appOld": "La red necesita una app NADO más reciente. Actualízala, ábrela y toca Permitir de nuevo.",
   "renew.appUpdate": "Actualizar la app NADO",
-  "renew.mainProfile": "La app NADO responde desde el perfil principal del teléfono. Ábrela allí (no en un perfil de trabajo, una carpeta segura ni un segundo espacio) y toca Permitir de nuevo."
+  "renew.mainProfile": "La app NADO responde desde el perfil principal del teléfono. Ábrela allí (no en un perfil de trabajo, una carpeta segura ni un segundo espacio) y toca Permitir de nuevo.",
+  "renew.appReplace": "Este teléfono tiene la primera app NADO, que solo renueva. Quítala, instala la actual, ábrela y toca Permitir.",
+  "renew.appGet": "Obtener la app NADO actual"
  },
  "pt": {
   "renew.title": "Deixar este computador renovar por você?",
@@ -177,7 +183,9 @@
   "renew.justLanded": "Esta conta acabou de se registrar, então já participa. Se a app NADO ainda pedir, toque em Permitir de novo nela em alguns minutos.",
   "renew.appOld": "A rede precisa de um app NADO mais recente. Atualize-o, abra-o e toque em Permitir de novo.",
   "renew.appUpdate": "Atualizar o app NADO",
-  "renew.mainProfile": "O app NADO responde a partir do perfil principal do telefone. Abra-o lá (não em um perfil de trabalho, pasta segura ou segundo espaço) e toque em Permitir de novo."
+  "renew.mainProfile": "O app NADO responde a partir do perfil principal do telefone. Abra-o lá (não em um perfil de trabalho, pasta segura ou segundo espaço) e toque em Permitir de novo.",
+  "renew.appReplace": "Este telefone tem o primeiro app NADO, que só renova. Remova-o, instale o atual, abra-o e toque em Permitir.",
+  "renew.appGet": "Baixar o app NADO atual"
  },
  "fr": {
   "renew.title": "Laisser cet ordinateur renouveler pour vous ?",
@@ -222,7 +230,9 @@
   "renew.justLanded": "Ce compte vient de s'inscrire : il participe déjà. Si l'app NADO le demande encore, touchez-y de nouveau Autoriser dans quelques minutes.",
   "renew.appOld": "Le réseau demande une application NADO plus récente. Mettez-la à jour, ouvrez-la et touchez à nouveau Autoriser.",
   "renew.appUpdate": "Mettre à jour l'application NADO",
-  "renew.mainProfile": "L'application NADO se porte garante depuis le profil principal du téléphone. Ouvrez-la là (pas dans un profil professionnel, un dossier sécurisé ou un second espace) et touchez à nouveau Autoriser."
+  "renew.mainProfile": "L'application NADO se porte garante depuis le profil principal du téléphone. Ouvrez-la là (pas dans un profil professionnel, un dossier sécurisé ou un second espace) et touchez à nouveau Autoriser.",
+  "renew.appReplace": "Ce téléphone a la première application NADO, qui ne fait que renouveler. Supprimez-la, installez l'actuelle, ouvrez-la et touchez Autoriser.",
+  "renew.appGet": "Obtenir l'application NADO actuelle"
  },
  "de": {
   "renew.title": "Diesen Computer für dich verlängern lassen?",
@@ -267,7 +277,9 @@
   "renew.justLanded": "Dieses Konto hat sich gerade registriert und ist dabei. Falls die NADO-App noch fragt, tippe dort in ein paar Minuten erneut auf Erlauben.",
   "renew.appOld": "Das Netzwerk braucht eine neuere NADO-App. Aktualisiere sie, öffne sie und tippe erneut auf Erlauben.",
   "renew.appUpdate": "NADO-App aktualisieren",
-  "renew.mainProfile": "Die NADO-App bürgt aus dem Hauptprofil des Telefons. Öffne sie dort (nicht in einem Arbeitsprofil, sicheren Ordner oder zweiten Bereich) und tippe erneut auf Erlauben."
+  "renew.mainProfile": "Die NADO-App bürgt aus dem Hauptprofil des Telefons. Öffne sie dort (nicht in einem Arbeitsprofil, sicheren Ordner oder zweiten Bereich) und tippe erneut auf Erlauben.",
+  "renew.appReplace": "Auf diesem Handy ist die erste NADO-App, die nur verlängert. Entferne sie, installiere die aktuelle, öffne sie und tippe auf Erlauben.",
+  "renew.appGet": "Aktuelle NADO-App holen"
  },
  "it": {
   "renew.title": "Lasciare che questo computer rinnovi per te?",
@@ -312,7 +324,9 @@
   "renew.justLanded": "Questo account si è appena registrato, quindi partecipa già. Se l'app NADO lo chiede ancora, tocca di nuovo Consenti lì tra qualche minuto.",
   "renew.appOld": "La rete richiede un'app NADO più recente. Aggiornala, aprila e tocca di nuovo Consenti.",
   "renew.appUpdate": "Aggiorna l'app NADO",
-  "renew.mainProfile": "L'app NADO garantisce dal profilo principale del telefono. Aprila lì (non in un profilo di lavoro, una cartella protetta o un secondo spazio) e tocca di nuovo Consenti."
+  "renew.mainProfile": "L'app NADO garantisce dal profilo principale del telefono. Aprila lì (non in un profilo di lavoro, una cartella protetta o un secondo spazio) e tocca di nuovo Consenti.",
+  "renew.appReplace": "Questo telefono ha la prima app NADO, che può solo rinnovare. Rimuovila, installa quella attuale, aprila e tocca Consenti.",
+  "renew.appGet": "Scarica l'app NADO attuale"
  },
  "ru": {
   "renew.title": "Пусть этот компьютер продлевает за вас?",
@@ -357,7 +371,9 @@
   "renew.justLanded": "Этот аккаунт только что зарегистрировался и уже участвует. Если приложение NADO всё ещё спрашивает, снова нажмите в нём «Разрешить» через несколько минут.",
   "renew.appOld": "Сети нужна более новая версия приложения NADO. Обновите его, откройте и снова нажмите «Разрешить».",
   "renew.appUpdate": "Обновить приложение NADO",
-  "renew.mainProfile": "Приложение NADO подтверждает телефон из основного профиля. Откройте его там (не в рабочем профиле, защищённой папке или втором пространстве) и снова нажмите «Разрешить»."
+  "renew.mainProfile": "Приложение NADO подтверждает телефон из основного профиля. Откройте его там (не в рабочем профиле, защищённой папке или втором пространстве) и снова нажмите «Разрешить».",
+  "renew.appReplace": "На этом телефоне первое приложение NADO, которое только продлевает. Удалите его, установите текущее, откройте его и нажмите «Разрешить».",
+  "renew.appGet": "Скачать текущее приложение NADO"
  },
  "zh": {
   "renew.title": "让这台电脑替你续期？",
@@ -402,7 +418,9 @@
   "renew.justLanded": "此账户刚刚完成注册，已经加入。如果 NADO 应用仍在询问，请几分钟后在应用中再次点按“允许”。",
   "renew.appOld": "网络需要更新版本的 NADO 应用。请先更新，然后打开它并再次点按“允许”。",
   "renew.appUpdate": "更新 NADO 应用",
-  "renew.mainProfile": "NADO 应用需要在手机的主用户空间中进行验证。请在那里打开它（不要在工作资料、安全文件夹或第二空间中），然后再次点按“允许”。"
+  "renew.mainProfile": "NADO 应用需要在手机的主用户空间中进行验证。请在那里打开它（不要在工作资料、安全文件夹或第二空间中），然后再次点按“允许”。",
+  "renew.appReplace": "这部手机上是最早的 NADO 应用，只能续期。请将其卸载，安装当前版本，然后打开并点按“允许”。",
+  "renew.appGet": "获取当前的 NADO 应用"
  },
  "ja": {
   "renew.title": "このコンピューターに更新を任せますか？",
@@ -447,7 +465,9 @@
   "renew.justLanded": "このアカウントは登録されたばかりで、すでに参加しています。NADOアプリがまだ確認を求める場合は、数分後にアプリで「許可」をもう一度タップしてください。",
   "renew.appOld": "ネットワークにはより新しい NADO アプリが必要です。更新してから開き、もう一度「許可」をタップしてください。",
   "renew.appUpdate": "NADO アプリを更新",
-  "renew.mainProfile": "NADO アプリは端末のメインプロファイルから証明します。仕事用プロファイル、セキュリティフォルダ、セカンドスペースではなくメインで開き、もう一度「許可」をタップしてください。"
+  "renew.mainProfile": "NADO アプリは端末のメインプロファイルから証明します。仕事用プロファイル、セキュリティフォルダ、セカンドスペースではなくメインで開き、もう一度「許可」をタップしてください。",
+  "renew.appReplace": "このスマートフォンには更新しかできない最初の NADO アプリが入っています。削除して現在のアプリをインストールし、開いて「許可」をタップしてください。",
+  "renew.appGet": "現在の NADO アプリを入手"
  },
  "ko": {
   "renew.title": "이 컴퓨터가 대신 갱신하게 할까요?",
@@ -492,7 +512,9 @@
   "renew.justLanded": "이 계정은 방금 등록되어 이미 참여 중입니다. NADO 앱이 계속 요청하면 몇 분 뒤 앱에서 허용을 다시 누르세요.",
   "renew.appOld": "네트워크에 더 최신 버전의 NADO 앱이 필요합니다. 업데이트한 뒤 앱을 열고 허용을 다시 탭하세요.",
   "renew.appUpdate": "NADO 앱 업데이트",
-  "renew.mainProfile": "NADO 앱은 휴대전화의 기본 프로필에서 보증합니다. 업무 프로필, 보안 폴더, 세컨드 스페이스가 아닌 기본 프로필에서 앱을 열고 허용을 다시 탭하세요."
+  "renew.mainProfile": "NADO 앱은 휴대전화의 기본 프로필에서 보증합니다. 업무 프로필, 보안 폴더, 세컨드 스페이스가 아닌 기본 프로필에서 앱을 열고 허용을 다시 탭하세요.",
+  "renew.appReplace": "이 휴대폰에는 갱신만 할 수 있는 첫 번째 NADO 앱이 있습니다. 삭제하고 현재 앱을 설치한 뒤 열어서 허용을 탭하세요.",
+  "renew.appGet": "현재 NADO 앱 받기"
  },
  "ar": {
   "renew.title": "هل تدع هذا الحاسوب يجدد عنك؟",
@@ -537,7 +559,9 @@
   "renew.justLanded": "سُجّل هذا الحساب للتو، فهو مشارك بالفعل. إذا ظل تطبيق NADO يطلب ذلك، فاضغط فيه «السماح» مرة أخرى بعد بضع دقائق.",
   "renew.appOld": "تحتاج الشبكة إلى إصدار أحدث من تطبيق NADO. حدّثه، ثم افتحه واضغط على السماح مرة أخرى.",
   "renew.appUpdate": "تحديث تطبيق NADO",
-  "renew.mainProfile": "يعمل تطبيق NADO كضامن من الملف الشخصي الرئيسي للهاتف. افتحه هناك (وليس في ملف العمل أو المجلد الآمن أو المساحة الثانية) واضغط على السماح مرة أخرى."
+  "renew.mainProfile": "يعمل تطبيق NADO كضامن من الملف الشخصي الرئيسي للهاتف. افتحه هناك (وليس في ملف العمل أو المجلد الآمن أو المساحة الثانية) واضغط على السماح مرة أخرى.",
+  "renew.appReplace": "على هذا الهاتف أول تطبيق NADO، وهو يجدّد فقط. أزِله، وثبّت التطبيق الحالي، ثم افتحه واضغط على «السماح».",
+  "renew.appGet": "الحصول على تطبيق NADO الحالي"
  },
  "hi": {
   "renew.title": "क्या यह कंप्यूटर आपके लिए नवीनीकरण करे?",
@@ -582,7 +606,9 @@
   "renew.justLanded": "यह खाता अभी पंजीकृत हुआ है, इसलिए यह शामिल है। अगर NADO ऐप अब भी पूछे, तो कुछ मिनट बाद उसमें अनुमति दें पर फिर से टैप करें।",
   "renew.appOld": "नेटवर्क को नया NADO ऐप चाहिए। इसे अपडेट करें, फिर खोलें और दोबारा अनुमति दें पर टैप करें।",
   "renew.appUpdate": "NADO ऐप अपडेट करें",
-  "renew.mainProfile": "NADO ऐप फ़ोन की मुख्य प्रोफ़ाइल से पुष्टि करता है। इसे वहीं खोलें (वर्क प्रोफ़ाइल, सुरक्षित फ़ोल्डर या सेकंड स्पेस में नहीं) और दोबारा अनुमति दें पर टैप करें।"
+  "renew.mainProfile": "NADO ऐप फ़ोन की मुख्य प्रोफ़ाइल से पुष्टि करता है। इसे वहीं खोलें (वर्क प्रोफ़ाइल, सुरक्षित फ़ोल्डर या सेकंड स्पेस में नहीं) और दोबारा अनुमति दें पर टैप करें।",
+  "renew.appReplace": "इस फ़ोन में पहला NADO ऐप है, जो केवल नवीनीकरण करता है। इसे हटाएँ, मौजूदा ऐप इंस्टॉल करें, फिर उसे खोलें और अनुमति दें पर टैप करें।",
+  "renew.appGet": "मौजूदा NADO ऐप पाएँ"
  },
  "tr": {
   "renew.title": "Bu bilgisayar senin yerine yenilesin mi?",
@@ -627,7 +653,9 @@
   "renew.justLanded": "Bu hesap az önce kaydoldu, yani katıldı. NADO uygulaması hâlâ soruyorsa birkaç dakika sonra orada İzin ver'e yeniden dokunun.",
   "renew.appOld": "Ağ daha yeni bir NADO uygulaması istiyor. Güncelleyin, sonra açıp yeniden İzin ver'e dokunun.",
   "renew.appUpdate": "NADO uygulamasını güncelle",
-  "renew.mainProfile": "NADO uygulaması telefonun ana profilinden kefil olur. Uygulamayı orada açın (iş profilinde, güvenli klasörde veya ikinci alanda değil) ve yeniden İzin ver'e dokunun."
+  "renew.mainProfile": "NADO uygulaması telefonun ana profilinden kefil olur. Uygulamayı orada açın (iş profilinde, güvenli klasörde veya ikinci alanda değil) ve yeniden İzin ver'e dokunun.",
+  "renew.appReplace": "Bu telefonda yalnızca yenileme yapan ilk NADO uygulaması var. Onu kaldırın, güncel olanı kurun, sonra açıp İzin ver'e dokunun.",
+  "renew.appGet": "Güncel NADO uygulamasını al"
  },
  "id": {
   "renew.title": "Biarkan komputer ini memperpanjang untukmu?",
@@ -672,7 +700,9 @@
   "renew.justLanded": "Akun ini baru saja terdaftar, jadi sudah ikut serta. Jika aplikasi NADO masih meminta, ketuk Izinkan lagi di sana dalam beberapa menit.",
   "renew.appOld": "Jaringan membutuhkan aplikasi NADO yang lebih baru. Perbarui, lalu buka dan ketuk Izinkan lagi.",
   "renew.appUpdate": "Perbarui aplikasi NADO",
-  "renew.mainProfile": "Aplikasi NADO menjamin dari profil utama ponsel. Buka di sana (bukan di profil kerja, folder aman, atau ruang kedua) dan ketuk Izinkan lagi."
+  "renew.mainProfile": "Aplikasi NADO menjamin dari profil utama ponsel. Buka di sana (bukan di profil kerja, folder aman, atau ruang kedua) dan ketuk Izinkan lagi.",
+  "renew.appReplace": "Ponsel ini memakai aplikasi NADO pertama, yang hanya bisa memperpanjang. Hapus, pasang yang terbaru, lalu buka dan ketuk Izinkan.",
+  "renew.appGet": "Dapatkan aplikasi NADO terbaru"
  },
  "vi": {
   "renew.title": "Để máy tính này gia hạn cho bạn?",
@@ -717,7 +747,9 @@
   "renew.justLanded": "Tài khoản này vừa đăng ký xong nên đã tham gia. Nếu ứng dụng NADO vẫn hỏi, hãy nhấn Cho phép lần nữa trong đó sau vài phút.",
   "renew.appOld": "Mạng cần phiên bản ứng dụng NADO mới hơn. Hãy cập nhật, sau đó mở ứng dụng và chạm Cho phép lần nữa.",
   "renew.appUpdate": "Cập nhật ứng dụng NADO",
-  "renew.mainProfile": "Ứng dụng NADO bảo chứng từ hồ sơ chính của điện thoại. Hãy mở ứng dụng ở đó (không phải trong hồ sơ công việc, thư mục bảo mật hay không gian thứ hai) và chạm Cho phép lần nữa."
+  "renew.mainProfile": "Ứng dụng NADO bảo chứng từ hồ sơ chính của điện thoại. Hãy mở ứng dụng ở đó (không phải trong hồ sơ công việc, thư mục bảo mật hay không gian thứ hai) và chạm Cho phép lần nữa.",
+  "renew.appReplace": "Điện thoại này có ứng dụng NADO đầu tiên, chỉ dùng để gia hạn. Hãy gỡ nó, cài ứng dụng hiện tại, rồi mở ra và chạm Cho phép.",
+  "renew.appGet": "Tải ứng dụng NADO hiện tại"
  },
  "pl": {
   "renew.title": "Pozwolić temu komputerowi odnawiać za ciebie?",
@@ -762,6 +794,8 @@
   "renew.justLanded": "To konto właśnie się zarejestrowało, więc już bierze udział. Jeśli aplikacja NADO nadal pyta, za kilka minut naciśnij w niej ponownie Zezwól.",
   "renew.appOld": "Sieć wymaga nowszej aplikacji NADO. Zaktualizuj ją, potem otwórz i ponownie dotknij Zezwól.",
   "renew.appUpdate": "Zaktualizuj aplikację NADO",
-  "renew.mainProfile": "Aplikacja NADO poręcza z głównego profilu telefonu. Otwórz ją tam (nie w profilu służbowym, bezpiecznym folderze ani drugiej przestrzeni) i ponownie dotknij Zezwól."
+  "renew.mainProfile": "Aplikacja NADO poręcza z głównego profilu telefonu. Otwórz ją tam (nie w profilu służbowym, bezpiecznym folderze ani drugiej przestrzeni) i ponownie dotknij Zezwól.",
+  "renew.appReplace": "Na tym telefonie jest pierwsza aplikacja NADO, która tylko odnawia. Usuń ją, zainstaluj aktualną, otwórz ją i dotknij Zezwól.",
+  "renew.appGet": "Pobierz aktualną aplikację NADO"
  }
 }

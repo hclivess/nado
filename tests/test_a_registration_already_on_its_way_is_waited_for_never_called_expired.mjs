@@ -17,7 +17,7 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log((ok ? "PASS 
 async function allow({ fresh, answer, seen = { logs: [], reports: [] } }) {
   const state = { latest: 990, wallet: {}, renewOffer: { fresh }, regSubmitted: null };
   const run = new Function("state", "seen", "POSW_TARGET_MARGIN", "getLatestBlock", "nowSeconds", "buildRegisterTx", "submitTransaction", "reportSignup", "log", "i18",
-    line("const REG_PENDING_RE") + line("const REG_LANDED_RE") + line("const APP_OLD_RE") + line("const APP_PROFILE_RE") + line("function pendingLandsBy(") + fn("async function renewPhoneBind(") + "return renewPhoneBind;")(
+    line("const REG_PENDING_RE") + line("const REG_LANDED_RE") + line("const APP_OLD_RE") + line("const APP_REPLACE_RE") + line("const APP_PROFILE_RE") + line("function pendingLandsBy(") + fn("async function renewPhoneBind(") + "return renewPhoneBind;")(
     state, seen, 90, async () => ({ block_number: 1000 }), () => 0, async () => ({ txid: "t1" }),
     async () => ({ data: answer ? { result: false, message: answer } : { result: true } }),
     (s, m) => seen.reports.push(s + ": " + m), (k, m) => seen.logs.push(k), (k, d) => d);
