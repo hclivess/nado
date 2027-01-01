@@ -35,8 +35,10 @@ GAMES = [
     (10, "bd455ca1756f1fdfb37675b3abb0e6c5", "connect4-daily"),   # connect four Daily Drop (free solo-vs-bot, replay-verified)
     (11, "c3e4ec9b40aa6784fcfeac6aa26eb75f", "reversi-daily"),    # reversi Daily Flip (free solo-vs-bot, replay-verified)
     (12, "532ca2459a8685d614e9a2af5754bb7f", "tictactoe-daily"),  # tic-tac-toe Daily Three (free solo-vs-bot, replay-verified)
-    (13, "f6ccb08e979e1989516f35c4bfb7dea1", "autogame-daily"),   # autogame Daily Gauntlet (free 124-step march, replay-verified)
 ]
+# Autogame is retired (2027-01-01) and offered nowhere, but one player posted a run for chain day 20820 before that. The
+# row stays until that day is paid, then it goes with the game's files. Number 13 stays unused.
+RETIRED_OWED = [(13, "f6ccb08e979e1989516f35c4bfb7dea1", "autogame-daily")]
 # Provable free-play boards: kind -> the node replay oracle that ranks yesterday's verified claims.
 # The value is an ARGV PREFIX (cid + day are appended), so one oracle can serve several games — the three
 # board games share a harness and differ only by their pure rule set, so they share an oracle too.
@@ -112,7 +114,7 @@ def main():
     bal = faucet_balance()
     print(f"faucet balance {bal} · rewarding day {day}", flush=True)
     total_paid = 0
-    for idx, cid, kind in GAMES:
+    for idx, cid, kind in GAMES + RETIRED_OWED:
         board, board_day = leaderboard(cid, kind)
         day_key = board_day if board_day is not None else day   # per-day boards key on the day they rank
         if not board:

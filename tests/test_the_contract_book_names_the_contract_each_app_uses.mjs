@@ -12,7 +12,7 @@ const constant = (f, name) => (read(f).match(new RegExp(`^(?:export )?const ${na
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const FILE = { ttt: "tictactoe" };       // the one app whose file is not named after its slug
-const ELSEWHERE = new Set(["land"]);     // its page is in its own repository, whose tests compare its CID with this book
+const ELSEWHERE = new Set(["land", "mathsword"]);     // each page is in its own repository, whose tests compare its CID with this book
 for (const [cid, slug] of Object.entries(APP_CONTRACTS)) {
   if (!ELSEWHERE.has(slug)) {
     const own = constant((FILE[slug] || slug) + ".js", "CID");

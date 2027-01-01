@@ -92,9 +92,10 @@ def main():
         # card — it has no page of its own to ship, and asking for static/posts.html failed CI for a file that should not exist
         wallet_app = os.path.exists(conf) and re.search(r"location / \{ return 30[12] https://get\.nadochain\.com/", open(conf).read())
         # A GAME WITH ITS OWN SITE (AutoCiv, Math Sword): its vhost serves another server or folder and never the node, so
-        # its page lives in the game's own repository. A vhost that serves nothing at all is not one of these.
+        # its page lives in the game's own repository. A vhost that serves nothing at all is not one of these. A single
+        # file of the node's (`location = /protocol.js`, Math Sword's entry in the day's table) is not its page.
         text = open(conf).read() if os.path.exists(conf) else ""
-        own_site = "127.0.0.1:9173" not in text and re.search(r"^\s*(root /var/www/%s|proxy_pass http://127\.0\.0\.1:\d+)\b" % re.escape(host), text, re.M)
+        own_site = not re.search(r"location [^={]*\{[^}]*127\.0\.0\.1:9173", text) and re.search(r"^\s*(root /var/www/%s|proxy_pass http://127\.0\.0\.1:\d+)\b" % re.escape(host), text, re.M)
         if not wallet_app and not own_site:
             ck(os.path.exists(os.path.join(STATIC, f"{host}.html")), f"static/{host}.html exists")
         ck(os.path.exists(conf), f"website/nginx-{host}.nadochain.com.conf is CHECKED IN "

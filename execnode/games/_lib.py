@@ -183,7 +183,7 @@ def return_bank():
 # =====================================================================================================
 
 def daily_post(ecnt_slot, e_day, e_addr, e_score, e_n, elist, ew_base, words, max_n, max_score=4096,
-               e_ts=None):
+               e_ts=None, late=1):
     """post(day, score, n, w0..w{words-1}): r0..r2 preload day/score/n; the claim words ride the ARG
     bus (indices 3..words+2). Entry fields keyed by the append-log entry id; word k at ew_base+k
     (serve them client-side as a _view board: base=ew_base, cells=words, index=entries).
@@ -191,7 +191,10 @@ def daily_post(ecnt_slot, e_day, e_addr, e_score, e_n, elist, ew_base, words, ma
     e_ts (optional): a slot that records the L1 block time (ctx time, chain-clock seconds: protocol.chain_clock) the claim was posted
     at, so a board can show WHEN each score was set. Nothing on-chain depends on it — it is a display
     stamp only, minted by the chain (unforgeable) rather than trusted from the client. Older entries
-    posted before a contract carried this field read back 0, which the client renders as day-only."""
+    posted before a contract carried this field read back 0, which the client renders as day-only.
+
+    late: how many days behind the chain's clock a claim may be. That clock has run more than three days ahead of real
+    time (#267), so a page that goes by the calendar needs more than the one day a page going by the chain does."""
     body = f"""
     movi r5 0
     lt r5 r0
@@ -218,12 +221,12 @@ def daily_post(ecnt_slot, e_day, e_addr, e_score, e_n, elist, ew_base, words, ma
     notb r6
     require r6              ; !(today+1 < day)
     mov r6 r0
-    movi r7 1
+    movi r7 {late}
     add r6 r7
     mov r7 r5
     lt r6 r7
     notb r6
-    require r6              ; !(day+1 < today)
+    require r6              ; !(day+{late} < today)
     movi r4 {ecnt_slot}
     sload r3 r4             ; r3 = e (entry id)
     slot r4 {e_day} r3

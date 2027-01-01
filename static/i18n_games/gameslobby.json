@@ -1,11 +1,5 @@
 {
  "ar": {
-  "games.autogame.blurb": "مسير محارب على طريق مختوم: المربعات الست عشرة أمامك مثبتة بالفعل بهاش كتلة منقّبة، والمسير يتوقف حتى تجيب عنها. اختر ردًا لكل مربع تراه ثم ثبّت — عندها فقط تُجدول النرود، مسحوبة من كتلة لا وجود لها بعد. لا يمكن إعادة رمي الطريق ولا التنبؤ بالرمية: لا أنت ولا السلسلة تستطيعان الغش. سِر عميقًا وادّخر صيتك — إن سقطت، لا يعود إلى الديار إلا ربع ما لم تدّخره.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "معركة بحرية بأساطيل مخفية مقابل رهان — ولوحتك لا تغادر متصفحك أبدًا. تلتزم ببصمة Merkle-sum مملّحة لأسطولك؛ كل طلقة يُجاب عنها بإثبات يتحقق منه العقد مقابل التزامك، فلا أحد يكذب بشأن إصابة أو يخفي سفينة لتصبح غير قابلة للغرق. أغرق كل خلايا العدو الـ17 لتأخذ القِدر — بلا كشف، بلا وسيط، فقط تجزئات ما بعد الكم.",
   "games.battleship.m0": "لاعبان",
   "games.battleship.m1": "ألواح مخفية",
@@ -108,12 +102,6 @@
   "games.reelwork.m3": "الفائز يأخذ المجمّع"
  },
  "cs": {
-  "games.autogame.blurb": "Válečnický pochod po zapečetěné cestě: šestnáct dlaždic před tebou už je dáno hashem hotového bloku a pochod čeká, dokud na ně neodpovíš. Ke každé viditelné dlaždici zvol reakci a potvrď — teprve tím se naplánují kostky, tažené z bloku, který ještě neexistuje. Cestu nelze přehodit a hod nelze předvídat: podvádět nemůžeš ty ani chain. Pochoduj hluboko a ukládej slávu — padneš-li, domů se vrátí jen čtvrtina neuloženého.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Námořní souboj skrytých flotil o sázky — a tvůj plán nikdy neopustí prohlížeč. Zavážeš se osoleným Merkle-sum otiskem flotily; každý výstřel se potvrzuje důkazem, který kontrakt ověří proti tvému závazku, takže nikdo nemůže lhát o zásahu ani skrýt loď, aby byl nepotopitelný. Potop všech 17 nepřátelských polí a bereš bank — žádné odhalení, žádný oracle, jen postkvantové hashe.",
   "games.battleship.m0": "2 hráči",
   "games.battleship.m1": "Skryté plány",
@@ -216,12 +204,6 @@
   "games.reelwork.m3": "Vítěz bere bank"
  },
  "de": {
-  "games.autogame.blurb": "Ein Kriegermarsch über eine festgeschriebene Straße: die sechzehn Felder voraus sind bereits durch einen fertigen Blockhash fixiert, und der Marsch wartet, bis du sie beantwortest. Lege für jedes sichtbare Feld eine Reaktion fest und bestätige — erst das setzt die Würfel an, gezogen aus einem Block, den es noch nicht gibt. Die Straße lässt sich nicht neu würfeln, der Wurf nicht vorhersehen: weder du noch die Chain können betrügen. Marschiere tief und sichere deinen Ruhm — stirbst du, kommt nur ein Viertel des Ungesicherten heim.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Seeschlacht verdeckter Flotten um Einsätze — und dein Spielfeld verlässt nie deinen Browser. Du bindest einen gesalzenen Merkle-Sum-Fingerabdruck deiner Flotte; jeder Schuss wird mit einem Beweis beantwortet, den der Vertrag gegen deine Bindung prüft, sodass niemand über einen Treffer lügen oder ein Schiff unversenkbar verstecken kann. Versenke alle 17 gegnerischen Felder und gewinne den Pot — ohne Aufdeckung, ohne Orakel, nur post-quanten Hashes.",
   "games.battleship.m0": "2 Spieler",
   "games.battleship.m1": "Verdeckte Felder",
@@ -324,12 +306,6 @@
   "games.reelwork.m3": "Gewinner nimmt den Pot"
  },
  "en": {
-  "games.autogame.blurb": "A warrior march over a committed road: the sixteen tiles ahead are already fixed by a collected block's hash, and the march holds until you answer them. Queue a reaction for every tile you can see, then commit — only that schedules the dice, drawn from a block that does not exist yet. The road cannot be rerolled and the roll cannot be foreseen: neither you nor the chain can cheat. March deep and bank your renown — die, and only a quarter of what you never banked comes home.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Hidden-fleet naval combat for stakes — and your board never leaves your browser. You commit a salted Merkle-sum fingerprint of your fleet; each shot is answered by a proof the contract checks against your commitment, so nobody can lie about a hit or hide a ship to be unsinkable. Sink all 17 enemy cells to take the pot — no reveal, no oracle, just post-quantum hashes.",
   "games.battleship.m0": "2 players",
   "games.battleship.m1": "Hidden boards",
@@ -432,12 +408,6 @@
   "games.reelwork.m3": "Winner takes the pot"
  },
  "es": {
-  "games.autogame.blurb": "Una marcha guerrera sobre un camino ya sellado: las dieciséis casillas por delante quedan fijadas por un hash de bloque terminado, y la marcha espera hasta que las respondas. Elige una reacción para cada casilla visible y confirma — solo entonces se programan los dados, sacados de un bloque que aún no existe. El camino no se puede volver a tirar y la tirada no se puede prever: ni tú ni la cadena podéis hacer trampas. Marcha hondo y asegura tu renombre — si mueres, solo vuelve a casa un cuarto de lo no asegurado.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Combate naval de flotas ocultas por dinero — y tu tablero nunca sale de tu navegador. Comprometes una huella Merkle-sum con sal de tu flota; cada disparo se responde con una prueba que el contrato verifica contra tu compromiso, así nadie puede mentir sobre un impacto ni ocultar un barco para ser insumergible. Hunde las 17 celdas enemigas y te llevas el bote — sin revelar, sin oráculo, solo hashes post-cuánticos.",
   "games.battleship.m0": "2 jugadores",
   "games.battleship.m1": "Tableros ocultos",
@@ -540,12 +510,6 @@
   "games.reelwork.m3": "El ganador se lleva el bote"
  },
  "fr": {
-  "games.autogame.blurb": "Une marche guerrière sur une route déjà scellée : les seize cases devant vous sont fixées par un hash de bloc terminé, et la marche attend vos réponses. Choisissez une réaction pour chaque case visible, puis validez — c'est seulement là que les dés sont programmés, tirés d'un bloc qui n'existe pas encore. La route ne peut être rejouée, le jet ne peut être prévu : ni vous ni la chaîne ne pouvez tricher. Marchez loin et engrangez votre renom — mourez, et seul un quart du non-engrangé rentre au bercail.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Combat naval de flottes cachées pour des mises — et votre plateau ne quitte jamais votre navigateur. Vous engagez une empreinte Merkle-sum salée de votre flotte ; chaque tir reçoit une preuve que le contrat vérifie contre votre engagement, donc nul ne peut mentir sur un coup au but ni cacher un navire insubmersible. Coulez les 17 cases ennemies pour rafler la mise — sans révélation, sans oracle, juste des hachages post-quantiques.",
   "games.battleship.m0": "2 joueurs",
   "games.battleship.m1": "Plateaux cachés",
@@ -648,12 +612,6 @@
   "games.reelwork.m3": "Le gagnant rafle la cagnotte"
  },
  "hi": {
-  "games.autogame.blurb": "एक सील की हुई राह पर योद्धा का कूच: आगे की सोलह टाइलें खनित ब्लॉक हैश से पहले ही तय हैं, और कूच तब तक थमा रहता है जब तक आप उनका जवाब न दें। हर दिखती टाइल के लिए प्रतिक्रिया चुनें और पक्का करें — तभी पासे तय होते हैं, उस ब्लॉक से जो अभी है ही नहीं। राह दोबारा नहीं फेंकी जा सकती और फेंक का अनुमान नहीं लगाया जा सकता: न आप छल सकते हैं, न चेन। गहरे तक कूच करें और यश जमा करें — मरे, तो बिना जमा किए का सिर्फ़ चौथाई घर लौटता है।",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "छिपे बेड़ों का नौसैनिक युद्ध, दांव पर — और आपका बोर्ड कभी ब्राउज़र से बाहर नहीं जाता। आप अपने बेड़े का साल्टेड Merkle-sum फ़िंगरप्रिंट कमिट करते हैं; हर गोले का जवाब एक प्रूफ़ से मिलता है जिसे कॉन्ट्रैक्ट आपके कमिटमेंट से जाँचता है, तो कोई हिट के बारे में झूठ नहीं बोल सकता या जहाज़ छिपाकर अडूबनीय नहीं बना सकता। दुश्मन की सभी 17 सेल डुबोकर पॉट जीतें — कोई खुलासा नहीं, कोई ओरेकल नहीं, बस पोस्ट-क्वांटम हैश।",
   "games.battleship.m0": "2 खिलाड़ी",
   "games.battleship.m1": "छिपे बोर्ड",
@@ -756,12 +714,6 @@
   "games.reelwork.m3": "विजेता पूरा पॉट ले"
  },
  "id": {
-  "games.autogame.blurb": "Pawai pendekar di atas jalan yang telah disegel: enam belas ubin di depan sudah dipatok oleh hash blok yang sudah selesai, dan pawai menunggu sampai kau menjawabnya. Pilih reaksi untuk tiap ubin yang terlihat lalu kunci — baru itulah dadu dijadwalkan, ditarik dari blok yang belum ada. Jalan tak bisa dikocok ulang dan lemparan tak bisa diramal: kau maupun chain tak bisa curang. Berjalanlah dalam-dalam dan simpan kemasyhuranmu — mati, dan hanya seperempat yang belum disimpan pulang ke rumah.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Pertempuran laut armada tersembunyi untuk taruhan — dan papanmu tak pernah meninggalkan browser. Kamu meng-commit sidik jari Merkle-sum bergaram dari armadamu; tiap tembakan dijawab bukti yang diperiksa kontrak terhadap komitmenmu, jadi tak ada yang bisa berbohong soal kena atau menyembunyikan kapal agar tak bisa tenggelam. Tenggelamkan semua 17 sel musuh untuk ambil pot — tanpa pengungkapan, tanpa oracle, hanya hash pasca-kuantum.",
   "games.battleship.m0": "2 pemain",
   "games.battleship.m1": "Papan tersembunyi",
@@ -864,12 +816,6 @@
   "games.reelwork.m3": "Pemenang ambil pot"
  },
  "it": {
-  "games.autogame.blurb": "Una marcia guerriera su una strada già scolpita: le sedici caselle davanti sono fissate da un hash di blocco completato, e la marcia attende finché non rispondi. Scegli una reazione per ogni casella visibile e conferma — solo allora vengono programmati i dadi, tratti da un blocco che ancora non esiste. La strada non si può ritirare e il tiro non si può prevedere: né tu né la chain potete barare. Marcia a fondo e metti al sicuro la fama — se muori, torna a casa solo un quarto di ciò che non hai messo al sicuro.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Combattimento navale a flotte nascoste per soldi — e la tua griglia non lascia mai il browser. Impegni un'impronta Merkle-sum salata della tua flotta; ogni colpo riceve una prova che il contratto verifica contro il tuo impegno, così nessuno può mentire su un colpo o nascondere una nave per renderla inaffondabile. Affonda tutte le 17 celle nemiche e prendi il piatto — niente rivelazione, niente oracolo, solo hash post-quantistici.",
   "games.battleship.m0": "2 giocatori",
   "games.battleship.m1": "Griglie nascoste",
@@ -972,12 +918,6 @@
   "games.reelwork.m3": "Il vincitore prende tutto"
  },
  "ja": {
-  "games.autogame.blurb": "刻み込まれた道を行く戦士の行軍：前方の16マスは確定済みブロックハッシュで既に固定され、行軍はあなたが答えるまで止まって待つ。見えるマスすべてに反応を仕込んでコミット — その時はじめて、まだ存在しないブロックから引かれるサイコロが予約される。道は振り直せず、出目は先読みできない：あなたもチェーンも不正はできない。深く進み、名声を貯めよ — 倒れれば、貯めなかった分の四分の一しか家に帰らない。",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "隠し艦隊の海戦を賭けて——盤面はブラウザから決して出ません。艦隊のソルト付き Merkle-sum 指紋をコミットし、各射撃はコントラクトがあなたのコミットと照合する証明で答えられるので、命中を偽ったり船を沈まないよう隠したりできません。敵の17マスをすべて沈めればポットを獲得——開示もオラクルも不要、ポスト量子ハッシュだけ。",
   "games.battleship.m0": "2人対戦",
   "games.battleship.m1": "隠し盤面",
@@ -1080,12 +1020,6 @@
   "games.reelwork.m3": "勝者がポットを総取り"
  },
  "ko": {
-  "games.autogame.blurb": "봉인된 길 위의 전사 행군: 앞의 열여섯 타일은 이미 완료된 블록 해시로 고정되어 있고, 행군은 당신이 응답할 때까지 멈춰 기다립니다. 보이는 타일마다 반응을 정하고 커밋하세요 — 그때에야 아직 존재하지 않는 블록에서 뽑힐 주사위가 예약됩니다. 길은 다시 굴릴 수 없고 주사위는 미리 볼 수 없습니다: 당신도 체인도 속일 수 없습니다. 깊이 행군하며 명성을 예치하세요 — 쓰러지면 예치하지 않은 것의 4분의 1만 집으로 돌아옵니다.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "숨긴 함대의 해상전에 베팅 — 당신의 보드는 브라우저를 절대 떠나지 않습니다. 함대의 솔트 Merkle-sum 지문을 커밋하고, 각 사격은 컨트랙트가 당신의 커밋과 대조 검증하는 증명으로 답해지므로 명중을 속이거나 배를 숨겨 침몰 불가로 만들 수 없습니다. 적의 17칸을 모두 침몰시키면 판돈 획득 — 공개도 오라클도 없이 오직 포스트양자 해시.",
   "games.battleship.m0": "2인용",
   "games.battleship.m1": "숨겨진 보드",
@@ -1188,12 +1122,6 @@
   "games.reelwork.m3": "승자가 팟 독식"
  },
  "pl": {
-  "games.autogame.blurb": "Marsz wojownika po zatwierdzonej drodze: szesnaście pól przed Tobą jest już ustalonych przez hash gotowego bloku, a marsz czeka, aż na nie odpowiesz. Zaplanuj reakcję na każde widoczne pole, potem zatwierdź — dopiero to wyznacza rzuty kośćmi, losowane z bloku, który jeszcze nie istnieje. Drogi nie da się przelosować, a rzutu przewidzieć: ani Ty, ani łańcuch nie możecie oszukiwać. Maszeruj daleko i zabezpieczaj sławę — jeśli zginiesz, do domu wraca tylko ćwierć tego, czego nie zabezpieczyłeś.",
-  "games.autogame.m0": "Jeden krok na blok",
-  "games.autogame.m1": "Gra, gdy śpisz",
-  "games.autogame.m2": "Ryzykuj lub zabezpiecz",
-  "games.autogame.m3": "Potomek Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Bitwa morska z ukrytą flotą o stawkę — a Twoja plansza nigdy nie opuszcza przeglądarki. Zatwierdzasz solony odcisk Merkle-sum swojej floty; na każdy strzał odpowiadasz dowodem, który kontrakt sprawdza z Twoim zobowiązaniem, więc nikt nie skłamie o trafieniu ani nie ukryje statku, by był niezatapialny. Zatop wszystkie 17 pól wroga i weź pulę — bez ujawniania, bez wyroczni, tylko postkwantowe hashe.",
   "games.battleship.m0": "2 graczy",
   "games.battleship.m1": "Ukryte plansze",
@@ -1296,12 +1224,6 @@
   "games.reelwork.m3": "Zwycięzca bierze pulę"
  },
  "pt": {
-  "games.autogame.blurb": "Uma marcha guerreira sobre uma estrada já selada: as dezesseis casas à frente estão fixadas por um hash de bloco concluído, e a marcha espera até você respondê-las. Escolha uma reação para cada casa visível e confirme — só isso agenda os dados, tirados de um bloco que ainda não existe. A estrada não pode ser re-rolada e a rolagem não pode ser prevista: nem você nem a chain podem trapacear. Marche fundo e guarde seu renome — morra, e só um quarto do que não guardou volta para casa.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Combate naval de frotas ocultas a dinheiro — e o seu tabuleiro nunca sai do navegador. Você compromete uma impressão Merkle-sum com sal da sua frota; cada tiro é respondido por uma prova que o contrato verifica contra o seu compromisso, então ninguém mente sobre um acerto nem esconde um navio para ser insubmergível. Afunde as 17 células inimigas e leve o pote — sem revelação, sem oráculo, só hashes pós-quânticos.",
   "games.battleship.m0": "2 jogadores",
   "games.battleship.m1": "Tabuleiros ocultos",
@@ -1404,12 +1326,6 @@
   "games.reelwork.m3": "O vencedor leva o bolo"
  },
  "ru": {
-  "games.autogame.blurb": "Поход воина по уже закреплённой дороге: шестнадцать клеток впереди зафиксированы хешем готового блока, и поход стоит, пока вы не ответите на них. Назначьте реакцию каждой видимой клетке и зафиксируйте — только это назначает кости, взятые из блока, которого ещё не существует. Дорогу нельзя переиграть, бросок нельзя предугадать: ни вы, ни цепь не можете сжульничать. Идите глубже и кладите славу в банк — погибнете, и домой вернётся лишь четверть неубранного.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Морской бой скрытых флотов на ставки — и ваше поле никогда не покидает браузер. Вы фиксируете солёный Merkle-sum отпечаток флота; каждый выстрел подтверждается доказательством, которое контракт сверяет с вашим обязательством, поэтому никто не солжёт о попадании и не спрячет корабль, сделав его непотопляемым. Потопите все 17 клеток врага и заберите банк — без раскрытия, без оракула, только постквантовые хеши.",
   "games.battleship.m0": "2 игрока",
   "games.battleship.m1": "Скрытые поля",
@@ -1512,12 +1428,6 @@
   "games.reelwork.m3": "Победитель забирает банк"
  },
  "tr": {
-  "games.autogame.blurb": "Mühürlenmiş bir yol üzerinde savaşçı yürüyüşü: öndeki on altı kare tamamlanmış bir blok hash'iyle çoktan sabitlenmiş, yürüyüş sen yanıtlayana dek bekliyor. Görebildiğin her kareye bir tepki seç ve onayla — zarlar ancak o zaman, henüz var olmayan bir bloktan çekilmek üzere planlanır. Yol yeniden atılamaz, atış öngörülemez: ne sen ne de zincir hile yapabilir. Derine yürü ve ününü kasaya koy — ölürsen, kasaya girmemiş olanın yalnızca çeyreği eve döner.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Gizli filolarla bahisli deniz savaşı — ve tahtan tarayıcından asla çıkmaz. Filonun tuzlanmış Merkle-sum parmak izini bağlarsın; her atış, sözleşmenin taahhüdüne karşı doğruladığı bir kanıtla yanıtlanır, böylece kimse isabet konusunda yalan söyleyemez ya da bir gemiyi batmaz kılmak için gizleyemez. Düşmanın 17 hücresini de batır, potu al — ifşa yok, oracle yok, sadece post-kuantum özetler.",
   "games.battleship.m0": "2 oyuncu",
   "games.battleship.m1": "Gizli tahtalar",
@@ -1620,12 +1530,6 @@
   "games.reelwork.m3": "Kazanan potu alır"
  },
  "vi": {
-  "games.autogame.blurb": "Cuộc hành quân của chiến binh trên con đường đã niêm phong: mười sáu ô phía trước đã được cố định bởi hash của khối đã hoàn tất, và cuộc hành quân đứng chờ đến khi bạn trả lời chúng. Chọn phản ứng cho từng ô nhìn thấy rồi xác nhận — chỉ khi đó xúc xắc mới được lên lịch, rút từ một khối còn chưa tồn tại. Con đường không thể gieo lại và cú gieo không thể đoán trước: cả bạn lẫn chuỗi đều không thể gian lận. Hành quân thật sâu và cất danh tiếng vào két — gục ngã, chỉ một phần tư số chưa cất kịp về được nhà.",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "Hải chiến hạm đội ẩn để ăn tiền — và bảng của bạn không bao giờ rời trình duyệt. Bạn cam kết dấu vân tay Merkle-sum có muối của hạm đội; mỗi phát bắn được trả lời bằng một bằng chứng mà hợp đồng kiểm tra với cam kết của bạn, nên không ai nói dối về trúng đích hay giấu tàu để không thể chìm. Đánh chìm cả 17 ô của địch để ẵm nồi — không tiết lộ, không oracle, chỉ băm hậu lượng tử.",
   "games.battleship.m0": "2 người chơi",
   "games.battleship.m1": "Bảng ẩn",
@@ -1728,12 +1632,6 @@
   "games.reelwork.m3": "Người thắng ôm trọn quỹ"
  },
  "zh": {
-  "games.autogame.blurb": "在一条已封存的路上行军：前方十六格早已由已完成的区块哈希钉死，行军停下等你逐格作答。为每一格看得见的地形排好应对，然后提交——唯有此时骰子才被排定，取自一个尚不存在的区块。路不能重掷，骰不能预知：你和链都无法作弊。走得越深，把声望存入越多——倒下时，未存入的只有四分之一能回家。",
-  "games.autogame.m0": "One step per block",
-  "games.autogame.m1": "Plays while you sleep",
-  "games.autogame.m2": "Push or bank",
-  "games.autogame.m3": "Descended from Bismuth",
-  "games.autogame.name": "Autogame",
   "games.battleship.blurb": "隐藏舰队的海战博弈——你的棋盘永远不离开浏览器。你提交舰队的加盐 Merkle-sum 指纹；每次开火都由合约对照你的承诺验证的证明来回应，所以没人能谎报命中或藏船使其不沉。击沉全部 17 个敌方格子即可赢得奖池——无需揭示、无需预言机，只有抗量子哈希。",
   "games.battleship.m0": "2名玩家",
   "games.battleship.m1": "隐藏布局",

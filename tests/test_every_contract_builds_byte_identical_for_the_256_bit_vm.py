@@ -79,6 +79,8 @@ PINS = {
     # first deploy. Its cid is fixed by this code: the relay's deployer + nonce a5 -> 1ddc97b89bc990dbc87bf2191285efa1
     # (static/interface.js AIRDROP_CID); a change here moves that cid.
     "airdrop": "ce956191d8ff975d4717b0d7f91f2587",
+    # mathsword, 2027-01-01: new, the settlement of the daily battle; its page names the cid of this code.
+    "mathsword": "796b2642c97fa6f3358698a824513528",
     # lend, reserve, 2026-12-30: a loan lasts at least an hour; an announced release lapses a day after its notice, a share
     # worth nothing is refused instead of burned, and NADO sent to a method that takes none comes back.
     "lend": "c8a009460bb913be64e40b54504051c6", 
