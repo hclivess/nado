@@ -71,6 +71,7 @@ DECLARED = {
     "hexholm_daily_play.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
     "hexholm_daily_verify.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
     "mathsword_daily_verify.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
+    "autociv_cup_verify.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
     "hexholm_next_move.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
     "pool_next_move.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),
     "scrapline_next_move.mjs": ("tool", DRIVEN_BY_ROOT_SCRIPT),

@@ -36,6 +36,7 @@ GAMES = [
     (11, "c3e4ec9b40aa6784fcfeac6aa26eb75f", "reversi-daily"),    # reversi Daily Flip (free solo-vs-bot, replay-verified)
     (12, "532ca2459a8685d614e9a2af5754bb7f", "tictactoe-daily"),  # tic-tac-toe Daily Three (free solo-vs-bot, replay-verified)
     (14, "b9c190f5b6928cc5025eed719904f7c7", "mathsword-daily"),  # mathsword battle of the day (free, each address its own, replay-verified)
+    (15, "autociv", "autociv-cup"),  # AutoCiv daily prize (free, its server plays and judges the matches, no contract)
 ]
 # Autogame is retired (2027-01-01) and offered nowhere, but one player posted a run for chain day 20820 before that. The
 # row stays until that day is paid, then it goes with the game's files. Number 13 stays unused.
@@ -49,7 +50,8 @@ DAILY_VERIFY = {"hexholm-daily": ["tests/hexholm_daily_verify.mjs"],
                 "connect4-daily": ["tests/board_daily_verify.mjs", "connect4"],
                 "reversi-daily": ["tests/board_daily_verify.mjs", "reversi"],
                 "autogame-daily": ["tests/autogame_daily_verify.mjs"],
-                "mathsword-daily": ["tests/mathsword_daily_verify.mjs"]}
+                "mathsword-daily": ["tests/mathsword_daily_verify.mjs"],
+                "autociv-cup": ["tests/autociv_cup_verify.mjs"]}
 SHIPS = 17
 
 def j(u): return json.load(urllib.request.urlopen(u, timeout=12))  # nosec B310 # operator CLI: the operator's own node URL (literal http:// default or their flag), never peer input

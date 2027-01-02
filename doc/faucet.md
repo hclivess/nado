@@ -79,6 +79,11 @@ Math Sword (number 14) has its own repository and page. Its oracle `tests/mathsw
 with the rules of the page published on the operator's host, and ranks only accounts registered with a device. Without that
 page on the host the board stays unpaid. The page states the prize itself (`PRIZE` in its `src/chain.js`), equal to `BUDGET`.
 
+AutoCiv (number 15) has no contract: its server plays every match and is the judge. Its oracle `tests/autociv_cup_verify.mjs`
+asks the server on the operator's host for the players of the ended day, best rating first, and keeps the accounts registered
+with a device. The server counts a match only when everybody in it was signed in with a registered account of their own, and
+names accounts only to its own host (`/api/cup`). Without that server on the host the board stays unpaid.
+
 ## defund(amount) — the operator's own money can come back; nobody else's ever can
 
 Added 2026-08-29. The faucet keeps two counters in its own storage: **DONATED** (slot 7) — NADO the

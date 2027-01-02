@@ -335,7 +335,7 @@ APPS = [
     ("Bet", "https://bet.nadochain.com", "bet", "pick the results of real matches for points, free to play"),
     ("Land", "https://land.nadochain.com", "land", "a shared planet: own plots, gather, craft, build"),
     ("AutoCiv", "https://autociv.nadochain.com", "",
-     "a free 3D real-time strategy game, solo or up to 8 online; no wallet, no stake"),
+     "a free 3D real-time strategy game, solo or up to 8 online; no wallet needed, no stake, and the day's five best-rated players who signed in share a prize from the faucet"),
     ("Math Sword", "https://mathsword.nadochain.com", "",
      "a free single-player game of counting: how many enemies can you just survive; no stake, and the day's five best registered players share a prize from the faucet"),
     ("Pets", "https://pets.nadochain.com", "pets", "on-chain pets: hatch, feed, train, battle"),
