@@ -75,6 +75,10 @@ Then turn on the scoreboard prize column in the game's
 client (`renderScore(..., prize=true)`), and set `faucet:true` on its hub tile. That's the whole
 enrollment — the prize note on the scoreboard (`sdk.prizeNote`) tells players the top K win daily.
 
+Math Sword (number 14) has its own repository and page. Its oracle `tests/mathsword_daily_verify.mjs` plays the entries again
+with the rules of the page published on the operator's host, and ranks only accounts registered with a device. Without that
+page on the host the board stays unpaid. The page states the prize itself (`PRIZE` in its `src/chain.js`), equal to `BUDGET`.
+
 ## defund(amount) — the operator's own money can come back; nobody else's ever can
 
 Added 2026-08-29. The faucet keeps two counters in its own storage: **DONATED** (slot 7) — NADO the

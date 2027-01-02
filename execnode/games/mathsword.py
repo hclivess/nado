@@ -1,13 +1,14 @@
 """Math Sword: the settlement of the daily battle, and nothing else.
 
 The whole battle runs on the player's own device (https://mathsword.nadochain.com). When it is over the player may enter
-it here with ONE call: the day, the result and the moves, packed into eight words. The day gives everyone the same
-enemies and the same luck, so any page plays the moves again (src/rules.js `replay`) and shows an entry only when it
+it here with ONE call: the day, the result and the moves, packed into eight words. The day and the
+player's address decide the enemies and the luck, so any page plays the moves again (src/rules.js `replay`) and shows an entry only when it
 ends at the result it claims. The contract therefore checks no rules of the game: INVARIANT, a result read from it is a
 claim until the moves have been replayed.
 
-No coins: the entry pays only the network fee, holds nothing and pays nothing. INVARIANT: no prize may ever hang on this
-board. The day's luck is public, so a battle can be practised before it is entered.
+No coins: the entry pays only the network fee, holds nothing and pays nothing. The day's best are paid from the faucet
+(tests/mathsword_daily_verify.mjs). INVARIANT: a prize may hang on this board only while the luck is drawn from the day AND
+the entrant's address; with one luck for all, the best moves could be copied from the chain.
 """
 from execnode import zkvmasm
 from execnode.games import _lib
