@@ -1,6 +1,6 @@
 """The games that run apart from the chain (AutoCiv, Math Sword) are found where every NADO game is found: the lobby, the
-wallet's app pictures and the MCP app list, each in all 17 languages with its own icon. They have no wallet and no stake,
-so no listing may promise a payout."""
+wallet's app pictures and the MCP app list, each in all 17 languages with its own icon. They have no stake;
+the faucet pays each one's daily prize (#285), so the lobby says so."""
 import json
 import os
 import re
@@ -26,7 +26,7 @@ for slug, name in (("autociv", "AutoCiv"), ("mathsword", "Math Sword")):
     T.check(f"{name}: the lobby lists it, live, at its own address",
             bool(entry) and f'url:"{url}"' in entry[0] and "live:true" in entry[0])
     T.check(f"{name}: the lobby has its icon", f"\n  {slug}:`<svg " in lobby)
-    T.check(f"{name}: the lobby offers no airdrop play for it", bool(entry) and "faucet" not in entry[0])
+    T.check(f"{name}: the lobby says it has a daily prize", bool(entry) and "faucet:true" in entry[0])
     ad = next((json.loads(line.strip().rstrip(",")) for line in ads.splitlines() if f'"slug": "{slug}"' in line), None)
     T.check(f"{name}: the wallet's app pictures show it as a free game", bool(ad) and ad["url"] == url and ad["game"] and ad["free"])
     T.check(f"{name}: the wallet has its icon", f'\n  {slug}: "<svg ' in ads)

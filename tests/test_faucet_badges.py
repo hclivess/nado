@@ -17,9 +17,9 @@ def check(name, cond, detail=""):
 
 src = open(os.path.join(ROOT, "scripts", "operator", "_faucet_rewards.py"), encoding="utf8").read()
 block = src[src.index("GAMES = ["):src.index("]", src.index("GAMES = ["))]
-# (idx, cid, kind) plus the trailing comment naming the game
+# (idx, cid, kind) plus the trailing comment naming the game; AutoCiv has no contract, its cid is its own name
 enrolled = {}
-for m in re.finditer(r'\(\s*(\d+),\s*"([0-9a-f]+)",\s*"([^"]+)"\s*\),?\s*#\s*([^\s(]+)', block):
+for m in re.finditer(r'\(\s*(\d+),\s*"([0-9a-z]+)",\s*"([^"]+)"\s*\),?\s*#\s*([^\s(]+)', block):
     enrolled[int(m.group(1))] = (m.group(4).lower().replace("-", ""), m.group(3))
 
 html = open(os.path.join(ROOT, "website", "apps.html"), encoding="utf8").read()
@@ -54,8 +54,10 @@ check("the badge counts match exactly", len(badged) == len(enrolled),
       f"{len(badged)} badged vs {len(enrolled)} enrolled")
 
 # One person can sit on both seats of a free duel, so only a replay-verified board may be paid (2026-12-30).
-verified = set(re.findall(r'"([a-z0-9]+-daily)":', src))
-check("every paid board is replay-verified, never a tally of duels one person can play against themselves",
+# AutoCiv's cup is a board of matches: its server plays every match itself and counts one only between accounts that are
+# all signed in, all different and each registered by a device of its own (the game's server/cup.ts).
+verified = set(re.findall(r'"([a-z0-9]+-(?:daily|cup))":', src))
+check("every paid board has a judge of its own, never a tally of duels one person can play against themselves",
       all(kind in verified for _, kind in enrolled.values()), str(enrolled))
 # A page that shows the prize column promises NADO: the duel pages turn it on with `prize: true` in their config.
 paid = {name for name, _ in enrolled.values()}

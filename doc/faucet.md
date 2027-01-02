@@ -77,7 +77,7 @@ enrollment — the prize note on the scoreboard (`sdk.prizeNote`) tells players 
 
 Math Sword (number 14) has its own repository and page. Its oracle `tests/mathsword_daily_verify.mjs` plays the entries again
 with the rules of the page published on the operator's host, and ranks only accounts registered with a device. Without that
-page on the host the board stays unpaid. The page states the prize itself (`PRIZE` in its `src/chain.js`), equal to `BUDGET`.
+page on the host the board stays unpaid. The page states the prize itself (`PRIZE` in the game's own repository), equal to `BUDGET`.
 
 AutoCiv (number 15) has no contract: its server plays every match and is the judge. Its oracle `tests/autociv_cup_verify.mjs`
 asks the server on the operator's host for the players of the ended day, best rating first, and keeps the accounts registered
