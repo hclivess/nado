@@ -3042,13 +3042,19 @@ async function execJSON(path, { base = null, method = "GET", body = null, timeou
  * endpoints, so an old node keeps working exactly as before. Never cache across addresses. */
 const VIEW_FRESH_MS = 4000;
 const VIEW_UNSUPPORTED_MS = 10 * 60 * 1000;
+// A SLEEPING TAB WAKES WITH AN OLD ANSWER IN HAND (renew reports 2027-01-01, "Target block too low"). The browser froze the
+// tab with this request open; on waking, minutes later, the answer was stamped "now", and the renewal timer built on a tip
+// dozens of blocks behind, twice. INVARIANT: an answer's age counts from when it was ASKED; one older than this is dropped.
+const VIEW_ANSWER_MAX_MS = 30 * 1000;
 const walletView = { at: 0, addr: null, data: null, unsupportedAt: 0 };
 async function fetchWalletView(addr) {
   if (Date.now() - walletView.unsupportedAt < VIEW_UNSUPPORTED_MS) return null;
+  const asked = Date.now();
   try {
     const r = await rpcJSON("/wallet_view?address=" + encodeURIComponent(addr) + "&since=" + msgCursor(), { retry: false });
     if (r.status === 404) { walletView.unsupportedAt = Date.now(); return null; }
     if (!r.ok || !r.data || typeof r.data !== "object" || !r.data.latest) return null;
+    if (Date.now() - asked > VIEW_ANSWER_MAX_MS) return null;
     walletView.at = Date.now(); walletView.addr = addr; walletView.data = r.data;
     return r.data;
   } catch (e) { if (isTransient(e)) return null; throw e; }
@@ -3190,6 +3196,8 @@ async function outboxTick(latest) {
 }
 async function submitTransaction(tx) {
   const out = await _submitTransactionRaw(tx);
+  // "too low" says the tip this was built on is old: the next attempt asks the relay, never the remembered view (VIEW_ANSWER_MAX_MS)
+  if (out && out.data && !out.data.result && /too low/i.test(out.data.message || "")) walletView.at = 0;
   if (out && out.data && out.data.result) outboxAdd(tx);
   return out;
 }
